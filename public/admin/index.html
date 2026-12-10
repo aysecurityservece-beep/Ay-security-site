@@ -27,11 +27,17 @@ A.onLogout=()=>render();
 /* ---------- login ---------- */
 function loginView(){
   $("#app").innerHTML=`<form class="login" id="lf"><img src="/logo.jpg" alt=""><h2>AY Security · ניהול</h2>
+  <p class="meta" id="lsetup" hidden>כניסה ראשונה: בחר סיסמה לניהול (לפחות 8 תווים) והקלד אותה פעמיים.</p>
   <label>סיסמה<input type="password" id="pw" autocomplete="current-password" required></label>
-  <button class="btn gold" type="submit">כניסה</button><div class="err" id="le"></div>
+  <label id="pw2l" hidden>שוב את הסיסמה<input type="password" id="pw2" autocomplete="new-password"></label>
+  <button class="btn gold" type="submit" id="lbtn">כניסה</button><div class="err" id="le"></div>
   <p class="meta">טכנאי? <a href="/tech/">כניסה לטכנאים</a> · לקוח? <a href="/portal/">אזור לקוח</a></p></form>`;
+  let setup=false;
+  A.api("/health").then(h=>{if(h&&!h.admin){setup=true;$("#lsetup").hidden=false;$("#pw2l").hidden=false;$("#pw").autocomplete="new-password";$("#lbtn").textContent="יצירת סיסמה וכניסה"}}).catch(()=>{});
   $("#lf").onsubmit=async e=>{e.preventDefault();$("#le").textContent="";
-    try{const j=await A.send("/login","POST",{password:$("#pw").value});A.set(j.token);loadAll()}
+    if(setup){if($("#pw").value.length<8){$("#le").textContent="הסיסמה צריכה להיות לפחות 8 תווים";return}
+      if($("#pw").value!==$("#pw2").value){$("#le").textContent="הסיסמאות לא זהות";return}}
+    try{const j=await A.send("/login","POST",{password:$("#pw").value,setup});A.set(j.token);loadAll()}
     catch(err){$("#le").textContent=err.message==="wrong password"?"סיסמה שגויה":err.message}};
 }
 

@@ -1,6 +1,6 @@
 // Shared logic for the AY Security API and the scheduled camera check.
 import { getStore } from "@netlify/blobs";
-import { createHmac, timingSafeEqual, randomUUID, randomBytes } from "node:crypto";
+import { createHmac, timingSafeEqual, randomUUID, randomBytes, scryptSync } from "node:crypto";
 import net from "node:net";
 
 export const store = () => getStore({ name: "ay", consistency: "strong" });
@@ -30,14 +30,38 @@ export async function nextNumber(key, start = 1001) {
 }
 
 /* ---------- auth ---------- */
-const secret = () => (process.env.ADMIN_SECRET || "") + "|" + (process.env.ADMIN_PASSWORD || "");
+// Admin password: either the ADMIN_PASSWORD env var, or one created on first login (stored hashed in Blobs).
+let AUTH = null;
+export async function loadAuth() {
+  if (process.env.ADMIN_PASSWORD) return {};
+  if (!AUTH || !AUTH.hash) AUTH = (await store().get("auth-admin", { type: "json" })) || {};
+  return AUTH;
+}
+export const adminReady = () => !!(process.env.ADMIN_PASSWORD || AUTH?.hash);
+const hashPw = (pw, salt) => scryptSync(String(pw), salt, 32).toString("base64url");
+export async function setupAdminPassword(pw) {
+  await loadAuth();
+  if (adminReady()) return false;
+  const salt = randKey();
+  AUTH = { salt, hash: hashPw(pw, salt), secret: randKey() + randKey(), created: now() };
+  await store().setJSON("auth-admin", AUTH);
+  return true;
+}
+export function checkAdminPassword(pw) {
+  if (process.env.ADMIN_PASSWORD) return safeEq(pw || "", process.env.ADMIN_PASSWORD);
+  if (!AUTH?.hash) return false;
+  return safeEq(hashPw(pw || "", AUTH.salt), AUTH.hash);
+}
+const secret = () => process.env.ADMIN_PASSWORD
+  ? (process.env.ADMIN_SECRET || "") + "|" + process.env.ADMIN_PASSWORD
+  : (process.env.ADMIN_SECRET || "") + "|" + (AUTH?.secret || "");
 const sign = (s) => createHmac("sha256", secret()).update(s).digest("base64url");
 export function makeToken(role, id = "", hours = 24 * 14) {
   const payload = Buffer.from(JSON.stringify({ r: role, id, exp: Date.now() + hours * 3600e3 })).toString("base64url");
   return payload + "." + sign(payload);
 }
 export function who(req) {
-  if (!process.env.ADMIN_PASSWORD) return null;
+  if (!adminReady()) return null;
   const h = req.headers.get("authorization") || "";
   const tok = h.startsWith("Bearer ") ? h.slice(7) : "";
   const [payload, sig] = tok.split(".");

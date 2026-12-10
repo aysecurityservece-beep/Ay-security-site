@@ -5,6 +5,7 @@ import {
   store, images, json, fail, uid, randKey, now, readList, writeList, nextNumber,
   makeToken, who, safeEq, pinHash, normPhone, clean, cleanObj, strip, r2, docTotal,
   paymentsOn, stripe, verifyStripe, runMonitor,
+  loadAuth, adminReady, setupAdminPassword, checkAdminPassword,
 } from "../lib/core.mjs";
 
 export const config = { path: "/api/*" };
@@ -61,14 +62,21 @@ export default async (req) => {
   const method = req.method;
 
   try {
+    await loadAuth();
     /* =================== PUBLIC =================== */
-    if (route === "health") return json({ ok: true, admin: !!process.env.ADMIN_PASSWORD, payments: paymentsOn() });
+    if (route === "health") return json({ ok: true, admin: adminReady(), payments: paymentsOn() });
 
     if (route === "login" && method === "POST") {
-      if (!process.env.ADMIN_PASSWORD) return fail("ADMIN_PASSWORD is not set in Netlify", 503);
       const b = await body(req);
+      if (!id && !adminReady()) {
+        if (!b.setup) return fail("no password yet", 409);
+        const pw = String(b.password || "");
+        if (pw.length < 8) return fail("password too short", 400);
+        if (!(await setupAdminPassword(pw))) return fail("wrong password", 401);
+        return json({ token: makeToken("admin") });
+      }
       if (!id) {
-        if (!safeEq(b.password || "", process.env.ADMIN_PASSWORD)) { await pause(); return fail("wrong password", 401); }
+        if (!checkAdminPassword(b.password || "")) { await pause(); return fail("wrong password", 401); }
         return json({ token: makeToken("admin") });
       }
       if (id === "tech" || id === "client") {
