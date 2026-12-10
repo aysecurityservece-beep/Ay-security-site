@@ -422,6 +422,20 @@ section[id]{scroll-margin-top:130px}
 .final p{color:var(--muted);font-size:18px;max-width:50ch;margin:0 0 26px}
 .final .ctas{justify-content:center}
 @media(max-width:860px){.who .wrap{grid-template-columns:1fr;gap:40px}.who-pic{max-width:320px;margin-inline:auto}.who-facts{grid-template-columns:1fr}}
+
+/* homepage refresh: designed visuals, icon services */
+.hvis{padding:0 0 46px}
+.hv-screen{position:relative;border-radius:18px;padding:12px;background:linear-gradient(160deg,#0b1d44,#050d22);box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 2px #c9a24a}
+.hv-screen svg{display:block;width:100%;height:auto}
+.hv-cap{position:absolute;inset-inline-start:22px;top:-16px;display:flex;align-items:center;gap:8px;background:rgba(6,19,48,.92);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700}
+.hv-cam{position:absolute;inset-inline-end:-10px;top:-34px;width:30%;max-width:150px;filter:drop-shadow(0 18px 30px rgba(0,0,0,.55));animation:hvfloat 6s ease-in-out infinite}
+.hv-int{position:absolute;inset-inline-end:6%;bottom:0;width:17%;max-width:92px;filter:drop-shadow(0 18px 30px rgba(0,0,0,.55))}
+.hv-cam svg,.hv-int svg{display:block;width:100%;height:auto}
+@keyframes hvfloat{50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.hv-cam{animation:none}}
+.svc,.svc[data-cat]{padding-top:30px!important}
+.svc .ic{margin-top:0!important;width:84px;height:84px;background:radial-gradient(circle at 35% 30%,#12306b,var(--night))}
+.svc .ic svg{width:40px;height:40px}
 </style>
 
 <header>
@@ -449,9 +463,13 @@ section[id]{scroll-margin-top:130px}
         </div>
         <p class="hero-note" data-t="x_note"></p>
       </div>
-      <div class="hshow">
-        <figure class="hs-main"><img src="img/job14.jpg" alt="Security room video wall installed by AY Security"><figcaption><span class="live"></span><span data-t="x_cap1"></span></figcaption></figure>
-        <figure class="hs-side"><img src="img/job3.jpg" alt="Akuvox touchscreen entry panel installed by AY Security"></figure>
+      <div class="hshow hvis" aria-hidden="true">
+        <div class="hv-screen"><figcaption class="hv-cap"><span class="live"></span><span data-t="x_cap1"></span></figcaption>
+          <svg viewBox="0 0 420 252" role="img"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e2552"/><stop offset="1" stop-color="#071430"/></linearGradient></defs>
+          <g transform="translate(10 10)"><rect width="196" height="112" rx="6" fill="url(#tg)"/><rect x="78" y="26" width="40" height="66" rx="2" fill="#16305f"/><rect x="84" y="32" width="28" height="54" fill="#0d214a"/><circle cx="106" cy="60" r="2" fill="#d4b06a"/><rect x="124" y="44" width="10" height="16" rx="2" fill="#2a4a8a"/><circle cx="14" cy="14" r="4" fill="#ff4d4d"/><text x="24" y="18" font-size="10" fill="#fff" font-family="Heebo,Arial" font-weight="700">REC</text><text x="10" y="102" font-size="10" fill="#d4b06a" font-family="Heebo,Arial" font-weight="700">FRONT DOOR</text><rect width="196" height="112" rx="6" fill="none" stroke="rgba(212,176,106,.35)"/></g><g transform="translate(214 10)"><rect width="196" height="112" rx="6" fill="url(#tg)"/><path d="M0 92 L196 92" stroke="#2a4a8a"/><path d="M40 92 L70 50 M100 92 L100 50 M160 92 L130 50" stroke="#2a4a8a" stroke-dasharray="4 4"/><rect x="70" y="62" width="44" height="20" rx="6" fill="#2d5bd6"/><circle cx="80" cy="84" r="4" fill="#0b1a3a"/><circle cx="104" cy="84" r="4" fill="#0b1a3a"/><circle cx="14" cy="14" r="4" fill="#ff4d4d"/><text x="24" y="18" font-size="10" fill="#fff" font-family="Heebo,Arial" font-weight="700">REC</text><text x="10" y="102" font-size="10" fill="#d4b06a" font-family="Heebo,Arial" font-weight="700">PARKING</text><rect width="196" height="112" rx="6" fill="none" stroke="rgba(212,176,106,.35)"/></g><g transform="translate(10 130)"><rect width="196" height="112" rx="6" fill="url(#tg)"/><rect x="20" y="40" width="156" height="52" fill="#13295a"/><rect x="34" y="52" width="30" height="40" fill="#0d214a"/><rect x="132" y="52" width="30" height="40" fill="#0d214a"/><circle cx="98" cy="62" r="7" fill="#2a4a8a"/><rect x="91" y="70" width="14" height="22" rx="5" fill="#2a4a8a"/><circle cx="14" cy="14" r="4" fill="#ff4d4d"/><text x="24" y="18" font-size="10" fill="#fff" font-family="Heebo,Arial" font-weight="700">REC</text><text x="10" y="102" font-size="10" fill="#d4b06a" font-family="Heebo,Arial" font-weight="700">LOBBY</text><rect width="196" height="112" rx="6" fill="none" stroke="rgba(212,176,106,.35)"/></g><g transform="translate(214 130)"><rect width="196" height="112" rx="6" fill="url(#tg)"/><path d="M0 20 L70 46 L126 46 L196 20 M0 112 L70 80 L126 80 L196 112" stroke="#2a4a8a" fill="none"/><rect x="70" y="46" width="56" height="34" fill="#0d214a"/><rect x="88" y="54" width="20" height="26" fill="#16305f"/><circle cx="14" cy="14" r="4" fill="#ff4d4d"/><text x="24" y="18" font-size="10" fill="#fff" font-family="Heebo,Arial" font-weight="700">REC</text><text x="10" y="102" font-size="10" fill="#d4b06a" font-family="Heebo,Arial" font-weight="700">HALLWAY</text><rect width="196" height="112" rx="6" fill="none" stroke="rgba(212,176,106,.35)"/></g></svg>
+        </div>
+        <div class="hv-cam"><svg viewBox="0 0 120 120"><defs><radialGradient id="dg" cx=".4" cy=".35"><stop offset="0" stop-color="#3a3f4a"/><stop offset="1" stop-color="#05070c"/></radialGradient></defs><rect x="14" y="18" width="92" height="16" rx="8" fill="#e9edf3"/><path d="M20 34 h80 a40 40 0 0 1 -80 0z" fill="#f4f6f9"/><circle cx="60" cy="56" r="24" fill="url(#dg)"/><circle cx="60" cy="56" r="10" fill="#0a0f1c" stroke="#1f5cff" stroke-width="2"/><circle cx="56" cy="52" r="3" fill="#fff" opacity=".7"/></svg></div>
+        <div class="hv-int"><svg viewBox="0 0 80 150"><rect x="4" y="4" width="72" height="142" rx="10" fill="#10151f" stroke="#d4b06a" stroke-width="2"/><circle cx="40" cy="20" r="6" fill="#05070c" stroke="#3a4a6a"/><rect x="12" y="34" width="56" height="50" rx="4" fill="#1f5cff" opacity=".85"/><path d="M28 54 l8 8 l16 -16" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><g fill="#2a3448"><rect x="14" y="94" width="14" height="10" rx="2"/><rect x="33" y="94" width="14" height="10" rx="2"/><rect x="52" y="94" width="14" height="10" rx="2"/><rect x="14" y="110" width="14" height="10" rx="2"/><rect x="33" y="110" width="14" height="10" rx="2"/><rect x="52" y="110" width="14" height="10" rx="2"/></g><rect x="26" y="128" width="28" height="8" rx="4" fill="#d4b06a"/></svg></div>
         <div class="hs-chip"><b data-t="x_chip_b"></b><span data-t="x_chip"></span></div>
       </div>
     </div>
@@ -464,21 +482,7 @@ section[id]{scroll-margin-top:130px}
     <div><b>100%</b><span data-t="st_warranty"></span></div>
   </div></div>
 
-  <section class="who" data-view="home"><div class="wrap">
-    <div class="who-pic"><img src="img/owner.jpg" alt="Aharon Yehuda Lapa, owner of AY Security" loading="lazy"><div class="who-badge"><b class="num">20</b><span data-t="x_badge"></span></div></div>
-    <div>
-      <div class="eyebrow" data-t="x_who_eye"></div>
-      <h2 data-t="x_who_h"></h2>
-      <p class="who-p" data-t="x_who_p"></p>
-      <dl class="who-facts">
-        <div><dt data-t="x_f1t"></dt><dd data-t="x_f1d"></dd></div>
-        <div><dt data-t="x_f2t"></dt><dd data-t="x_f2d"></dd></div>
-        <div><dt data-t="x_f3t"></dt><dd data-t="x_f3d"></dd></div>
-      </dl>
-      <div class="serve"><span data-t="x_s1"></span><span data-t="x_s2"></span><span data-t="x_s3"></span><span data-t="x_s4"></span><span data-t="x_s5"></span></div>
-      <div class="ctas" style="margin-top:26px"><a class="btn primary" href="tel:+19293928260" data-t="x_call"></a><a class="btn ghost" href="#about" data-t="x_more"></a></div>
-    </div>
-  </div></section>
+  
   <section class="monitor page" id="monitoring" data-view="monitoring"><div class="wrap">
     <div>
       <div class="eyebrow" data-t="mon_eyebrow"></div>
@@ -500,26 +504,17 @@ section[id]{scroll-margin-top:130px}
   <section class="services" id="services" data-view="home"><div class="wrap">
     <div class="head"><div class="eyebrow" data-t="svc_eyebrow"></div><h2 data-t="svc_h"></h2><p data-t="svc_p"></p></div>
     <div class="grid5">
-      <button class="svc" data-cat="cam"><span class="ph"><img src="img/svc-cam.jpg" alt="" loading="lazy"></span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#d4b06a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h12l3 3h3v4h-3l-3 3H3z"/><circle cx="9" cy="12" r="2.5"/></svg></span><div><h3 data-t="s0h"></h3><p data-t="s0p"></p><span class="more" data-t="shop_now"></span></div></button>
-      <button class="svc" data-cat="panel"><span class="ph"><img src="img/svc-int.jpg" alt="" loading="lazy"></span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#d4b06a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><circle cx="12" cy="6.5" r="1.5"/><rect x="9.5" y="10" width="5" height="5" rx="1"/><path d="M10 18.5h4"/></svg></span><div><h3 data-t="s1h"></h3><p data-t="s1p"></p><span class="more" data-t="shop_now"></span></div></button>
-      <button class="svc" data-cat="pa"><span class="ph"><img src="img/svc-pa.jpg" alt="" loading="lazy"></span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#d4b06a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span><div><h3 data-t="s2h"></h3><p data-t="s2p"></p><span class="more" data-t="shop_now"></span></div></button>
-      <button class="svc" data-cat="net"><span class="ph"><img src="img/svc-net.jpg" alt="" loading="lazy"></span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#d4b06a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r=".8"/></svg></span><div><h3 data-t="s3h"></h3><p data-t="s3p"></p><span class="more" data-t="shop_now"></span></div></button>
-      <button class="svc" data-cat="fire"><span class="ph"><img src="img/svc4.jpg" alt="" loading="lazy"></span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#d4b06a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-9-1 2-2 3-3 3 0-2-1-4-2-6-2 3-5 6-5 12 0 4 3 7 7 7z"/></svg></span><div><h3 data-t="s4h"></h3><p data-t="s4p"></p><span class="more" data-t="shop_now"></span></div></button>
+      <button class="svc" data-cat="cam"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#d4b06a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h12l3 3h3v4h-3l-3 3H3z"/><circle cx="9" cy="12" r="2.5"/></svg></span><div><h3 data-t="s0h"></h3><p data-t="s0p"></p><span class="more" data-t="shop_now"></span></div></button>
+      <button class="svc" data-cat="panel"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#d4b06a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><circle cx="12" cy="6.5" r="1.5"/><rect x="9.5" y="10" width="5" height="5" rx="1"/><path d="M10 18.5h4"/></svg></span><div><h3 data-t="s1h"></h3><p data-t="s1p"></p><span class="more" data-t="shop_now"></span></div></button>
+      <button class="svc" data-cat="pa"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#d4b06a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span><div><h3 data-t="s2h"></h3><p data-t="s2p"></p><span class="more" data-t="shop_now"></span></div></button>
+      <button class="svc" data-cat="net"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#d4b06a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r=".8"/></svg></span><div><h3 data-t="s3h"></h3><p data-t="s3p"></p><span class="more" data-t="shop_now"></span></div></button>
+      <button class="svc" data-cat="fire"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#d4b06a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-9-1 2-2 3-3 3 0-2-1-4-2-6-2 3-5 6-5 12 0 4 3 7 7 7z"/></svg></span><div><h3 data-t="s4h"></h3><p data-t="s4p"></p><span class="more" data-t="shop_now"></span></div></button>
     </div>
     <div class="brands"><span data-t="brands"></span><b>Provision-ISR</b><b>Hikvision</b><b>Dahua</b><b>Akuvox</b></div>
   </div></section>
 
-<section class="work" data-view="home"><div class="wrap">
-    <div class="head"><div class="eyebrow" data-t="work_eyebrow"></div><h2 data-t="work_h"></h2><p data-t="work_p"></p></div>
-    <div class="wgrid">
-      <figure><img src="img/job14.jpg" alt="" loading="lazy"><figcaption><small data-t="wk_cam_t"></small><span data-t="gj14"></span></figcaption></figure>
-      <figure><img src="img/work-panel.jpg" alt="" loading="lazy"><figcaption><small data-t="wk_int_t"></small><span data-t="wk_panel"></span></figcaption></figure>
-      <figure><img src="img/work-monitor.jpg" alt="" loading="lazy"><figcaption><small data-t="wk_int_t"></small><span data-t="wk_mon"></span></figcaption></figure>
-    </div>
-    <div class="gfilt" role="group"><button type="button" data-g="all" aria-pressed="true" data-t="gf_all"></button><button type="button" data-g="int" aria-pressed="false" data-t="gf_int"></button><button type="button" data-g="cam" aria-pressed="false" data-t="gf_cam"></button><button type="button" data-g="acc" aria-pressed="false" data-t="gf_acc"></button><button type="button" data-g="snd" aria-pressed="false" data-t="gf_snd"></button><button type="button" data-g="net" aria-pressed="false" data-t="gf_net"></button></div>
-    <div class="ggrid"><figure class="big" data-c="int"><img src="img/job1.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_int"></small><span data-t="gj1"></span></figcaption></figure><figure data-c="int"><img src="img/job2.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_int"></small><span data-t="gj2"></span></figcaption></figure><figure data-c="int"><img src="img/job3.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_int"></small><span data-t="gj3"></span></figcaption></figure><figure data-c="int"><img src="img/job4.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_int"></small><span data-t="gj4"></span></figcaption></figure><figure data-c="int"><img src="img/job5.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_int"></small><span data-t="gj5"></span></figcaption></figure><figure data-c="cam"><img src="img/job6.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_cam"></small><span data-t="gj6"></span></figcaption></figure><figure data-c="cam"><img src="img/job7.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_cam"></small><span data-t="gj7"></span></figcaption></figure><figure data-c="cam"><img src="img/job8.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_cam"></small><span data-t="gj8"></span></figcaption></figure><figure data-c="acc"><img src="img/job9.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_acc"></small><span data-t="gj9"></span></figcaption></figure><figure data-c="snd"><img src="img/job10.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_snd"></small><span data-t="gj10"></span></figcaption></figure><figure data-c="snd"><img src="img/job11.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_snd"></small><span data-t="gj11"></span></figcaption></figure><figure data-c="net"><img src="img/job12.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_net"></small><span data-t="gj12"></span></figcaption></figure><figure data-c="net"><img src="img/job13.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_net"></small><span data-t="gj13"></span></figcaption></figure></div>
-  </div></section>
-<section class="stories" data-view="home"><div class="wrap"><div class="head"><div class="eyebrow" data-t="sy_eyebrow"></div><h2 data-t="sy_h"></h2><p data-t="sy_p"></p></div><div class="sgrid"><article class="story"><img src="img/job14.jpg" alt="" loading="lazy"><div><h3 data-t="sy1h"></h3><dl><dt data-t="sy_need"></dt><dd data-t="sy1a"></dd><dt data-t="sy_did"></dt><dd data-t="sy1b"></dd><dt data-t="sy_res"></dt><dd data-t="sy1c"></dd></dl></div></article><article class="story"><img src="img/job3.jpg" alt="" loading="lazy"><div><h3 data-t="sy2h"></h3><dl><dt data-t="sy_need"></dt><dd data-t="sy2a"></dd><dt data-t="sy_did"></dt><dd data-t="sy2b"></dd><dt data-t="sy_res"></dt><dd data-t="sy2c"></dd></dl></div></article><article class="story"><img src="img/job10.jpg" alt="" loading="lazy"><div><h3 data-t="sy3h"></h3><dl><dt data-t="sy_need"></dt><dd data-t="sy3a"></dd><dt data-t="sy_did"></dt><dd data-t="sy3b"></dd><dt data-t="sy_res"></dt><dd data-t="sy3c"></dd></dl></div></article></div><div class="cta-row"><a class="btn primary" href="tel:+19293928260" data-t="sy_cta"></a><p data-t="sy_cta_p"></p></div></div></section>
+
+
 <section class="revs" id="reviews" data-view="home" hidden><div class="wrap">
     <div class="head"><div class="eyebrow" data-t="x_rev_eye"></div><h2 data-t="x_rev_h"></h2></div>
     <div class="rgrid" id="rgrid"></div>
@@ -600,6 +595,18 @@ section[id]{scroll-margin-top:130px}
       <a class="btn primary" href="#contact" style="margin-top:28px" data-t="cta_free"></a></div>
     <div class="aboutpics"><img src="img/work-panel.jpg" alt=""><img src="img/job14.jpg" alt=""></div>
   </div></section>
+
+  <section class="work" data-view="about"><div class="wrap">
+    <div class="head"><div class="eyebrow" data-t="work_eyebrow"></div><h2 data-t="work_h"></h2><p data-t="work_p"></p></div>
+    <div class="wgrid">
+      <figure><img src="img/job14.jpg" alt="" loading="lazy"><figcaption><small data-t="wk_cam_t"></small><span data-t="gj14"></span></figcaption></figure>
+      <figure><img src="img/work-panel.jpg" alt="" loading="lazy"><figcaption><small data-t="wk_int_t"></small><span data-t="wk_panel"></span></figcaption></figure>
+      <figure><img src="img/work-monitor.jpg" alt="" loading="lazy"><figcaption><small data-t="wk_int_t"></small><span data-t="wk_mon"></span></figcaption></figure>
+    </div>
+    <div class="gfilt" role="group"><button type="button" data-g="all" aria-pressed="true" data-t="gf_all"></button><button type="button" data-g="int" aria-pressed="false" data-t="gf_int"></button><button type="button" data-g="cam" aria-pressed="false" data-t="gf_cam"></button><button type="button" data-g="acc" aria-pressed="false" data-t="gf_acc"></button><button type="button" data-g="snd" aria-pressed="false" data-t="gf_snd"></button><button type="button" data-g="net" aria-pressed="false" data-t="gf_net"></button></div>
+    <div class="ggrid"><figure class="big" data-c="int"><img src="img/job1.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_int"></small><span data-t="gj1"></span></figcaption></figure><figure data-c="int"><img src="img/job2.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_int"></small><span data-t="gj2"></span></figcaption></figure><figure data-c="int"><img src="img/job3.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_int"></small><span data-t="gj3"></span></figcaption></figure><figure data-c="int"><img src="img/job4.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_int"></small><span data-t="gj4"></span></figcaption></figure><figure data-c="int"><img src="img/job5.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_int"></small><span data-t="gj5"></span></figcaption></figure><figure data-c="cam"><img src="img/job6.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_cam"></small><span data-t="gj6"></span></figcaption></figure><figure data-c="cam"><img src="img/job7.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_cam"></small><span data-t="gj7"></span></figcaption></figure><figure data-c="cam"><img src="img/job8.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_cam"></small><span data-t="gj8"></span></figcaption></figure><figure data-c="acc"><img src="img/job9.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_acc"></small><span data-t="gj9"></span></figcaption></figure><figure data-c="snd"><img src="img/job10.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_snd"></small><span data-t="gj10"></span></figcaption></figure><figure data-c="snd"><img src="img/job11.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_snd"></small><span data-t="gj11"></span></figcaption></figure><figure data-c="net"><img src="img/job12.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_net"></small><span data-t="gj12"></span></figcaption></figure><figure data-c="net"><img src="img/job13.jpg" alt="" loading="lazy"><figcaption><small data-t="gf_net"></small><span data-t="gj13"></span></figcaption></figure></div>
+  </div></section>
+<section class="stories" data-view="about"><div class="wrap"><div class="head"><div class="eyebrow" data-t="sy_eyebrow"></div><h2 data-t="sy_h"></h2><p data-t="sy_p"></p></div><div class="sgrid"><article class="story"><img src="img/job14.jpg" alt="" loading="lazy"><div><h3 data-t="sy1h"></h3><dl><dt data-t="sy_need"></dt><dd data-t="sy1a"></dd><dt data-t="sy_did"></dt><dd data-t="sy1b"></dd><dt data-t="sy_res"></dt><dd data-t="sy1c"></dd></dl></div></article><article class="story"><img src="img/job3.jpg" alt="" loading="lazy"><div><h3 data-t="sy2h"></h3><dl><dt data-t="sy_need"></dt><dd data-t="sy2a"></dd><dt data-t="sy_did"></dt><dd data-t="sy2b"></dd><dt data-t="sy_res"></dt><dd data-t="sy2c"></dd></dl></div></article><article class="story"><img src="img/job10.jpg" alt="" loading="lazy"><div><h3 data-t="sy3h"></h3><dl><dt data-t="sy_need"></dt><dd data-t="sy3a"></dd><dt data-t="sy_did"></dt><dd data-t="sy3b"></dd><dt data-t="sy_res"></dt><dd data-t="sy3c"></dd></dl></div></article></div><div class="cta-row"><a class="btn primary" href="tel:+19293928260" data-t="sy_cta"></a><p data-t="sy_cta_p"></p></div></div></section>
 
   <section class="contact page" id="contact" data-view="contact"><div class="wrap">
     <div>
