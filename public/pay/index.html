@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>AY Security Invoice</title>
+<link rel="icon" href="/logo.jpg">
+<link rel="stylesheet" href="/assets/ui.css">
+<style>
+body{padding-bottom:24px}
+.inv{max-width:640px;margin:0 auto;padding:16px}
+.ih{display:flex;align-items:center;gap:12px;margin:10px 0 18px}.ih img{width:56px;height:56px;border-radius:12px}
+.ih b{font-size:20px;letter-spacing:.03em}.ih small{display:block;color:var(--gold);font-weight:700;font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left}td:last-child,th:last-child{text-align:right}
+th{color:var(--muted);font-size:13px;font-weight:600}
+.big{font-size:28px;font-weight:800;color:var(--gold)}
+@media print{.card{border:1px solid #ccc;background:#fff}.big{color:#000}.ih small{color:#000}td,th{border-color:#ccc}}
+</style>
+</head>
+<body>
+<div class="inv" id="app"><p class="empty">Loading…</p></div>
+<script src="/assets/ui.js"></script>
+<script>
+"use strict";
+const {$,esc,money,day}=UI;
+const q=new URLSearchParams(location.search),id=q.get("i"),k=q.get("k");
+async function load(){
+  const r=await fetch(`/api/pay/${encodeURIComponent(id||"")}?k=${encodeURIComponent(k||"")}`);
+  if(!r.ok){$("#app").innerHTML='<p class="empty">This invoice link is not valid. Please call 929-392-8260.</p>';return}
+  const inv=await r.json();
+  const paid=inv.status==="paid",justPaid=q.get("paid")==="1";
+  $("#app").innerHTML=`<div class="ih"><img src="/logo.jpg" alt=""><div><b>AY SECURITY</b><small>SERVICE LLC · 929-392-8260</small></div></div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Invoice #${esc(inv.number)}</h2><span class="pill ${paid?"done":"new"}">${paid?"Paid":inv.status==="void"?"Void":"Due"}</span></div>
+    <p class="meta">${day(inv.created)}${inv.due&&!paid?" · Due "+esc(inv.due):""}${inv.client?"<br>Bill to: "+esc(inv.client.name)+(inv.client.address?", "+esc(inv.client.address):""):""}</p>
+    <table><tr><th>Item</th><th>Qty</th><th>Amount</th></tr>
+    ${inv.items.map(i=>`<tr><td>${esc(i.name)}</td><td>${esc(i.qty)}</td><td>${money((+i.qty||0)*(+i.price||0))}</td></tr>`).join("")}
+    ${+inv.labor?`<tr><td>Installation &amp; labor</td><td></td><td>${money(inv.labor)}</td></tr>`:""}
+    <tr><td><b>Total</b></td><td></td><td class="big">${money(inv.total)}</td></tr></table>
+    ${inv.notes?`<p class="meta" style="margin-top:12px">${esc(inv.notes)}</p>`:""}
+  </div>
+  <div class="noprint" style="display:grid;gap:10px">
+    ${paid?`<p class="ok" style="text-align:center;font-weight:700">Thank you, this invoice is paid${inv.paidAt?" ("+day(inv.paidAt)+")":""}.</p>`:justPaid?`<p class="ok" style="text-align:center;font-weight:700">Thank you! Your payment is being confirmed.</p>`:inv.status==="void"?"":inv.payments?`<button class="btn gold" id="pay">Pay ${money(inv.total)} by card</button>`:`<p class="meta" style="text-align:center">Online payment is coming soon. Please call 929-392-8260 to pay.</p>`}
+    <button class="btn" onclick="print()">Print / save as PDF</button>
+    <div class="err" id="err"></div>
+  </div>`;
+  $("#pay")&&($("#pay").onclick=async()=>{$("#pay").disabled=true;$("#pay").textContent="Opening secure payment…";
+    try{const r=await fetch(`/api/pay/${encodeURIComponent(id)}?k=${encodeURIComponent(k)}`,{method:"POST"});const j=await r.json();if(!r.ok)throw new Error(j.error);location.href=j.url}
+    catch(e){$("#err").textContent=e.message||"Something went wrong. Please call us.";$("#pay").disabled=false;$("#pay").textContent="Try again"}});
+}
+load();
+</script>
+</body>
+</html>

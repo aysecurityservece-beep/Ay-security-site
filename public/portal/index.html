@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>AY Security Client Area</title>
+<link rel="icon" href="/logo.jpg">
+<link rel="stylesheet" href="/assets/ui.css">
+<style>body{padding-bottom:30px}.camrow .meta{font-size:13px}.rate button{background:none;border:0;font-size:30px;color:#5b6a8c;cursor:pointer;padding:0 2px}.rate button.on{color:var(--gold)}</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="/assets/ui.js"></script>
+<script>
+"use strict";
+const {$,esc,money,when,day,toast,openDlg}=UI;
+const C=UI.session("ay-client");C.onLogout=()=>render();
+const TST={open:"Received",progress:"In progress",done:"Done"};
+let D=null;
+function loginView(){
+  $("#app").innerHTML=`<form class="login" id="lf"><img src="/logo.jpg" alt=""><h2>AY Security<br><small style="color:var(--muted);font-size:15px">Client area</small></h2>
+  <label>Phone number<input id="ph" type="tel" dir="ltr" autocomplete="tel" required></label>
+  <label>Access code<input id="pin" inputmode="numeric" autocomplete="one-time-code" required></label>
+  <button class="btn gold" type="submit">Sign in</button><div class="err" id="le"></div>
+  <p class="meta">No code yet? Call or WhatsApp <a href="tel:+19293928260">929-392-8260</a></p></form>`;
+  $("#lf").onsubmit=async e=>{e.preventDefault();$("#le").textContent="";
+    try{const j=await C.send("/login/client","POST",{phone:$("#ph").value,pin:$("#pin").value});C.set(j.token);load()}
+    catch(err){$("#le").textContent="Wrong phone number or code"}};
+}
+async function load(){try{D=await C.api("/me");render()}catch(e){if(e.message!=="login")toast(e.message)}}
+function render(){
+  if(!C.token)return loginView();
+  if(!D){$("#app").innerHTML='<p class="empty">Loading…</p>';return}
+  const m=D.me,unpaid=D.invoices.filter(i=>i.status==="unpaid"),pendingQ=D.quotes.filter(q=>q.status==="sent");
+  $("#app").innerHTML=`<div class="top"><img src="/logo.jpg" alt=""><div><b>AY SECURITY</b><small>Client area</small></div><span class="sp"></span><button class="btn sm" id="out">Sign out</button></div>
+  <main class="wrap">
+  <h2>Hello ${esc((m.name||"").split(" ")[0])} 👋</h2>
+  ${new URLSearchParams(location.search).get("sub")?'<div class="note" style="margin-bottom:12px">Thank you! Your monthly plan is being activated.</div>':""}
+  <div class="row" style="margin-bottom:16px"><button class="btn gold" id="nt">Report a problem</button><a class="btn" href="tel:+19293928260">📞 Call us</a><a class="btn" href="https://wa.me/19293928260" target="_blank">WhatsApp</a></div>
+  ${D.cameras.length?`<h2>Your system</h2>${D.cameras.map(c=>`<div class="card camrow"><span class="sdot ${c.status||""}"></span><div><h3>${esc(c.name)}</h3><div class="meta">${c.status==="up"?"Online":c.status==="down"?"Not responding"+(c.lastSeen?" since "+when(c.lastSeen):"")+" – we are on it":"Checking…"}</div></div></div>`).join("")}`:""}
+  ${m.equipment?`<div class="card"><h3>Installed equipment</h3><p class="meta" style="white-space:pre-line">${esc(m.equipment)}</p>${m.subscription?`<p class="meta">Monitoring & service plan: ${money(m.subscription)}/month ${m.subActive?'<span class="pill done">Active</span>':""}</p>`:""}</div>`:""}
+  ${unpaid.length?`<h2>Invoices to pay</h2>${unpaid.map(i=>`<div class="card"><div class="row"><h3>Invoice #${esc(i.number)}</h3><span style="flex:1"></span><span class="tot">${money(i.total)}</span></div><div class="meta">${day(i.created)}${i.due?" · due "+esc(i.due):""}</div><a class="btn gold sm" style="margin-top:8px" href="${esc(i.payLink)}">View & pay</a></div>`).join("")}`:""}
+  ${pendingQ.length?`<h2>Quotes waiting for you</h2>${pendingQ.map(q=>`<div class="card" data-q="${q.id}"><div class="row"><h3>Quote</h3><span style="flex:1"></span><span class="tot">${money(q.total)}</span></div>
+    <div class="meta">${(q.items||[]).map(i=>`${esc(i.qty)} × ${esc(i.name)}`).join("<br>")}${+q.labor?"<br>Installation & labor":""}</div>${q.notes?`<p class="meta">${esc(q.notes)}</p>`:""}
+    <div class="row" style="margin-top:8px"><button class="btn gold sm" data-a="approve">Approve</button><button class="btn sm" data-a="reject">Decline</button></div></div>`).join("")}`:""}
+  <h2>Service requests</h2>${D.tickets.map(t=>`<div class="card"><div class="row"><h3>${esc(t.title)}</h3><span class="pill ${t.status==="done"?"done":t.status==="progress"?"open":"new"}">${TST[t.status]||""}</span></div><div class="meta">${day(t.created)}${t.visit&&t.status!=="done"?" · visit "+esc(t.visit.replace("T"," ")):""}</div>${t.work&&t.status==="done"?`<p class="meta">${esc(t.work)}</p>`:""}</div>`).join("")||'<p class="meta">No requests yet.</p>'}
+  ${D.invoices.filter(i=>i.status==="paid").length?`<h2>Paid invoices</h2>${D.invoices.filter(i=>i.status==="paid").map(i=>`<div class="meta"><a href="${esc(i.payLink)}">#${esc(i.number)}</a> · ${money(i.total)} · ${day(i.paidAt)}</div>`).join("")}`:""}
+  <div class="card" style="margin-top:20px"><h3>Happy with our work?</h3><p class="meta">A few words from you help other families and businesses find us.</p><button class="btn sm" id="rv">Write a review</button></div>
+  </main>`;
+  $("#out").onclick=()=>{C.set("");D=null;render()};
+  $("#nt").onclick=newTicket;$("#rv").onclick=review;
+  document.querySelectorAll("[data-q] [data-a]").forEach(b=>b.onclick=async()=>{const id=b.closest("[data-q]").dataset.q;if(b.dataset.a==="reject"&&!confirm("Decline this quote?"))return;
+    await C.send(`/me/quotes/${b.dataset.a}/${id}`,"POST",{});toast(b.dataset.a==="approve"?"Approved – we will contact you to schedule":"Noted");load()});
+}
+function newTicket(){
+  const d=openDlg(`<h3>Report a problem</h3><label>What is wrong?<input id="tt" placeholder="e.g. Front door camera is offline"></label><label>Details (optional)<textarea id="td"></textarea></label><div class="row"><button class="btn gold" id="go">Send</button></div>`);
+  d.querySelector("#go").onclick=async()=>{const title=d.querySelector("#tt").value.trim();if(!title)return;await C.send("/me/tickets","POST",{title,desc:d.querySelector("#td").value});d.close();toast("Received – we will be in touch");load()};
+}
+function review(){
+  let rating=5;
+  const d=openDlg(`<h3>Write a review</h3><div class="rate" id="rt">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" class="on">★</button>`).join("")}</div>
+  <label>Your review<textarea id="rx" placeholder="How was the installation and service?"></textarea></label>
+  <label>Name to show<input id="rn" value="${esc((D.me.name||"").split(" ")[0])}"></label>
+  <p class="meta">We show reviews on our website after a quick check.</p><div class="row"><button class="btn gold" id="go">Send</button></div>`);
+  d.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{rating=+b.dataset.n;d.querySelectorAll("[data-n]").forEach(x=>x.classList.toggle("on",+x.dataset.n<=rating))});
+  d.querySelector("#go").onclick=async()=>{const text=d.querySelector("#rx").value.trim();if(!text)return;await C.send("/me/reviews","POST",{rating,text,name:d.querySelector("#rn").value});d.close();toast("Thank you!")};
+}
+C.token?load():render();
+</script>
+</body>
+</html>

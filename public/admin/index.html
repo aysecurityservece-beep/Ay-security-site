@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>AY Security ניהול</title>
+<link rel="icon" href="/logo.jpg">
+<link rel="stylesheet" href="/assets/ui.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="/assets/ui.js"></script>
+<script>
+"use strict";
+const {$,esc,money,when,day,toast,openDlg,resizeImage,total,waLink}=UI;
+const A=UI.session("ay-admin");
+const CATS={cam:"מצלמות",nvr:"מקליטים",panel:"פאנלים לדלת",monitor:"מסכים פנימיים",access:"בקרת כניסה",lock:"מנעולים ולחצנים",alarm:"אזעקות",fire:"אש ומטפים",gate:"שערים",card:"כרטיסים ותגים",phone:"טלפונים",net:"אינטרנט ורשת",pa:"רמקולים והגברה",power:"ספקי כוח",acc:"אביזרי התקנה"};
+const LEAD_ST={new:"חדש",contacted:"דיברנו",quoted:"נשלחה הצעה",won:"נסגר",lost:"לא רלוונטי"};
+const TICKET_ST={open:"פתוחה",progress:"בטיפול",done:"טופלה"};
+const QUOTE_ST={draft:"טיוטה",sent:"נשלחה",approved:"אושרה",rejected:"נדחתה"};
+const INV_ST={unpaid:"לא שולמה",paid:"שולמה",void:"בוטלה"};
+const MARKUP=0.15;
+const S={tab:"home",health:{},products:[],leads:[],clients:[],tickets:[],quotes:[],invoices:[],techs:[],inventory:[],moves:[],reviews:[],cameras:[],alerts:[],q:"",cat:"",brand:""};
+A.onLogout=()=>render();
+
+/* ---------- login ---------- */
+function loginView(){
+  $("#app").innerHTML=`<form class="login" id="lf"><img src="/logo.jpg" alt=""><h2>AY Security · ניהול</h2>
+  <label>סיסמה<input type="password" id="pw" autocomplete="current-password" required></label>
+  <button class="btn gold" type="submit">כניסה</button><div class="err" id="le"></div>
+  <p class="meta">טכנאי? <a href="/tech/">כניסה לטכנאים</a> · לקוח? <a href="/portal/">אזור לקוח</a></p></form>`;
+  $("#lf").onsubmit=async e=>{e.preventDefault();$("#le").textContent="";
+    try{const j=await A.send("/login","POST",{password:$("#pw").value});A.set(j.token);loadAll()}
+    catch(err){$("#le").textContent=err.message==="wrong password"?"סיסמה שגויה":err.message}};
+}
+
+/* ---------- shell ---------- */
+const ICONS={home:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',leads:'<path d="M4 4h16v12H7l-3 3z"/>',clients:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',tickets:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
+const TABS=[["home","ראשי"],["leads","פניות"],["clients","לקוחות"],["tickets","תקלות"],["more","עוד"]];
+const MORE=[["quotes","הצעות מחיר","בונים הצעה ושולחים ב-WhatsApp"],["invoices","חשבוניות ותשלום","קישור תשלום בכרטיס אשראי"],["products","מוצרים","מחירים, תמונות ומה מוצג באתר"],["inventory","מלאי וברקודים","סריקה, כניסה ויציאה מהמחסן"],["monitor","ניטור מצלמות","מי מחובר ומי נפל"],["techs","טכנאים","קוד כניסה ומיקום אחרון"],["reviews","ביקורות","אישור ביקורות לאתר"],["settings","הגדרות","תשלומים וכתובות חשובות"]];
+const VIEWS={};
+function render(){
+  if(!A.token)return loginView();
+  const newLeads=S.leads.filter(l=>l.status==="new").length,openT=S.tickets.filter(t=>t.status==="open").length;
+  const tabOf=MORE.some(m=>m[0]===S.tab)||S.tab==="more"?"more":S.tab;
+  $("#app").innerHTML=`<div class="top"><img src="/logo.jpg" alt=""><div><b>AY SECURITY</b><small>מערכת ניהול</small></div><span class="sp"></span><a class="btn sm" href="/" target="_blank">לאתר</a><button class="btn sm" id="out">יציאה</button></div>
+  <main class="wrap" id="main"></main>
+  <nav class="tabs" style="grid-template-columns:repeat(5,1fr)">${TABS.map(([k,t])=>`<button data-tab="${k}" aria-current="${tabOf===k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${ICONS[k]}</svg>${t}${k==="leads"&&newLeads?`<span class="dot">${newLeads}</span>`:""}${k==="tickets"&&openT?`<span class="dot">${openT}</span>`:""}</button>`).join("")}</nav>`;
+  document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
+  $("#out").onclick=()=>{A.set("");render()};
+  VIEWS[S.tab]();
+}
+function go(t){S.tab=t;render();scrollTo(0,0)}
+async function loadAll(){
+  render();
+  const keys=["products","leads","clients","tickets","quotes","invoices","techs","inventory","moves","reviews","cameras","alerts"];
+  try{const [h,...res]=await Promise.all([A.api("/health"),...keys.map(k=>A.api("/"+k))]);S.health=h;keys.forEach((k,i)=>S[k]=res[i]);render()}
+  catch(e){if(e.message!=="login")toast(e.message)}
+}
+const clientName=id=>(S.clients.find(c=>c.id===id)||{}).name||"";
+const techName=id=>(S.techs.find(c=>c.id===id)||{}).name||"";
+const clientOpts=sel=>`<option value="">— בחר לקוח —</option>`+S.clients.map(c=>`<option value="${c.id}" ${sel===c.id?"selected":""}>${esc(c.name)}</option>`).join("");
+const head=(title,btn)=>`<div class="row" style="justify-content:space-between"><h2>${title}</h2>${btn?`<button class="btn gold" id="add">${btn}</button>`:""}</div>`;
+async function save(coll,id,v,obj){const r=id?await A.send(`/${coll}/${id}`,"PATCH",v):await A.send(`/${coll}`,"POST",v);if(id)Object.assign(obj||S[coll].find(x=>x.id===id),r);else S[coll].unshift(r);return r}
+async function del(coll,id,msg){if(!confirm(msg||"למחוק?"))return false;await A.api(`/${coll}/${id}`,{method:"DELETE"});S[coll]=S[coll].filter(x=>x.id!==id);return true}
+const v=(d,id)=>d.querySelector("#"+id).value;
+
+/* ---------- home ---------- */
+VIEWS.home=()=>{
+  const nl=S.leads.filter(l=>l.status==="new").length,ot=S.tickets.filter(t=>t.status!=="done").length,unpaid=S.invoices.filter(i=>i.status==="unpaid"),down=S.cameras.filter(c=>c.status==="down").length,low=S.inventory.filter(i=>(+i.min||0)>0&&(+i.qty||0)<=+i.min).length,pr=S.reviews.filter(r=>r.status==="pending").length;
+  $("#main").innerHTML=`<h2>שלום 👋</h2>
+  <div class="stats">
+    <div class="stat" data-go="leads"><b>${nl}</b><span>פניות חדשות</span></div>
+    <div class="stat" data-go="tickets"><b>${ot}</b><span>תקלות פתוחות</span></div>
+    <div class="stat" data-go="monitor"><b>${down}</b><span>מערכות שלא מגיבות</span></div>
+    <div class="stat" data-go="invoices"><b>${money(unpaid.reduce((s,i)=>s+total(i),0))}</b><span>${unpaid.length} חשבוניות לא שולמו</span></div>
+    <div class="stat" data-go="inventory"><b>${low}</b><span>פריטים במלאי נמוך</span></div>
+    <div class="stat" data-go="reviews"><b>${pr}</b><span>ביקורות מחכות לאישור</span></div>
+  </div>
+  ${!S.health.payments?`<div class="note" style="margin-bottom:16px">תשלומים באשראי עוד לא מחוברים. ראה <a href="#" data-go="settings">הגדרות</a>.</div>`:""}
+  <h2>פניות אחרונות</h2>${S.leads.slice(0,5).map(leadCard).join("")||'<p class="empty">עוד אין פניות מהאתר</p>'}`;
+  document.querySelectorAll("[data-go]").forEach(e=>e.onclick=ev=>{ev.preventDefault();go(e.dataset.go)});
+  bindLeads();
+};
+VIEWS.more=()=>{$("#main").innerHTML=`<h2>עוד</h2><div class="more">${MORE.map(([k,t,s])=>`<button data-go="${k}"><b>${t}</b><span>${s}</span></button>`).join("")}</div>`;document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go))};
+
+/* ---------- leads ---------- */
+function leadCard(l){
+  return `<div class="card" data-lead="${l.id}"><div class="row"><h3>${esc(l.name||"ללא שם")}</h3><span class="pill ${l.status==="new"?"new":l.status==="won"?"done":"open"}">${LEAD_ST[l.status]||l.status}</span><span class="pill">${l.kind==="order"?"הזמנה מהחנות":"בקשת הצעה"}</span>${l.payment==="paid"?'<span class="pill done">שולם אונליין</span>':l.payment==="pending"?'<span class="pill open">בתהליך תשלום</span>':""}</div>
+  <div class="meta">${when(l.created)} · ${esc(l.area||"")} ${l.service?"· "+esc(l.service):""}${l.total?" · "+money(l.total):""}</div>
+  ${l.message?`<p style="margin:6px 0">${esc(l.message)}</p>`:""}${l.items?`<div class="meta" dir="ltr" style="text-align:right;white-space:pre-line">${esc(l.items)}</div>`:""}
+  <div class="row" style="margin-top:8px">${l.phone?`<a class="btn sm" href="tel:${esc(l.phone)}">📞 ${esc(l.phone)}</a><a class="btn sm" target="_blank" href="${waLink(l.phone,"")}">WhatsApp</a>`:""}<button class="btn sm" data-lead-edit>עדכון</button></div></div>`;
+}
+function bindLeads(){document.querySelectorAll("[data-lead-edit]").forEach(b=>b.onclick=()=>editLead(b.closest("[data-lead]").dataset.lead))}
+VIEWS.leads=()=>{$("#main").innerHTML=`<h2>פניות מהאתר</h2>${S.leads.map(leadCard).join("")||'<p class="empty">כשמישהו ימלא טופס או ישלח הזמנה באתר, זה יופיע כאן</p>'}`;bindLeads()};
+function editLead(id){
+  const l=S.leads.find(x=>x.id===id);
+  const d=openDlg(`<h3>${esc(l.name)}</h3><label>סטטוס<select id="ls">${Object.entries(LEAD_ST).map(([k,t])=>`<option value="${k}" ${l.status===k?"selected":""}>${t}</option>`).join("")}</select></label>
+  <label>הערות<textarea id="ln">${esc(l.notes||"")}</textarea></label>
+  <div class="row"><button class="btn gold" id="sv">שמירה</button><button class="btn" id="lc">הפוך ללקוח</button><button class="btn red" id="dl">מחיקה</button></div>`);
+  d.querySelector("#sv").onclick=async()=>{await save("leads",id,{status:v(d,"ls"),notes:v(d,"ln")});d.close();render();toast("נשמר")};
+  d.querySelector("#lc").onclick=async()=>{await save("clients",null,{name:l.name,phone:l.phone,area:l.area,email:l.email||"",notes:l.message||""});await save("leads",id,{status:"won"});d.close();go("clients");toast("נוסף ללקוחות")};
+  d.querySelector("#dl").onclick=async()=>{if(await del("leads",id,"למחוק את הפנייה?")){d.close();render()}};
+}
+
+/* ---------- clients ---------- */
+VIEWS.clients=()=>{
+  $("#main").innerHTML=head("לקוחות","+ לקוח חדש")+`<input id="cq" placeholder="חיפוש לפי שם, טלפון או כתובת" value="${esc(S.cq||"")}" style="margin-bottom:12px"><div id="cl"></div>`;
+  const draw=()=>{const q=(S.cq||"").toLowerCase();const list=S.clients.filter(c=>!q||[c.name,c.phone,c.address].join(" ").toLowerCase().includes(q));
+    $("#cl").innerHTML=list.map(c=>{const t=S.tickets.filter(x=>x.client===c.id&&x.status!=="done").length,cams=S.cameras.filter(x=>x.client===c.id),dn=cams.filter(x=>x.status==="down").length;
+      return `<div class="card" data-c="${c.id}"><div class="row"><h3>${esc(c.name)}</h3>${t?`<span class="pill open">${t} תקלות</span>`:""}${dn?`<span class="pill new">${dn} לא מגיבות</span>`:""}${c.subActive?'<span class="pill done">מנוי פעיל</span>':""}${c.hasPin?'<span class="pill">אזור לקוח</span>':""}</div><div class="meta"><bdi>${esc(c.phone)}</bdi> · <bdi>${esc(c.address||c.area||"")}</bdi></div>${c.equipment?`<div class="meta">ציוד: ${esc(c.equipment)}</div>`:""}
+      <div class="row" style="margin-top:8px"><a class="btn sm" href="tel:${esc(c.phone)}">📞</a><button class="btn sm" data-ce>עריכה</button><button class="btn sm" data-ct>+ תקלה</button><button class="btn sm" data-cq>+ הצעה</button><button class="btn sm" data-cc>מצלמות (${cams.length})</button></div></div>`}).join("")||'<p class="empty">עוד אין לקוחות</p>';
+    const cid=b=>b.closest("[data-c]").dataset.c;
+    document.querySelectorAll("[data-ce]").forEach(b=>b.onclick=()=>editClient(cid(b)));
+    document.querySelectorAll("[data-ct]").forEach(b=>b.onclick=()=>editTicket(null,cid(b)));
+    document.querySelectorAll("[data-cq]").forEach(b=>b.onclick=()=>editQuote(null,cid(b)));
+    document.querySelectorAll("[data-cc]").forEach(b=>b.onclick=()=>{S.monClient=cid(b);go("monitor")});};
+  $("#cq").oninput=e=>{S.cq=e.target.value;draw()};$("#add").onclick=()=>editClient(null);draw();
+};
+function editClient(id){
+  const c=id?S.clients.find(x=>x.id===id):{};
+  const d=openDlg(`<h3>${id?"עריכת לקוח":"לקוח חדש"}</h3>
+  <div class="grid2"><label>שם<input id="cn" value="${esc(c.name)}"></label><label>טלפון<input id="cp" type="tel" dir="ltr" value="${esc(c.phone)}"></label></div>
+  <label>כתובת<input id="ca" value="${esc(c.address)}"></label>
+  <div class="grid2"><label>אימייל<input id="ce" type="email" dir="ltr" value="${esc(c.email)}"></label><label>סוג<select id="ck">${["בית פרטי","בניין","בית כנסת / ישיבה","עסק","אחר"].map(t=>`<option ${c.kind===t?"selected":""}>${t}</option>`).join("")}</select></label></div>
+  <label>ציוד מותקן (מצלמות, מקליט, אינטרקום...)<textarea id="cq2">${esc(c.equipment)}</textarea></label>
+  <div class="grid2"><label>מנוי ניטור חודשי ($)<input id="cs" type="number" inputmode="decimal" dir="ltr" value="${esc(c.subscription)}"></label><label>תאריך התקנה<input id="cd" type="date" value="${esc(c.installed)}"></label></div>
+  <label>קוד כניסה לאזור לקוח (4-8 ספרות)${c.hasPin?" · כבר מוגדר, השאר ריק כדי לא לשנות":""}<input id="cpin" inputmode="numeric" dir="ltr" autocomplete="off"></label>
+  <label>הערות<textarea id="cnt">${esc(c.notes)}</textarea></label>
+  <div class="err" id="cerr"></div>
+  <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?`<button class="btn" id="inv">שליחת פרטי כניסה</button><button class="btn" id="sub">${c.subActive?"מנוי פעיל ✓":"הפעלת מנוי חודשי"}</button><button class="btn red" id="dl">מחיקה</button>`:""}</div>`);
+  d.querySelector("#sv").onclick=async()=>{const val={name:v(d,"cn"),phone:v(d,"cp"),address:v(d,"ca"),email:v(d,"ce"),kind:v(d,"ck"),equipment:v(d,"cq2"),subscription:v(d,"cs"),installed:v(d,"cd"),notes:v(d,"cnt"),pin:v(d,"cpin")};
+    if(!val.name){d.querySelector("#cerr").textContent="צריך שם";return}
+    try{await save("clients",id,val);d.close();render();toast("נשמר")}catch(e){d.querySelector("#cerr").textContent=e.message==="code must be 4-8 digits"?"הקוד צריך להיות 4 עד 8 ספרות":e.message}};
+  if(!id)return;
+  d.querySelector("#inv").onclick=()=>{const pin=v(d,"cpin");window.open(waLink(c.phone,`Hello ${c.name},\nYour AY Security client area: ${location.origin}/portal/\nLogin with your phone number${pin?` and code ${pin}`:" and the code we gave you"}.\nThere you can see your system, open a service request and pay invoices.\nAY Security · 929-392-8260`),"_blank")};
+  d.querySelector("#sub").onclick=async()=>{if(c.subActive)return;try{const r=await A.send("/subscribe/"+id,"POST",{});window.open(waLink(c.phone,`Hello ${c.name},\nHere is the secure link to start your monthly AY Security monitoring & service plan (${money(c.subscription)}/month):\n${r.url}`),"_blank")}catch(e){d.querySelector("#cerr").textContent=e.message==="set the monthly amount first"?"קודם צריך לרשום סכום מנוי ולשמור":e.message==="payments are not set up yet"?"תשלומים עוד לא מחוברים (הגדרות)":e.message}};
+  d.querySelector("#dl").onclick=async()=>{if(await del("clients",id,"למחוק את הלקוח?")){d.close();render()}};
+}
+
+/* ---------- tickets ---------- */
+VIEWS.tickets=()=>{
+  const list=[...S.tickets].sort((a,b)=>(a.status==="done")-(b.status==="done")||(b.urgent?1:0)-(a.urgent?1:0));
+  $("#main").innerHTML=head("תקלות ושירות","+ תקלה חדשה")+(list.map(t=>`<div class="card" data-t="${t.id}"><div class="row"><h3>${esc(t.title)}</h3><span class="pill ${t.status==="done"?"done":t.status==="progress"?"open":"new"}">${TICKET_ST[t.status]||""}</span>${t.urgent?'<span class="pill new">דחוף</span>':""}${t.source==="monitor"?'<span class="pill">ניטור אוטומטי</span>':t.source==="portal"?'<span class="pill">מהלקוח</span>':""}</div>
+  <div class="meta">${esc(clientName(t.client))} · ${when(t.created)}${t.tech?" · טכנאי: "+esc(techName(t.tech)):""}${t.visit?" · ביקור: "+esc(t.visit.replace("T"," ")):""}</div>${t.desc?`<p style="margin:6px 0">${esc(t.desc)}</p>`:""}
+  ${(t.photos||[]).length?`<div class="photos">${t.photos.map(p=>`<a href="${esc(p)}" target="_blank"><img src="${esc(p)}" alt=""></a>`).join("")}</div>`:""}
+  <button class="btn sm" data-te style="margin-top:8px">עדכון</button></div>`).join("")||'<p class="empty">אין תקלות 🎉</p>');
+  $("#add").onclick=()=>editTicket(null);
+  document.querySelectorAll("[data-te]").forEach(b=>b.onclick=()=>editTicket(b.closest("[data-t]").dataset.t));
+};
+function editTicket(id,clientId){
+  const t=id?S.tickets.find(x=>x.id===id):{status:"open",client:clientId||""};
+  const d=openDlg(`<h3>${id?"עדכון תקלה / עבודה":"תקלה / עבודה חדשה"}</h3>
+  <label>לקוח<select id="tc">${clientOpts(t.client)}</select></label>
+  <label>מה צריך לעשות<input id="tt" value="${esc(t.title)}" placeholder="למשל: מצלמה בכניסה לא עובדת"></label>
+  <label>פירוט<textarea id="td">${esc(t.desc)}</textarea></label>
+  <div class="grid2"><label>סטטוס<select id="ts">${Object.entries(TICKET_ST).map(([k,x])=>`<option value="${k}" ${t.status===k?"selected":""}>${x}</option>`).join("")}</select></label><label>טכנאי<select id="tk"><option value="">— לא שובץ —</option>${S.techs.map(x=>`<option value="${x.id}" ${t.tech===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label></div>
+  <div class="grid2"><label>תאריך ביקור<input id="tv" type="datetime-local" value="${esc(t.visit)}"></label><label class="check" style="align-self:end"><input type="checkbox" id="tu" ${t.urgent?"checked":""}> דחוף</label></div>
+  <label>מה נעשה<textarea id="tw">${esc(t.work)}</textarea></label>
+  <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?'<button class="btn" id="tn">שליחה לטכנאי</button><button class="btn red" id="dl">מחיקה</button>':""}</div>`);
+  d.querySelector("#sv").onclick=async()=>{const val={client:v(d,"tc"),title:v(d,"tt"),desc:v(d,"td"),status:v(d,"ts"),tech:v(d,"tk"),visit:v(d,"tv"),urgent:d.querySelector("#tu").checked,work:v(d,"tw")};
+    if(!val.title){toast("צריך לכתוב מה צריך לעשות");return}await save("tickets",id,val);d.close();go("tickets");toast("נשמר")};
+  if(!id)return;
+  d.querySelector("#tn").onclick=()=>{const k=S.techs.find(x=>x.id===v(d,"tk"));if(!k){toast("קודם בחר טכנאי ושמור");return}const c=S.clients.find(x=>x.id===t.client)||{};
+    window.open(waLink(k.phone,`New job: ${t.title}\n${c.name||""} · ${c.address||""}\n${t.visit?"Visit: "+t.visit.replace("T"," "):""}\nOpen in the tech app: ${location.origin}/tech/`),"_blank")};
+  d.querySelector("#dl").onclick=async()=>{if(await del("tickets",id)){d.close();render()}};
+}
+
+/* ---------- quotes ---------- */
+VIEWS.quotes=()=>{
+  $("#main").innerHTML=head("הצעות מחיר","+ הצעה חדשה")+(S.quotes.map(q=>`<div class="card" data-q="${q.id}"><div class="row"><h3>${esc(clientName(q.client)||"הצעה")}</h3><span class="pill ${q.status==="approved"?"done":q.status==="sent"?"open":""}">${QUOTE_ST[q.status]||""}</span><span style="flex:1"></span><span class="tot">${money(total(q))}</span></div>
+  <div class="meta">${when(q.created)} · ${(q.items||[]).length} פריטים</div><button class="btn sm" data-qe style="margin-top:8px">פתיחה</button></div>`).join("")||'<p class="empty">עוד אין הצעות מחיר</p>');
+  $("#add").onclick=()=>editQuote(null);
+  document.querySelectorAll("[data-qe]").forEach(b=>b.onclick=()=>editQuote(b.closest("[data-q]").dataset.q));
+};
+function itemsEditor(d,doc){
+  const drawItems=()=>{d.querySelector("#qi").innerHTML=doc.items.map((it,i)=>`<div class="it"><input value="${esc(it.name)}" data-f="name" data-i="${i}" dir="ltr"><input value="${esc(it.qty)}" data-f="qty" data-i="${i}" type="number" inputmode="numeric"><input value="${esc(it.price)}" data-f="price" data-i="${i}" type="number" inputmode="decimal" dir="ltr" placeholder="$"><button class="btn sm red" data-x="${i}">×</button></div>`).join("");
+    d.querySelectorAll("#qi input").forEach(inp=>inp.oninput=()=>{doc.items[inp.dataset.i][inp.dataset.f]=inp.value;tot()});
+    d.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{doc.items.splice(+b.dataset.x,1);drawItems()});tot()};
+  const tot=()=>{doc.labor=v(d,"ql");d.querySelector("#qt").textContent=money(total(doc))};
+  d.querySelector("#ql").oninput=tot;
+  d.querySelector("#qs").oninput=e=>{const s=e.target.value.toLowerCase().trim(),box=d.querySelector("#qsg");if(s.length<2){box.hidden=true;return}
+    const m=S.products.filter(p=>(p.brand+" "+p.name+" "+p.desc).toLowerCase().includes(s)).slice(0,20);
+    const sale=p=>p.price??(p.cost!=null?Math.round(p.cost*(1+MARKUP)*100)/100:"");
+    box.hidden=!m.length;box.innerHTML=m.map(p=>`<button type="button" data-p="${p.id}"><b dir="ltr">${esc(p.brand)} ${esc(p.name)}</b> · ${money(sale(p))}</button>`).join("");
+    box.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const p=S.products.find(x=>x.id===b.dataset.p);doc.items.push({pid:p.id,name:p.brand+" "+p.name,qty:1,price:sale(p)});e.target.value="";box.hidden=true;drawItems()})};
+  d.querySelector("#qadd").onclick=()=>{doc.items.push({name:"",qty:1,price:""});drawItems()};
+  drawItems();
+}
+const itemsHtml=doc=>`<label>הוספת מוצר מהקטלוג<input id="qs" placeholder="חפש דגם או שם"></label><div class="sug" id="qsg" hidden></div>
+  <div class="items" id="qi"></div><button class="btn sm" id="qadd">+ שורה חופשית</button>
+  <label>עבודה והתקנה ($)<input id="ql" type="number" inputmode="decimal" dir="ltr" value="${esc(doc.labor)}"></label>`;
+function editQuote(id,clientId){
+  const q=id?JSON.parse(JSON.stringify(S.quotes.find(x=>x.id===id))):{status:"draft",client:clientId||"",items:[],labor:""};
+  const d=openDlg(`<h3>${id?"הצעת מחיר":"הצעת מחיר חדשה"}</h3>
+  <label>לקוח<select id="qc">${clientOpts(q.client)}</select></label>${itemsHtml(q)}
+  <label>סטטוס<select id="qst">${Object.entries(QUOTE_ST).map(([k,x])=>`<option value="${k}" ${q.status===k?"selected":""}>${x}</option>`).join("")}</select></label>
+  <label>הערות ללקוח<textarea id="qn">${esc(q.notes)}</textarea></label>
+  <div class="row" style="justify-content:space-between"><span>סה"כ</span><span class="tot" id="qt"></span></div>
+  <div class="row"><button class="btn gold" id="sv">שמירה</button><button class="btn" id="qw">שליחה ב-WhatsApp</button>${id?'<button class="btn" id="qi2">הפוך לחשבונית</button><button class="btn red" id="dl">מחיקה</button>':""}</div>`);
+  itemsEditor(d,q);
+  const collect=()=>({client:v(d,"qc"),items:q.items,labor:v(d,"ql"),status:v(d,"qst"),notes:v(d,"qn")});
+  d.querySelector("#sv").onclick=async()=>{await save("quotes",id,collect());d.close();go("quotes");toast("נשמר")};
+  d.querySelector("#qw").onclick=async()=>{const val=collect();if(val.status==="draft"){val.status="sent";d.querySelector("#qst").value="sent"}const c=S.clients.find(x=>x.id===val.client)||{};
+    const saved=await save("quotes",id,val);id=id||saved.id;
+    const txt=["AY Security – Price Quote",c.name?"For: "+c.name:"","",...val.items.map(i=>`${i.qty} x ${i.name} – ${money((+i.qty||0)*(+i.price||0))}`),val.labor?`Installation & labor – ${money(val.labor)}`:"","",`Total: ${money(total(val))}`,val.notes||"",c.hasPin?`\nApprove it in your client area: ${location.origin}/portal/`:"","AY Security Service LLC · 929-392-8260"].join("\n").replace(/\n{3,}/g,"\n\n");
+    window.open(waLink(c.phone,txt),"_blank")};
+  if(!id)return;
+  d.querySelector("#qi2").onclick=async()=>{await save("quotes",id,collect());const inv=await A.send("/invoices/from-quote","POST",{quote:id});S.invoices.unshift(inv);d.close();go("invoices");editInvoice(inv.id)};
+  d.querySelector("#dl").onclick=async()=>{if(await del("quotes",id,"למחוק את ההצעה?")){d.close();render()}};
+}
+
+/* ---------- invoices ---------- */
+VIEWS.invoices=()=>{
+  $("#main").innerHTML=head("חשבוניות","+ חשבונית")+(!S.health.payments?`<div class="note" style="margin-bottom:12px">אפשר ליצור חשבוניות ולשלוח אותן. כפתור התשלום באשראי יעבוד אחרי חיבור Stripe (הגדרות).</div>`:"")+
+  (S.invoices.map(i=>`<div class="card" data-i="${i.id}"><div class="row"><h3>#${esc(i.number)} · ${esc(clientName(i.client))}</h3><span class="pill ${i.status==="paid"?"done":i.status==="void"?"":"new"}">${INV_ST[i.status]||""}</span><span style="flex:1"></span><span class="tot">${money(total(i))}</span></div>
+  <div class="meta">${day(i.created)}${i.due?" · לתשלום עד "+esc(i.due):""}${i.paidAt?" · שולם "+day(i.paidAt):""}</div><button class="btn sm" data-ie style="margin-top:8px">פתיחה</button></div>`).join("")||'<p class="empty">עוד אין חשבוניות. אפשר ליצור אחת מהצעת מחיר מאושרת.</p>');
+  $("#add").onclick=()=>editInvoice(null);
+  document.querySelectorAll("[data-ie]").forEach(b=>b.onclick=()=>editInvoice(b.closest("[data-i]").dataset.i));
+};
+function editInvoice(id){
+  const inv=id?JSON.parse(JSON.stringify(S.invoices.find(x=>x.id===id))):{status:"unpaid",client:"",items:[],labor:"",due:new Date(Date.now()+14*864e5).toISOString().slice(0,10)};
+  const d=openDlg(`<h3>${id?"חשבונית #"+esc(inv.number):"חשבונית חדשה"}</h3>
+  <label>לקוח<select id="qc">${clientOpts(inv.client)}</select></label>${itemsHtml(inv)}
+  <div class="grid2"><label>לתשלום עד<input id="idue" type="date" value="${esc(inv.due)}"></label><label>סטטוס<select id="ist">${Object.entries(INV_ST).map(([k,x])=>`<option value="${k}" ${inv.status===k?"selected":""}>${x}</option>`).join("")}</select></label></div>
+  <label>הערות<textarea id="qn">${esc(inv.notes)}</textarea></label>
+  <div class="row" style="justify-content:space-between"><span>סה"כ</span><span class="tot" id="qt"></span></div>
+  <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?'<button class="btn" id="iw">שליחת קישור תשלום</button><a class="btn" target="_blank" id="iv">צפייה / הדפסה</a><button class="btn red" id="dl">מחיקה</button>':""}</div>`);
+  itemsEditor(d,inv);
+  const collect=()=>({client:v(d,"qc"),items:inv.items,labor:v(d,"ql"),due:v(d,"idue"),status:v(d,"ist"),notes:v(d,"qn")});
+  d.querySelector("#sv").onclick=async()=>{const r=await save("invoices",id,collect());d.close();go("invoices");toast("נשמר");if(!id)editInvoice(r.id)};
+  if(!id)return;
+  const link=`${location.origin}/pay/?i=${inv.id}&k=${inv.payKey}`;
+  d.querySelector("#iv").href=link;
+  d.querySelector("#iw").onclick=()=>{const c=S.clients.find(x=>x.id===v(d,"qc"))||{};window.open(waLink(c.phone,`Hello ${c.name||""},\nAY Security invoice #${inv.number}: ${money(total(collect()))}\nView and pay securely by card: ${link}\nThank you!`),"_blank")};
+  d.querySelector("#dl").onclick=async()=>{if(await del("invoices",id,"למחוק את החשבונית?")){d.close();render()}};
+}
+
+/* ---------- products ---------- */
+const imgSrc=p=>!p.img?"":/^(https?:|\/)/.test(p.img)?p.img:"/img/"+p.img;
+VIEWS.products=()=>{
+  const brands=[...new Set(S.products.map(p=>p.brand))].sort();
+  $("#main").innerHTML=head(`מוצרים (${S.products.length})`,"+ מוצר חדש")+`<input id="pq" placeholder="חיפוש דגם, שם או תיאור" value="${esc(S.q)}">
+  <div class="grid2" style="margin:10px 0 12px"><select id="pc"><option value="">כל הקטגוריות</option>${Object.entries(CATS).map(([k,x])=>`<option value="${k}" ${S.cat===k?"selected":""}>${x}</option>`).join("")}</select>
+  <select id="pb"><option value="">כל החברות</option>${brands.map(b=>`<option ${S.brand===b?"selected":""}>${esc(b)}</option>`).join("")}</select></div><div class="plist" id="pl"></div>`;
+  const draw=()=>{const s=S.q.toLowerCase();const list=S.products.filter(p=>(!S.cat||p.cat===S.cat)&&(!S.brand||p.brand===S.brand)&&(!s||(p.brand+" "+p.name+" "+p.desc+" "+p.desc_en).toLowerCase().includes(s)));
+    $("#pl").innerHTML=list.slice(0,150).map(p=>`<div class="prow ${p.hidden?"hid":""}" data-p="${p.id}">${p.img?`<img class="thumb" src="${esc(imgSrc(p))}" alt="" loading="lazy">`:`<span class="thumb">${esc(p.name).slice(0,10)}</span>`}<div><b>${esc(p.brand)} · ${esc(p.name)}</b><div class="meta">${p.featured?"⭐ ":""}${esc(p.desc)}</div></div><span class="price">${p.price!=null?money(p.price):"להתקשר"}</span></div>`).join("")+(list.length>150?`<p class="empty">מוצגים 150 מתוך ${list.length}. חפש כדי לצמצם.</p>`:"")+(list.length?"":'<p class="empty">לא נמצאו מוצרים</p>');
+    document.querySelectorAll(".prow").forEach(r=>r.onclick=()=>editProduct(r.dataset.p))};
+  $("#pq").oninput=e=>{S.q=e.target.value;draw()};$("#pc").onchange=e=>{S.cat=e.target.value;draw()};$("#pb").onchange=e=>{S.brand=e.target.value;draw()};
+  $("#add").onclick=()=>editProduct(null);draw();
+};
+function editProduct(id){
+  const p=id?{...S.products.find(x=>x.id===id)}:{cat:S.cat||"cam",brand:S.brand||"",name:"",desc:"",desc_en:"",price:null,cost:null,img:""};
+  const d=openDlg(`<h3>${id?"עריכת מוצר":"מוצר חדש"}</h3>
+  <div class="photo"><div id="pimg">${p.img?`<img class="thumb" src="${esc(imgSrc(p))}" alt="">`:'<span class="thumb">אין תמונה</span>'}</div>
+    <div style="display:grid;gap:8px"><label class="btn">📷 צילום / בחירת תמונה<input type="file" id="pf" accept="image/*" hidden></label><input id="pu" dir="ltr" placeholder="או הדבק קישור לתמונה" value="${/^https?:/.test(p.img)?esc(p.img):""}"></div></div>
+  <div class="grid2"><label>חברה<input id="pbr" value="${esc(p.brand)}" dir="ltr"></label><label>דגם<input id="pn" value="${esc(p.name)}" dir="ltr"></label></div>
+  <label>קטגוריה<select id="pcat">${Object.entries(CATS).map(([k,x])=>`<option value="${k}" ${p.cat===k?"selected":""}>${x}</option>`).join("")}</select></label>
+  <label>תיאור בעברית<input id="pd" value="${esc(p.desc)}"></label>
+  <label>תיאור באנגלית<input id="pde" value="${esc(p.desc_en)}" dir="ltr"></label>
+  <div class="grid2"><label>מחיר עלות מהספק ($) · לא מוצג באתר<input id="pco" type="number" inputmode="decimal" dir="ltr" value="${p.cost??""}"></label>
+  <label>מחיר באתר ($) · ריק = "להתקשר"<input id="ppr" type="number" inputmode="decimal" dir="ltr" value="${p.price??""}"></label></div>
+  <button class="btn sm" id="pmk" type="button">חשב מחיר = עלות + 15%</button>
+  <label class="check"><input type="checkbox" id="phd" ${p.hidden?"checked":""}> להסתיר מהאתר</label>
+  <label class="check"><input type="checkbox" id="pft" ${p.featured?"checked":""}> מוצר מומלץ (יופיע ראשון)</label>
+  <div class="info" id="perr"></div>
+  <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?'<button class="btn red" id="dl">מחיקה</button>':""}</div>`);
+  d.querySelector("#pmk").onclick=()=>{const c=+v(d,"pco");if(c)d.querySelector("#ppr").value=Math.round(c*(1+MARKUP)*100)/100};
+  d.querySelector("#pf").onchange=async e=>{const f=e.target.files[0];if(!f)return;const m=d.querySelector("#perr");m.textContent="מעלה תמונה...";
+    try{const blob=await resizeImage(f);const r=await A.api("/upload",{method:"POST",headers:{"content-type":"image/jpeg"},body:blob});p.img=r.url;d.querySelector("#pu").value="";d.querySelector("#pimg").innerHTML=`<img class="thumb" src="${esc(r.url)}" alt="">`;m.textContent="התמונה עלתה. לחץ שמירה."}catch(err){m.textContent=err.message}};
+  d.querySelector("#pu").oninput=e=>{const x=e.target.value.trim();if(/^https:\/\//.test(x)){p.img=x;d.querySelector("#pimg").innerHTML=`<img class="thumb" src="${esc(x)}" alt="">`}};
+  d.querySelector("#sv").onclick=async()=>{const val={...p,brand:v(d,"pbr"),name:v(d,"pn"),cat:v(d,"pcat"),desc:v(d,"pd"),desc_en:v(d,"pde"),cost:v(d,"pco"),price:v(d,"ppr"),hidden:d.querySelector("#phd").checked,featured:d.querySelector("#pft").checked,code:p.code||v(d,"pn")};
+    if(!val.name){d.querySelector("#perr").textContent="צריך דגם";return}
+    try{if(id){Object.assign(S.products.find(x=>x.id===id),await A.send("/products/"+id,"PUT",val))}else{S.products.unshift(await A.send("/products","POST",val))}d.close();render();toast("נשמר, יופיע באתר תוך דקה")}catch(err){d.querySelector("#perr").textContent=err.message}};
+  id&&(d.querySelector("#dl").onclick=async()=>{if(await del("products",id,"למחוק את המוצר מהאתר?")){d.close();render()}});
+}
+
+/* ---------- inventory ---------- */
+VIEWS.inventory=()=>{
+  const low=i=>(+i.min||0)>0&&(+i.qty||0)<=+i.min;
+  $("#main").innerHTML=head("מלאי","+ פריט")+`<button class="btn gold" id="scan" style="width:100%;margin-bottom:12px">📷 סריקת ברקוד</button>
+  <input id="iq" placeholder="חיפוש פריט או ברקוד" value="${esc(S.iq||"")}" style="margin-bottom:12px"><div id="il"></div>
+  <h2 style="margin-top:24px">תנועות אחרונות</h2>${S.moves.slice(0,15).map(m=>`<div class="meta">${when(m.created)} · <b dir="ltr">${esc(m.name)}</b> <span class="${m.delta>0?"ok":"bad"}">${m.delta>0?"+":""}${m.delta}</span> ${m.reason?"· "+esc(m.reason):""} ${m.client?"· "+esc(clientName(m.client)):""} ${m.by&&m.by!=="admin"?"· "+esc(techName(m.by)):""}</div>`).join("")||'<p class="meta">עוד אין תנועות</p>'}`;
+  const draw=()=>{const s=(S.iq||"").toLowerCase();const list=S.inventory.filter(i=>!s||[i.name,i.barcode,i.sku,i.location].join(" ").toLowerCase().includes(s));
+    $("#il").innerHTML=list.map(i=>`<div class="card" data-iv="${i.id}"><div class="row"><h3 dir="ltr">${esc(i.name)}</h3>${low(i)?'<span class="pill new">מלאי נמוך</span>':""}<span style="flex:1"></span><span class="tot">${+i.qty||0}</span></div><div class="meta" dir="ltr" style="text-align:right">${esc(i.barcode||"")} ${i.location?"· "+esc(i.location):""}</div></div>`).join("")||'<p class="empty">עוד אין פריטים. סרוק ברקוד כדי להוסיף.</p>';
+    document.querySelectorAll("[data-iv]").forEach(c=>c.onclick=()=>editItem(c.dataset.iv))};
+  $("#iq").oninput=e=>{S.iq=e.target.value;draw()};$("#add").onclick=()=>editItem(null);$("#scan").onclick=()=>scanDialog();draw();
+};
+function editItem(id,barcode){
+  const i=id?S.inventory.find(x=>x.id===id):{barcode:barcode||"",qty:0};
+  const d=openDlg(`<h3>${id?"פריט במלאי":"פריט חדש"}</h3>
+  <label>שם / דגם<input id="in" dir="ltr" value="${esc(i.name)}" list="plist"></label><datalist id="plist">${S.products.slice(0,600).map(p=>`<option value="${esc(p.brand+" "+p.name)}">`).join("")}</datalist>
+  <div class="grid2"><label>ברקוד<input id="ib" dir="ltr" value="${esc(i.barcode)}"></label><label>מיקום במחסן<input id="il2" value="${esc(i.location)}"></label></div>
+  <div class="grid2"><label>כמות<input id="iqt" type="number" inputmode="numeric" value="${esc(i.qty)}"></label><label>התראה מתחת ל-<input id="imin" type="number" inputmode="numeric" value="${esc(i.min)}"></label></div>
+  <div class="err" id="ierr"></div>
+  <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?'<button class="btn red" id="dl">מחיקה</button>':""}</div>`);
+  d.querySelector("#sv").onclick=async()=>{const val={name:v(d,"in"),barcode:v(d,"ib"),location:v(d,"il2"),qty:+v(d,"iqt")||0,min:+v(d,"imin")||0};if(!val.name){d.querySelector("#ierr").textContent="צריך שם";return}
+    try{await save("inventory",id,val);d.close();go("inventory");toast("נשמר")}catch(e){d.querySelector("#ierr").textContent=e.message==="barcode already used"?"הברקוד הזה כבר קיים":e.message}};
+  id&&(d.querySelector("#dl").onclick=async()=>{if(await del("inventory",id)){d.close();render()}});
+}
+function scanDialog(){
+  let stop=null;
+  const d=openDlg(`<h3>סריקת ברקוד</h3><video class="scan" id="sv2" playsinline muted hidden></video>
+  <label>ברקוד (נסרק אוטומטית, או הקלד / השתמש בסורק)<input id="bc" dir="ltr" autocomplete="off"></label>
+  <div class="grid2"><label>פעולה<select id="act"><option value="1">כניסה למלאי (+)</option><option value="-1">יציאה להתקנה (−)</option><option value="0">רק לבדוק</option></select></label><label>כמות<input id="qty" type="number" inputmode="numeric" value="1"></label></div>
+  <label>לקוח (ביציאה)<select id="scl">${clientOpts("")}</select></label>
+  <div class="info" id="res"></div>
+  <div class="row"><button class="btn gold" id="go">אישור</button><button class="btn" id="cl">סגירה</button></div>`);
+  const close=()=>{stop&&stop();d.close()};d.addEventListener("close",()=>stop&&stop(),{once:true});
+  UI.scanner(d.querySelector("#sv2"),code=>{d.querySelector("#bc").value=code;navigator.vibrate&&navigator.vibrate(80)}).then(s=>{if(s){stop=s;d.querySelector("#sv2").hidden=false}else d.querySelector("#res").textContent="בטלפון הזה אין סריקה אוטומטית. הקלד את המספר שמתחת לברקוד."}).catch(()=>{d.querySelector("#res").textContent="אין גישה למצלמה. הקלד את הברקוד."});
+  d.querySelector("#cl").onclick=close;
+  d.querySelector("#go").onclick=async()=>{const code=v(d,"bc").trim();if(!code)return;const delta=(+v(d,"act"))*(+v(d,"qty")||1);
+    try{const it=await A.send("/scan","POST",{barcode:code,delta,client:v(d,"scl"),reason:delta>0?"כניסה":delta<0?"יציאה":""});
+      const local=S.inventory.find(x=>x.id===it.id);local?Object.assign(local,it):S.inventory.unshift(it);
+      if(delta){S.moves.unshift({created:new Date().toISOString(),name:it.name,delta,client:v(d,"scl")})}
+      d.querySelector("#res").innerHTML=`<b dir="ltr">${esc(it.name)}</b> · במלאי: <b>${it.qty}</b>`;d.querySelector("#bc").value="";toast(delta?"עודכן":"נמצא")}
+    catch(e){if(e.message==="not found"){close();editItem(null,code)}else d.querySelector("#res").textContent=e.message}};
+}
+
+/* ---------- monitoring ---------- */
+VIEWS.monitor=()=>{
+  const cams=S.monClient?S.cameras.filter(c=>c.client===S.monClient):S.cameras;
+  $("#main").innerHTML=head("ניטור מצלמות","+ מערכת לניטור")+`<div class="note" style="margin-bottom:12px">המערכת בודקת כל 10 דקות שכל מקליט / מצלמה עונים ברשת. אם מערכת לא עונה פעמיים ברצף, נפתחת תקלה דחופה אוטומטית. צריך כתובת שאפשר להגיע אליה מבחוץ (IP קבוע או DDNS) ופורט פתוח.</div>
+  ${S.monClient?`<div class="row" style="margin-bottom:10px"><span class="pill">${esc(clientName(S.monClient))}</span><button class="btn sm" id="all">הצג הכל</button></div>`:""}
+  <button class="btn" id="run" style="margin-bottom:12px">בדיקה עכשיו</button>
+  ${cams.map(c=>`<div class="card camrow" data-m="${c.id}"><span class="sdot ${c.status||""}"></span><div><h3>${esc(c.name||c.host)}</h3><div class="meta">${esc(clientName(c.client))} · <span dir="ltr">${esc(c.host)}:${esc(c.port)}</span> · ${c.status==="up"?"מחובר":c.status==="down"?(c.lastSeen?"לא מגיב מאז "+when(c.lastSeen):"לא מגיב"):"עוד לא נבדק"}${c.paused?" · מושהה":""}</div></div><button class="btn sm" data-me>עריכה</button></div>`).join("")||'<p class="empty">עוד אין מערכות בניטור</p>'}
+  ${S.alerts.length?`<h2 style="margin-top:20px">היסטוריה</h2>${S.alerts.slice(0,20).map(a=>`<div class="meta">${when(a.created)} · ${esc(a.name)} · <span class="${a.status==="up"?"ok":"bad"}">${a.status==="up"?"חזר לעבוד":"נפל"}</span></div>`).join("")}`:""}`;
+  $("#add").onclick=()=>editCam(null);
+  $("#all")&&($("#all").onclick=()=>{S.monClient="";render()});
+  $("#run").onclick=async()=>{$("#run").textContent="בודק...";try{const r=await A.send("/monitor/run","POST",{});S.cameras=await A.api("/cameras");S.alerts=await A.api("/alerts");S.tickets=await A.api("/tickets");render();toast(`נבדקו ${r.checked} מערכות`)}catch(e){toast(e.message)}};
+  document.querySelectorAll("[data-me]").forEach(b=>b.onclick=()=>editCam(b.closest("[data-m]").dataset.m));
+};
+function editCam(id){
+  const c=id?S.cameras.find(x=>x.id===id):{client:S.monClient||"",port:"8000"};
+  const d=openDlg(`<h3>${id?"עריכת מערכת":"מערכת חדשה לניטור"}</h3>
+  <label>לקוח<select id="mc">${clientOpts(c.client)}</select></label>
+  <label>שם (למשל: מקליט ראשי, מצלמת כניסה)<input id="mn" value="${esc(c.name)}"></label>
+  <div class="grid2"><label>כתובת IP / DDNS<input id="mh" dir="ltr" value="${esc(c.host)}" placeholder="client.ddns.net"></label><label>פורט<input id="mp" dir="ltr" inputmode="numeric" value="${esc(c.port)}"></label></div>
+  <label class="check"><input type="checkbox" id="mpz" ${c.paused?"checked":""}> להשהות ניטור</label>
+  <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?'<button class="btn red" id="dl">מחיקה</button>':""}</div>`);
+  d.querySelector("#sv").onclick=async()=>{const val={client:v(d,"mc"),name:v(d,"mn"),host:v(d,"mh").trim(),port:v(d,"mp").trim(),paused:d.querySelector("#mpz").checked};if(!val.host||!val.port){toast("צריך כתובת ופורט");return}await save("cameras",id,val);d.close();render();toast("נשמר")};
+  id&&(d.querySelector("#dl").onclick=async()=>{if(await del("cameras",id)){d.close();render()}});
+}
+
+/* ---------- technicians ---------- */
+VIEWS.techs=()=>{
+  $("#main").innerHTML=head("טכנאים","+ טכנאי")+(S.techs.map(t=>{const jobs=S.tickets.filter(x=>x.tech===t.id&&x.status!=="done").length;
+    return `<div class="card" data-k="${t.id}"><div class="row"><h3>${esc(t.name)}</h3><span class="pill">${jobs} עבודות פתוחות</span>${t.disabled?'<span class="pill new">חסום</span>':""}</div><div class="meta">${esc(t.phone)}${t.last?` · דיווח אחרון ${when(t.last.at)}`:""}</div>
+    <div class="row" style="margin-top:8px">${t.last?.lat?`<a class="btn sm" target="_blank" href="https://maps.google.com/?q=${t.last.lat},${t.last.lng}">📍 מיקום אחרון</a>`:""}<button class="btn sm" data-ke>עריכה</button></div></div>`}).join("")||'<p class="empty">עוד אין טכנאים</p>');
+  $("#add").onclick=()=>editTech(null);
+  document.querySelectorAll("[data-ke]").forEach(b=>b.onclick=()=>editTech(b.closest("[data-k]").dataset.k));
+};
+function editTech(id){
+  const t=id?S.techs.find(x=>x.id===id):{};
+  const d=openDlg(`<h3>${id?"עריכת טכנאי":"טכנאי חדש"}</h3>
+  <div class="grid2"><label>שם<input id="kn" value="${esc(t.name)}"></label><label>טלפון<input id="kp" type="tel" dir="ltr" value="${esc(t.phone)}"></label></div>
+  <label>קוד כניסה (4-8 ספרות)${t.hasPin?" · כבר מוגדר":""}<input id="kpin" inputmode="numeric" dir="ltr" autocomplete="off"></label>
+  <label class="check"><input type="checkbox" id="kd" ${t.disabled?"checked":""}> לחסום כניסה</label>
+  <div class="err" id="kerr"></div>
+  <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?'<button class="btn" id="ks">שליחת פרטי כניסה</button><button class="btn red" id="dl">מחיקה</button>':""}</div>`);
+  d.querySelector("#sv").onclick=async()=>{const val={name:v(d,"kn"),phone:v(d,"kp"),pin:v(d,"kpin"),disabled:d.querySelector("#kd").checked};if(!val.name||!val.phone){d.querySelector("#kerr").textContent="צריך שם וטלפון";return}
+    if(!id&&!val.pin){d.querySelector("#kerr").textContent="צריך קוד כניסה";return}
+    try{await save("techs",id,val);d.close();render();toast("נשמר")}catch(e){d.querySelector("#kerr").textContent=e.message==="code must be 4-8 digits"?"הקוד צריך להיות 4 עד 8 ספרות":e.message}};
+  if(!id)return;
+  d.querySelector("#ks").onclick=()=>{const pin=v(d,"kpin");window.open(waLink(t.phone,`AY Security tech app: ${location.origin}/tech/\nLogin with your phone number${pin?` and code ${pin}`:""}.`),"_blank")};
+  d.querySelector("#dl").onclick=async()=>{if(await del("techs",id)){d.close();render()}};
+}
+
+/* ---------- reviews ---------- */
+VIEWS.reviews=()=>{
+  $("#main").innerHTML=head("ביקורות","")+`<div class="note" style="margin-bottom:12px">לקוחות כותבים ביקורת מאזור הלקוח. רק מה שתאשר יופיע באתר.</div>`+
+  (S.reviews.map(r=>`<div class="card" data-r="${r.id}"><div class="row"><h3>${esc(r.name)}</h3><span class="stars">${"★".repeat(r.rating||5)}</span><span class="pill ${r.status==="approved"?"done":r.status==="hidden"?"":"new"}">${r.status==="approved"?"מוצג באתר":r.status==="hidden"?"מוסתר":"מחכה לאישור"}</span></div>
+  <div class="meta">${esc(clientName(r.client))} · ${day(r.created)}</div><p style="margin:6px 0">${esc(r.text)}</p>
+  <div class="row">${r.status!=="approved"?'<button class="btn sm gold" data-ok>אישור לאתר</button>':""}${r.status!=="hidden"?'<button class="btn sm" data-hide>הסתרה</button>':""}<button class="btn sm red" data-del>מחיקה</button></div></div>`).join("")||'<p class="empty">עוד אין ביקורות</p>');
+  const rid=b=>b.closest("[data-r]").dataset.r;
+  document.querySelectorAll("[data-ok]").forEach(b=>b.onclick=async()=>{await save("reviews",rid(b),{status:"approved"});render()});
+  document.querySelectorAll("[data-hide]").forEach(b=>b.onclick=async()=>{await save("reviews",rid(b),{status:"hidden"});render()});
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(await del("reviews",rid(b)))render()});
+};
+
+/* ---------- settings ---------- */
+VIEWS.settings=()=>{
+  $("#main").innerHTML=`<h2>הגדרות</h2>
+  <div class="card"><h3>תשלומים באשראי (Stripe)</h3><p class="${S.health.payments?"ok":"bad"}">${S.health.payments?"✓ מחובר":"✗ עוד לא מחובר"}</p>
+  <p class="meta">כדי לחבר: פותחים חשבון ב-stripe.com, ובנטליפיי מוסיפים שני משתנים: STRIPE_SECRET_KEY ו-STRIPE_WEBHOOK_SECRET. כתובת ה-Webhook ב-Stripe: <span dir="ltr">${location.origin}/api/stripe-webhook</span></p></div>
+  <div class="card"><h3>קישורים</h3>
+  <p>אזור לקוח: <a href="/portal/" target="_blank" dir="ltr">${location.origin}/portal/</a></p>
+  <p>אפליקציית טכנאים: <a href="/tech/" target="_blank" dir="ltr">${location.origin}/tech/</a></p></div>`;
+};
+
+A.token?loadAll():render();
+</script>
+</body>
+</html>

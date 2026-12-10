@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>AY Security טכנאים</title>
+<link rel="icon" href="/logo.jpg">
+<link rel="stylesheet" href="/assets/ui.css">
+<style>body{padding-bottom:30px}</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="/assets/ui.js"></script>
+<script>
+"use strict";
+const {$,esc,when,toast,openDlg,resizeImage,waLink}=UI;
+const T=UI.session("ay-tech");T.onLogout=()=>render();
+const ST={open:"חדשה",progress:"בעבודה",done:"הסתיימה"};
+const INSTALL=["לא התחיל","חיווט","התקנת ציוד","הגדרות","בדיקות","הושלם"];
+let D=null;
+function loginView(){
+  $("#app").innerHTML=`<form class="login" id="lf"><img src="/logo.jpg" alt=""><h2>AY Security · טכנאים</h2>
+  <label>טלפון<input id="ph" type="tel" dir="ltr" autocomplete="tel" required></label>
+  <label>קוד<input id="pin" inputmode="numeric" required></label>
+  <button class="btn gold" type="submit">כניסה</button><div class="err" id="le"></div></form>`;
+  $("#lf").onsubmit=async e=>{e.preventDefault();$("#le").textContent="";
+    try{const j=await T.send("/login/tech","POST",{phone:$("#ph").value,pin:$("#pin").value});T.set(j.token);load()}catch(err){$("#le").textContent="טלפון או קוד שגויים"}};
+}
+async function load(){try{D=await T.api("/me");render()}catch(e){if(e.message!=="login")toast(e.message)}}
+const mapLink=a=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(a||"");
+function render(){
+  if(!T.token)return loginView();
+  if(!D){$("#app").innerHTML='<p class="empty">טוען…</p>';return}
+  const jobs=[...D.jobs].sort((a,b)=>(a.status==="done")-(b.status==="done")||(b.urgent?1:0)-(a.urgent?1:0)||String(a.visit||"z").localeCompare(String(b.visit||"z")));
+  $("#app").innerHTML=`<div class="top"><img src="/logo.jpg" alt=""><div><b>AY SECURITY</b><small>${esc(D.me.name)}</small></div><span class="sp"></span><button class="btn sm" id="ref">רענון</button><button class="btn sm" id="out">יציאה</button></div>
+  <main class="wrap"><div class="row" style="justify-content:space-between"><h2>העבודות שלי (${jobs.filter(j=>j.status!=="done").length})</h2><button class="btn sm" id="scan">📦 מלאי</button></div>
+  ${jobs.map(j=>{const c=j.clientInfo||{};return `<div class="card" data-j="${j.id}"><div class="row"><h3>${esc(j.title)}</h3><span class="pill ${j.status==="done"?"done":j.status==="progress"?"open":"new"}">${ST[j.status]||""}</span>${j.urgent?'<span class="pill new">דחוף</span>':""}</div>
+  <div class="meta">${esc(c.name||"")}${j.visit?" · "+esc(j.visit.replace("T"," ")):""}</div>${c.address?`<div class="meta"><bdi>${esc(c.address)}</bdi></div>`:""}${j.desc?`<p style="margin:6px 0">${esc(j.desc)}</p>`:""}
+  ${j.installStatus?`<div class="meta">שלב: ${esc(j.installStatus)}</div>`:""}
+  ${(j.photos||[]).length?`<div class="photos">${j.photos.map(p=>`<img src="${esc(p)}" alt="">`).join("")}</div>`:""}
+  <div class="row" style="margin-top:8px">${c.address?`<a class="btn sm" target="_blank" href="${mapLink(c.address)}">🧭 ניווט</a>`:""}${c.phone?`<a class="btn sm" href="tel:${esc(c.phone)}">📞</a>`:""}<button class="btn sm gold" data-u>עדכון</button></div></div>`}).join("")||'<p class="empty">אין עבודות כרגע</p>'}
+  </main>`;
+  $("#out").onclick=()=>{T.set("");D=null;render()};$("#ref").onclick=load;$("#scan").onclick=stock;
+  document.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>update(b.closest("[data-j]").dataset.j));
+}
+function update(id){
+  const j=D.jobs.find(x=>x.id===id),photos=[...(j.photos||[])];
+  const d=openDlg(`<h3>${esc(j.title)}</h3>
+  <div class="grid2"><label>סטטוס<select id="st">${Object.entries(ST).map(([k,x])=>`<option value="${k}" ${j.status===k?"selected":""}>${x}</option>`).join("")}</select></label>
+  <label>שלב התקנה<select id="is"><option value="">—</option>${INSTALL.map(x=>`<option ${j.installStatus===x?"selected":""}>${x}</option>`).join("")}</select></label></div>
+  <label>מה נעשה<textarea id="wk">${esc(j.work)}</textarea></label>
+  <div class="photos" id="ph">${photos.map(p=>`<img src="${esc(p)}" alt="">`).join("")}</div>
+  <label class="btn">📷 הוספת תמונה<input type="file" id="pf" accept="image/*" capture="environment" hidden></label>
+  <label class="check"><input type="checkbox" id="loc" checked> לשלוח מיקום</label>
+  <div class="info" id="inf"></div>
+  <div class="row"><button class="btn gold" id="sv">שמירה</button></div>`);
+  d.querySelector("#pf").onchange=async e=>{const f=e.target.files[0];if(!f)return;d.querySelector("#inf").textContent="מעלה תמונה…";
+    try{const r=await T.api("/upload",{method:"POST",headers:{"content-type":"image/jpeg"},body:await resizeImage(f)});photos.push(r.url);d.querySelector("#ph").innerHTML=photos.map(p=>`<img src="${esc(p)}" alt="">`).join("");d.querySelector("#inf").textContent="התמונה עלתה"}catch(err){d.querySelector("#inf").textContent=err.message}};
+  d.querySelector("#sv").onclick=async()=>{
+    const u=await T.send("/jobs/"+id,"PATCH",{status:d.querySelector("#st").value,installStatus:d.querySelector("#is").value,work:d.querySelector("#wk").value,photos});Object.assign(j,u);
+    if(d.querySelector("#loc").checked&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>T.send("/me/checkin","POST",{lat:p.coords.latitude,lng:p.coords.longitude,job:id}).catch(()=>{}),()=>{},{timeout:8000});
+    d.close();render();toast("נשמר")};
+}
+function stock(){
+  let stop=null;
+  const d=openDlg(`<h3>יציאת ציוד מהמלאי</h3><video class="scan" id="v" playsinline muted hidden></video>
+  <label>ברקוד<input id="bc" dir="ltr" autocomplete="off"></label>
+  <div class="grid2"><label>כמות<input id="q" type="number" inputmode="numeric" value="1"></label><label>לעבודה<select id="jb"><option value="">—</option>${D.jobs.filter(j=>j.status!=="done").map(j=>`<option value="${j.id}">${esc(j.title)}</option>`).join("")}</select></label></div>
+  <div class="info" id="r"></div><div class="row"><button class="btn gold" id="go">הוצאה מהמלאי</button><button class="btn" id="cl">סגירה</button></div>`);
+  d.addEventListener("close",()=>stop&&stop(),{once:true});
+  UI.scanner(d.querySelector("#v"),c=>{d.querySelector("#bc").value=c;navigator.vibrate&&navigator.vibrate(80)}).then(s=>{if(s){stop=s;d.querySelector("#v").hidden=false}else d.querySelector("#r").textContent="הקלד את המספר שמתחת לברקוד"}).catch(()=>{d.querySelector("#r").textContent="אין גישה למצלמה"});
+  d.querySelector("#cl").onclick=()=>d.close();
+  d.querySelector("#go").onclick=async()=>{const code=d.querySelector("#bc").value.trim();if(!code)return;const job=D.jobs.find(j=>j.id===d.querySelector("#jb").value);
+    try{const it=await T.send("/scan","POST",{barcode:code,delta:-(+d.querySelector("#q").value||1),ticket:job?.id||"",client:job?.client||"",reason:"יציאה להתקנה"});d.querySelector("#r").innerHTML=`<b dir="ltr">${esc(it.name)}</b> · נשאר במלאי: ${it.qty}`;d.querySelector("#bc").value=""}
+    catch(e){d.querySelector("#r").textContent=e.message==="not found"?"הפריט לא נמצא במלאי. בקש מהמשרד להוסיף אותו.":e.message}};
+}
+T.token?load():render();
+</script>
+</body>
+</html>
