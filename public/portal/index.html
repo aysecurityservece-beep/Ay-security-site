@@ -8,6 +8,15 @@
 <link rel="icon" href="/logo.jpg">
 <link rel="stylesheet" href="/assets/ui.css">
 <style>body{padding-bottom:30px}.camrow .meta{font-size:13px}.rate button{background:none;border:0;font-size:30px;color:#5b6a8c;cursor:pointer;padding:0 2px}.rate button.on{color:var(--gold)}</style>
+<style>
+body{font-size:17px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.tile{font:inherit;color:inherit;text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;min-height:130px;padding:16px 10px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(212,176,106,.35);cursor:pointer}
+.tile.sm{min-height:62px;padding:10px}.tile .ti{font-size:38px;line-height:1}.tile b{font-size:18px;line-height:1.25}.tile small{color:var(--muted,#9fb0d4);font-size:14px}
+.tile.gold{background:linear-gradient(135deg,rgba(201,162,74,.28),rgba(201,162,74,.08));border-color:#e0c27e}
+.tile:focus-visible{outline:3px solid #e0c27e;outline-offset:2px}
+.status{border-radius:14px;padding:14px 16px;font-weight:700;font-size:18px;margin:8px 0}.status.ok{background:rgba(47,194,122,.15);color:#2fc27a}.status.bad{background:rgba(255,90,90,.15);color:#ff8a8a}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -16,59 +25,119 @@
 "use strict";
 const {$,esc,money,when,day,toast,openDlg}=UI;
 const C=UI.session("ay-client");C.onLogout=()=>render();
-const TST={open:"Received",progress:"In progress",done:"Done"};
-let D=null;
-function loginView(){
-  $("#app").innerHTML=`<form class="login" id="lf"><img src="/logo.jpg" alt=""><h2>AY Security<br><small style="color:var(--muted);font-size:15px">Client area</small></h2>
-  <label>Phone number<input id="ph" type="tel" dir="ltr" autocomplete="tel" required></label>
-  <label>Access code<input id="pin" inputmode="numeric" autocomplete="one-time-code" required></label>
-  <button class="btn gold" type="submit">Sign in</button><div class="err" id="le"></div>
-  <p class="meta">No code yet? Call or WhatsApp <a href="tel:+19293928260">929-392-8260</a></p></form>`;
+/* three languages, plain words, large buttons */
+const L={
+ en:{area:"Client area",phone:"Your phone number",code:"Your access code",signin:"Sign in",wrong:"Wrong phone number or code",nocode:"No code yet? Call or WhatsApp",hello:"Hello",ok:"Your system is working ✓",bad:n=>`${n} device${n>1?"s are":" is"} not responding – we already know and are on it`,
+  problem:"Something is not working",problemS:"We'll help you right now",pay:"Pay an invoice",payS:n=>n?`${n} waiting`:"Nothing to pay",sys:"My system",sysS:"Cameras & equipment",req:"My service requests",reqS:n=>n?`${n} open`:"No open requests",call:"Call us",wa:"WhatsApp",quotes:"Price quotes waiting for you",approve:"Approve",decline:"Decline",back:"Back",
+  review:"Happy with our work? Write a review",out:"Sign out",online:"Working",down:"Not responding",checking:"Checking…",installed:"Installed equipment",plan:"Monitoring & service plan",active:"Active",perMonth:"/month",
+  received:"Received",progress:"Technician assigned",done:"Done",visit:"Visit",paid:"Paid invoices",viewpay:"View & pay",due:"due",invoice:"Invoice",quote:"Quote",labor:"Installation & labor",
+  tTitle:"What is not working?",tOpts:["Cameras","Intercom / door","Alarm","Internet / Wi-Fi","Other"],tDesc:"Tell us in a few words (optional)",send:"Send",sent:"Received – we'll call you soon",chat:"💬 Chat with us now – we try to fix it together",
+  rvT:"Write a review",rvTxt:"How was the installation and service?",rvName:"Name to show",rvNote:"We show reviews on our website after a quick check.",thanks:"Thank you!",declineQ:"Decline this quote?",approved:"Approved – we'll call you to schedule",noted:"Noted",none:"Nothing here yet"},
+ yi:{area:"קליענט געגנט",phone:"אייער טעלעפאן נומער",code:"אייער קאוד",signin:"אריינגיין",wrong:"אומריכטיגער נומער אדער קאוד",nocode:"נאך נישט קיין קאוד? רופט אדער וואטסעפ",hello:"שלום",ok:"אייער סיסטעם ארבעט ✓",bad:n=>`${n} מכשירים ענטפערן נישט – מיר ווייסן שוין און ארבעטן דערויף`,
+  problem:"עפעס ארבעט נישט",problemS:"מיר העלפן אייך גלייך",pay:"באצאלן א חשבון",payS:n=>n?`${n} ווארטן`:"גארנישט צו באצאלן",sys:"מיין סיסטעם",sysS:"קאמערעס און עקוויפמענט",req:"מיינע סערוויס בקשות",reqS:n=>n?`${n} אפן`:"קיין אפענע בקשות",call:"רופט אונז",wa:"וואטסעפ",quotes:"פרייז אפערטס ווארטן אויף אייך",approve:"באשטעטיגן",decline:"אפזאגן",back:"צוריק",
+  review:"צופרידן? שרייבט א רעצענזיע",out:"ארויסגיין",online:"ארבעט",down:"ענטפערט נישט",checking:"מען טשעקט…",installed:"אינסטאלירטע עקוויפמענט",plan:"מאניטארינג און סערוויס פלאן",active:"אקטיוו",perMonth:"/חודש",
+  received:"באקומען",progress:"א טעכניקער איז באשטימט",done:"פארטיג",visit:"באזוך",paid:"באצאלטע חשבונות",viewpay:"זען און באצאלן",due:"ביז",invoice:"חשבון",quote:"פרייז אפערט",labor:"אינסטאלאציע און ארבעט",
+  tTitle:"וואס ארבעט נישט?",tOpts:["קאמערעס","אינטערקאם / טיר","אלארם","אינטערנעט / Wi-Fi","אנדערש"],tDesc:"שרייבט מיט עטליכע ווערטער (נישט מוז)",send:"שיקן",sent:"באקומען – מיר וועלן אייך באלד רופן",chat:"💬 שמועסט מיט אונז יעצט – מיר פרובירן עס צוזאמען צו פארריכטן",
+  rvT:"שרייבט א רעצענזיע",rvTxt:"ווי אזוי איז געווען די אינסטאלאציע און סערוויס?",rvName:"נאמען צו ווייזן",rvNote:"מיר ווייזן רעצענזיעס אויפ'ן וועבזייטל נאך א קורצע טשעק.",thanks:"א דאנק!",declineQ:"אפזאגן דעם אפערט?",approved:"באשטעטיגט – מיר וועלן רופן צו פלאנירן",noted:"באמערקט",none:"נאך גארנישט דא"},
+ he:{area:"אזור לקוח",phone:"מספר הטלפון שלך",code:"קוד הכניסה שלך",signin:"כניסה",wrong:"מספר או קוד שגויים",nocode:"אין לך קוד? התקשרו או וואטסאפ",hello:"שלום",ok:"המערכת שלך עובדת ✓",bad:n=>`${n} מכשירים לא מגיבים – אנחנו כבר יודעים ומטפלים`,
+  problem:"משהו לא עובד",problemS:"נעזור לך עכשיו",pay:"תשלום חשבונית",payS:n=>n?`${n} מחכות`:"אין מה לשלם",sys:"המערכת שלי",sysS:"מצלמות וציוד",req:"הבקשות שלי",reqS:n=>n?`${n} פתוחות`:"אין בקשות פתוחות",call:"התקשרו אלינו",wa:"וואטסאפ",quotes:"הצעות מחיר שמחכות לך",approve:"אישור",decline:"לא תודה",back:"חזרה",
+  review:"מרוצים? כתבו ביקורת",out:"יציאה",online:"עובד",down:"לא מגיב",checking:"בודקים…",installed:"ציוד מותקן",plan:"מנוי ניטור ושירות",active:"פעיל",perMonth:"/חודש",
+  received:"התקבלה",progress:"שובץ טכנאי",done:"טופלה",visit:"ביקור",paid:"חשבוניות ששולמו",viewpay:"צפייה ותשלום",due:"עד",invoice:"חשבונית",quote:"הצעת מחיר",labor:"התקנה ועבודה",
+  tTitle:"מה לא עובד?",tOpts:["מצלמות","אינטרקום / דלת","אזעקה","אינטרנט / Wi-Fi","אחר"],tDesc:"ספרו בכמה מילים (לא חובה)",send:"שליחה",sent:"התקבל – נתקשר אליך בקרוב",chat:"💬 צ'אט איתנו עכשיו – ננסה לפתור יחד",
+  rvT:"כתיבת ביקורת",rvTxt:"איך הייתה ההתקנה והשירות?",rvName:"שם שיוצג",rvNote:"הביקורות מוצגות באתר אחרי בדיקה קצרה.",thanks:"תודה!",declineQ:"לדחות את ההצעה?",approved:"אושר – נתקשר לתאם",noted:"נרשם",none:"עוד אין כאן כלום"}
+};
+let lang="en";try{lang=localStorage.getItem("ay-lang")||((navigator.language||"").startsWith("he")?"he":"en")}catch(e){}
+const t=()=>L[lang]||L.en;
+function setLang(l){lang=l;try{localStorage.setItem("ay-lang",l)}catch(e){}document.documentElement.lang=l;document.documentElement.dir=l==="en"?"ltr":"rtl";render();window.AYAssist&&AYAssist.redraw()}
+const langBar=()=>`<div class="row" style="gap:6px">${[["en","EN"],["yi","יידיש"],["he","עברית"]].map(([k,n])=>`<button class="btn sm ${lang===k?"gold":""}" data-lang="${k}">${n}</button>`).join("")}</div>`;
+const bindLang=()=>document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
+let D=null,VIEW="home";
+function loginView(){const x=t();
+  $("#app").innerHTML=`<form class="login" id="lf"><div style="display:flex;justify-content:center;margin-bottom:10px">${langBar()}</div><img src="/logo.jpg" alt=""><h2>AY Security<br><small style="color:var(--muted);font-size:15px">${x.area}</small></h2>
+  <label style="font-size:17px">${x.phone}<input id="ph" type="tel" dir="ltr" autocomplete="tel" required style="font-size:20px"></label>
+  <label style="font-size:17px">${x.code}<input id="pin" inputmode="numeric" autocomplete="one-time-code" required style="font-size:20px"></label>
+  <button class="btn gold" type="submit" style="font-size:19px;padding:14px">${x.signin}</button><div class="err" id="le"></div>
+  <p class="meta" style="font-size:15px">${x.nocode} <a href="tel:+19293928260"><bdi>929-392-8260</bdi></a></p></form>`;
+  bindLang();
   $("#lf").onsubmit=async e=>{e.preventDefault();$("#le").textContent="";
     try{const j=await C.send("/login/client","POST",{phone:$("#ph").value,pin:$("#pin").value});C.set(j.token);load()}
-    catch(err){$("#le").textContent="Wrong phone number or code"}};
+    catch(err){$("#le").textContent=t().wrong}};
 }
 async function load(){try{D=await C.api("/me");render()}catch(e){if(e.message!=="login")toast(e.message)}}
+const tile=(id,icon,title,sub,gold,href)=>`<${href?`a href="${href}" ${href.startsWith("http")?'target="_blank"':""}`:`button type="button" data-go="${id}"`} class="tile ${gold?"gold":""}"><span class="ti">${icon}</span><b>${title}</b>${sub?`<small>${sub}</small>`:""}</${href?"a":"button"}>`;
 function render(){
   if(!C.token)return loginView();
-  if(!D){$("#app").innerHTML='<p class="empty">Loading…</p>';return}
-  const m=D.me,unpaid=D.invoices.filter(i=>i.status==="unpaid"),pendingQ=D.quotes.filter(q=>q.status==="sent");
-  $("#app").innerHTML=`<div class="top"><img src="/logo.jpg" alt=""><div><b>AY SECURITY</b><small>Client area</small></div><span class="sp"></span><button class="btn sm" id="out">Sign out</button></div>
-  <main class="wrap">
-  <h2>Hello ${esc((m.name||"").split(" ")[0])} 👋</h2>
-  ${new URLSearchParams(location.search).get("sub")?'<div class="note" style="margin-bottom:12px">Thank you! Your monthly plan is being activated.</div>':""}
-  <div class="row" style="margin-bottom:16px"><button class="btn gold" id="nt">Report a problem</button><a class="btn" href="tel:+19293928260">📞 Call us</a><a class="btn" href="https://wa.me/19293928260" target="_blank">WhatsApp</a></div>
-  ${(D.devices||[]).length?`<h2>Installed equipment (${D.devices.length})</h2>${D.devices.map(d=>`<div class="card" style="display:flex;gap:10px;align-items:center">${d.photo?`<img class="thumb" src="${esc(d.photo)}" alt="">`:""}<div><b dir="auto">${esc(d.location||"")}</b><div class="meta" dir="auto">${esc(d.kind||"")}${d.model?" · "+esc(d.model):""}</div></div></div>`).join("")}`:""}
-  ${D.cameras.length?`<h2>Your system</h2>${D.cameras.map(c=>`<div class="card camrow"><span class="sdot ${c.status||""}"></span><div><h3>${esc(c.name)}</h3><div class="meta">${c.status==="up"?"Online":c.status==="down"?"Not responding"+(c.lastSeen?" since "+when(c.lastSeen):"")+" – we are on it":"Checking…"}</div></div></div>`).join("")}`:""}
-  ${m.equipment?`<div class="card"><h3>Installed equipment</h3><p class="meta" style="white-space:pre-line">${esc(m.equipment)}</p>${m.subscription?`<p class="meta">Monitoring & service plan: ${money(m.subscription)}/month ${m.subActive?'<span class="pill done">Active</span>':""}</p>`:""}</div>`:""}
-  ${unpaid.length?`<h2>Invoices to pay</h2>${unpaid.map(i=>`<div class="card"><div class="row"><h3>Invoice #${esc(i.number)}</h3><span style="flex:1"></span><span class="tot">${money(i.total)}</span></div><div class="meta">${day(i.created)}${i.due?" · due "+esc(i.due):""}</div><a class="btn gold sm" style="margin-top:8px" href="${esc(i.payLink)}">View & pay</a></div>`).join("")}`:""}
-  ${pendingQ.length?`<h2>Quotes waiting for you</h2>${pendingQ.map(q=>`<div class="card" data-q="${q.id}"><div class="row"><h3>Quote</h3><span style="flex:1"></span><span class="tot">${money(q.total)}</span></div>
-    <div class="meta">${(q.items||[]).map(i=>`${esc(i.qty)} × ${esc(i.name)}`).join("<br>")}${+q.labor?"<br>Installation & labor":""}</div>${q.notes?`<p class="meta">${esc(q.notes)}</p>`:""}
-    <div class="row" style="margin-top:8px"><button class="btn gold sm" data-a="approve">Approve</button><button class="btn sm" data-a="reject">Decline</button></div></div>`).join("")}`:""}
-  <h2>Service requests</h2>${D.tickets.map(t=>`<div class="card"><div class="row"><h3>${esc(t.title)}</h3><span class="pill ${t.status==="done"?"done":t.status==="progress"?"open":"new"}">${TST[t.status]||""}</span></div><div class="meta">${day(t.created)}${t.visit&&t.status!=="done"?" · visit "+esc(t.visit.replace("T"," ")):""}</div>${t.work&&t.status==="done"?`<p class="meta">${esc(t.work)}</p>`:""}</div>`).join("")||'<p class="meta">No requests yet.</p>'}
-  ${D.invoices.filter(i=>i.status==="paid").length?`<h2>Paid invoices</h2>${D.invoices.filter(i=>i.status==="paid").map(i=>`<div class="meta"><a href="${esc(i.payLink)}">#${esc(i.number)}</a> · ${money(i.total)} · ${day(i.paidAt)}</div>`).join("")}`:""}
-  <div class="card" style="margin-top:20px"><h3>Happy with our work?</h3><p class="meta">A few words from you help other families and businesses find us.</p><button class="btn sm" id="rv">Write a review</button></div>
-  </main>`;
-  $("#out").onclick=()=>{C.set("");D=null;render()};
-  $("#nt").onclick=newTicket;$("#rv").onclick=review;
-  document.querySelectorAll("[data-q] [data-a]").forEach(b=>b.onclick=async()=>{const id=b.closest("[data-q]").dataset.q;if(b.dataset.a==="reject"&&!confirm("Decline this quote?"))return;
-    await C.send(`/me/quotes/${b.dataset.a}/${id}`,"POST",{});toast(b.dataset.a==="approve"?"Approved – we will contact you to schedule":"Noted");load()});
+  if(!D){$("#app").innerHTML='<p class="empty">…</p>';return}
+  document.documentElement.lang=lang;document.documentElement.dir=lang==="en"?"ltr":"rtl";
+  const x=t(),m=D.me,unpaid=D.invoices.filter(i=>i.status==="unpaid"),pendingQ=D.quotes.filter(q=>q.status==="sent"),open=D.tickets.filter(k=>k.status!=="done"),down=D.cameras.filter(c=>c.status==="down");
+  const top=`<div class="top"><img src="/logo.jpg" alt=""><div><b>AY SECURITY</b><small>${x.area}</small></div><span class="sp"></span>${langBar()}</div>`;
+  const back=`<button class="btn" id="bk" style="margin-bottom:12px">${lang==="en"?"←":"→"} ${x.back}</button>`;
+  let body="";
+  if(VIEW==="home"){
+    body=`<h2 style="font-size:26px">${x.hello} ${esc((m.name||"").split(" ")[0])} 👋</h2>
+    ${new URLSearchParams(location.search).get("sub")?'<div class="note" style="margin-bottom:12px">✓</div>':""}
+    ${D.cameras.length?`<div class="status ${down.length?"bad":"ok"}">${down.length?"⚠️ "+x.bad(down.length):x.ok}</div>`:""}
+    ${pendingQ.length?`<div class="note" style="margin:10px 0;font-size:16px" data-go="quotes">📝 ${x.quotes} (${pendingQ.length}) ›</div>`:""}
+    <div class="tiles">
+      ${tile("problem","🆘",x.problem,x.problemS,true)}
+      ${tile("pay","💳",x.pay,x.payS(unpaid.length),unpaid.length>0)}
+      ${tile("system","📷",x.sys,x.sysS)}
+      ${tile("requests","🔧",x.req,x.reqS(open.length))}
+      ${tile("","📞",x.call,"929-392-8260",false,"tel:+19293928260")}
+      ${tile("","💬",x.wa,"",false,"https://wa.me/19293928260")}
+    </div>
+    <button class="btn" id="rv" style="width:100%;margin-top:14px">⭐ ${x.review}</button>
+    <button class="btn sm" id="out" style="margin-top:20px">${x.out}</button>`;
+  }else if(VIEW==="pay"){
+    body=back+`<h2>${x.pay}</h2>${unpaid.map(i=>`<div class="card"><div class="row"><h3>${x.invoice} #${esc(i.number)}</h3><span style="flex:1"></span><span class="tot">${money(i.total)}</span></div><div class="meta">${day(i.created)}${i.due?" · "+x.due+" "+esc(i.due):""}</div><a class="btn gold" style="margin-top:10px;width:100%;text-align:center" href="${esc(i.payLink)}">💳 ${x.viewpay}</a></div>`).join("")||`<p class="empty">${x.payS(0)} ✓</p>`}
+    ${D.invoices.filter(i=>i.status==="paid").length?`<h2>${x.paid}</h2>${D.invoices.filter(i=>i.status==="paid").map(i=>`<div class="meta"><a href="${esc(i.payLink)}">#${esc(i.number)}</a> · ${money(i.total)} · ${day(i.paidAt)}</div>`).join("")}`:""}`;
+  }else if(VIEW==="system"){
+    body=back+`<h2>${x.sys}</h2>${D.cameras.length?`<div class="status ${down.length?"bad":"ok"}">${down.length?"⚠️ "+x.bad(down.length):x.ok}</div>`:""}
+    ${D.cameras.map(c=>`<div class="card camrow"><span class="sdot ${c.status||""}"></span><div><h3>${esc(c.name)}</h3><div class="meta">${c.status==="up"?x.online:c.status==="down"?x.down+(c.lastSeen?" · "+when(c.lastSeen):""):x.checking}</div></div></div>`).join("")}
+    ${(D.devices||[]).length?`<h2>${x.installed} (${D.devices.length})</h2>${D.devices.map(d=>`<div class="card" style="display:flex;gap:10px;align-items:center">${d.photo?`<img class="thumb" src="${esc(d.photo)}" alt="">`:""}<div><b dir="auto">${esc(d.location||"")}</b><div class="meta" dir="auto">${esc(d.kind||"")}${d.model?" · "+esc(d.model):""}</div></div></div>`).join("")}`:""}
+    ${m.equipment?`<div class="card"><h3>${x.installed}</h3><p class="meta" style="white-space:pre-line">${esc(m.equipment)}</p></div>`:""}
+    ${m.subscription?`<div class="card"><h3>${x.plan}</h3><p class="meta">${money(m.subscription)}${x.perMonth} ${m.subActive?`<span class="pill done">${x.active}</span>`:""}</p></div>`:""}
+    ${!D.cameras.length&&!(D.devices||[]).length&&!m.equipment?`<p class="empty">${x.none}</p>`:""}`;
+  }else if(VIEW==="requests"){
+    const ST={open:x.received,progress:x.progress,done:x.done};
+    body=back+`<h2>${x.req}</h2>${D.tickets.map(k=>`<div class="card"><div class="row"><h3 dir="auto">${esc(k.title)}</h3><span class="pill ${k.status==="done"?"done":k.status==="progress"?"open":"new"}">${ST[k.status]||""}</span></div><div class="meta">${day(k.created)}${k.visit&&k.status!=="done"?" · "+x.visit+" "+esc(k.visit.replace("T"," ")):""}</div>${k.work&&k.status==="done"?`<p class="meta" dir="auto">${esc(k.work)}</p>`:""}</div>`).join("")||`<p class="empty">${x.none}</p>`}
+    <button class="btn gold" id="nt2" style="width:100%;margin-top:10px">🆘 ${x.problem}</button>`;
+  }else if(VIEW==="quotes"){
+    body=back+`<h2>${x.quotes}</h2>${pendingQ.map(q=>`<div class="card" data-q="${q.id}"><div class="row"><h3>${x.quote}</h3><span style="flex:1"></span><span class="tot">${money(q.total)}</span></div>
+    <div class="meta">${(q.items||[]).map(i=>`${esc(i.qty)} × ${esc(i.name)}`).join("<br>")}${+q.labor?"<br>"+x.labor:""}</div>${q.notes?`<p class="meta">${esc(q.notes)}</p>`:""}
+    <div class="row" style="margin-top:10px"><button class="btn gold" data-a="approve">✓ ${x.approve}</button><button class="btn" data-a="reject">${x.decline}</button></div></div>`).join("")||`<p class="empty">${x.none}</p>`}`;
+  }
+  $("#app").innerHTML=top+`<main class="wrap">${body}</main>`;
+  bindLang();
+  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{const g=b.dataset.go;if(g==="problem")return newTicket();VIEW=g;render();scrollTo(0,0)});
+  $("#bk")&&($("#bk").onclick=()=>{VIEW="home";render()});
+  $("#out")&&($("#out").onclick=()=>{C.set("");D=null;render()});
+  $("#rv")&&($("#rv").onclick=review);$("#nt2")&&($("#nt2").onclick=newTicket);
+  document.querySelectorAll("[data-q] [data-a]").forEach(b=>b.onclick=async()=>{const id=b.closest("[data-q]").dataset.q;if(b.dataset.a==="reject"&&!confirm(t().declineQ))return;
+    await C.send(`/me/quotes/${b.dataset.a}/${id}`,"POST",{});toast(b.dataset.a==="approve"?t().approved:t().noted);VIEW="home";load()});
 }
-function newTicket(){
-  const d=openDlg(`<h3>Report a problem</h3><label>What is wrong?<input id="tt" placeholder="e.g. Front door camera is offline"></label><label>Details (optional)<textarea id="td"></textarea></label><div class="row"><button class="btn gold" id="go">Send</button></div>`);
-  d.querySelector("#go").onclick=async()=>{const title=d.querySelector("#tt").value.trim();if(!title)return;await C.send("/me/tickets","POST",{title,desc:d.querySelector("#td").value});d.close();toast("Received – we will be in touch");load()};
+function newTicket(){const x=t();let pick="";
+  const d=openDlg(`<h3 style="font-size:22px">🆘 ${x.tTitle}</h3>
+  <div class="tiles" style="grid-template-columns:1fr 1fr">${x.tOpts.map((o,i)=>`<button type="button" class="tile sm" data-o="${i}"><b>${o}</b></button>`).join("")}</div>
+  <label style="margin-top:10px">${x.tDesc}<textarea id="td" dir="auto"></textarea></label>
+  <div class="row"><button class="btn gold" id="go" style="font-size:18px;flex:1">${x.send}</button></div>
+  ${window.AYAssist?`<button class="btn" id="ch" style="width:100%;margin-top:8px">${x.chat}</button>`:""}`);
+  d.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{pick=x.tOpts[+b.dataset.o];d.querySelectorAll("[data-o]").forEach(y=>y.classList.toggle("gold",y===b))});
+  d.querySelector("#ch")&&(d.querySelector("#ch").onclick=()=>{d.close();AYAssist.open(pick?pick+" – "+(d.querySelector("#td").value||""):"")});
+  d.querySelector("#go").onclick=async()=>{const desc=d.querySelector("#td").value.trim();if(!pick&&!desc)return;await C.send("/me/tickets","POST",{title:pick||desc.slice(0,60),desc});d.close();toast(x.sent);load()};
 }
-function review(){
+function review(){const x=t();
   let rating=5;
-  const d=openDlg(`<h3>Write a review</h3><div class="rate" id="rt">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" class="on">★</button>`).join("")}</div>
-  <label>Your review<textarea id="rx" placeholder="How was the installation and service?"></textarea></label>
-  <label>Name to show<input id="rn" value="${esc((D.me.name||"").split(" ")[0])}"></label>
-  <p class="meta">We show reviews on our website after a quick check.</p><div class="row"><button class="btn gold" id="go">Send</button></div>`);
-  d.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{rating=+b.dataset.n;d.querySelectorAll("[data-n]").forEach(x=>x.classList.toggle("on",+x.dataset.n<=rating))});
-  d.querySelector("#go").onclick=async()=>{const text=d.querySelector("#rx").value.trim();if(!text)return;await C.send("/me/reviews","POST",{rating,text,name:d.querySelector("#rn").value});d.close();toast("Thank you!")};
+  const d=openDlg(`<h3>${x.rvT}</h3><div class="rate" id="rt">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" class="on">★</button>`).join("")}</div>
+  <label>${x.rvTxt}<textarea id="rx" dir="auto"></textarea></label>
+  <label>${x.rvName}<input id="rn" value="${esc((D.me.name||"").split(" ")[0])}"></label>
+  <p class="meta">${x.rvNote}</p><div class="row"><button class="btn gold" id="go">${x.send}</button></div>`);
+  d.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{rating=+b.dataset.n;d.querySelectorAll("[data-n]").forEach(y=>y.classList.toggle("on",+y.dataset.n<=rating))});
+  d.querySelector("#go").onclick=async()=>{const text=d.querySelector("#rx").value.trim();if(!text)return;await C.send("/me/reviews","POST",{rating,text,name:d.querySelector("#rn").value});d.close();toast(x.thanks)};
 }
+document.documentElement.lang=lang;document.documentElement.dir=lang==="en"?"ltr":"rtl";
 C.token?load():render();
 </script>
-<script>window.AY_ASSIST={tokenKey:"ay-client",lang:()=>(document.documentElement.lang||"en").slice(0,2)};</script><script src="/assets/assist.js" defer></script>
+<script>window.AY_ASSIST={tokenKey:"ay-client",lang:()=>(document.documentElement.lang||"en").slice(0,2),bottom:16};</script><script src="/assets/assist.js" defer></script>
 </body>
 </html>
