@@ -5,13 +5,13 @@ import {
   store, images, json, fail, uid, randKey, now, readList, writeList, nextNumber,
   makeToken, who, safeEq, pinHash, normPhone, clean, cleanObj, strip, r2, docTotal,
   paymentsOn, stripe, verifyStripe, runMonitor,
-  loadAuth, adminReady, setupAdminPassword, checkAdminPassword, TENANT, tenant,
+  loadAuth, adminReady, setupAdminPassword, checkAdminPassword, TENANT, tenant, tget, tset,
 } from "../lib/core.mjs";
 import { assist, aiStatus, setAiKey } from "../lib/assist.mjs";
 
 export const config = { path: "/api/*" };
 
-const ADMIN_COLLECTIONS = ["leads", "clients", "tickets", "quotes", "invoices", "techs", "inventory", "moves", "reviews", "cameras", "alerts", "expenses", "orders", "chats"];
+const ADMIN_COLLECTIONS = ["leads", "clients", "tickets", "quotes", "invoices", "techs", "inventory", "moves", "reviews", "cameras", "alerts", "expenses", "orders", "chats", "calls"];
 const PRODUCT_FIELDS = ["id", "cat", "brand", "name", "desc", "desc_en", "price", "cost", "code", "img", "hidden", "featured"];
 
 function cleanProduct(p) {
@@ -590,6 +590,11 @@ async function handle(req) {
         out.push({ ...t, ip: undefined, ...stats });
       }
       return json(out);
+    }
+    if (route === "phone-settings") {
+      const cur = (await tget("secret-phone")) || {};
+      if (method === "POST") { const b = await body(req); for (const k of ["sid", "token", "number"]) if (typeof b[k] === "string") cur[k] = clean(b[k], 120); await tset("secret-phone", cur); }
+      return json({ number: cur.number || "", ready: !!(cur.sid && cur.token && cur.number) });
     }
     if (route === "ai-settings") {
       if (method === "POST") { const b = await body(req); await setAiKey(typeof b.key === "string" ? b.key : undefined, typeof b.enabled === "boolean" ? b.enabled : undefined); }
