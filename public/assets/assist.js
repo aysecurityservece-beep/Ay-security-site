@@ -37,7 +37,7 @@
     const l = TEN ? Object.fromEntries(Object.entries(l0).map(([k, v]) => [k, Array.isArray(v) ? v : String(v).replaceAll("AY Security", BN).replaceAll("929-392-8260", "")])) : l0;
     b.innerHTML = `<i></i>💬 ${esc(l.btn)}`;
     p.dir = rtl ? "rtl" : "ltr";
-    p.innerHTML = `<div class="ayc-h"><img src="${TEN ? "/icons/app-192.png" : "/logo.jpg"}" alt=""><div><b>${esc(l.title)}</b><small>${esc(l.sub)}</small></div><button class="ayc-x" type="button" aria-label="close">×</button></div>
+    p.innerHTML = `<div class="ayc-h"><img src="${TEN ? (window.UI && UI.BRAND && UI.BRAND.logo) || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230f2552'/%3E%3C/svg%3E" : "/logo.jpg"}" alt=""><div><b>${esc(l.title)}</b><small>${esc(l.sub)}</small></div><button class="ayc-x" type="button" aria-label="close">×</button></div>
       <div class="ayc-m">${[{ r: "a", t: l.hi }, ...log].map((m) => `<div class="${m.r}">${esc(m.t)}</div>`).join("")}</div>
       ${log.length ? "" : `<div class="ayc-q">${l.q.map((q) => `<button type="button">${esc(q)}</button>`).join("")}</div>`}
       <form class="ayc-f"><textarea rows="1" placeholder="${esc(l.ph)}"></textarea><button type="submit">${esc(l.send)}</button></form>`;

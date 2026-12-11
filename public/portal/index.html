@@ -48,8 +48,10 @@ const L={
 };
 let lang="en";try{lang=localStorage.getItem("ay-lang")||((navigator.language||"").startsWith("he")?"he":"en")}catch(e){}
 const t=()=>L[lang]||L.en;
+const KIND={"מצלמה":["Camera","קאמערע"],"מקליט NVR/DVR":["Recorder (NVR/DVR)","רעקארדער (NVR/DVR)"],"פאנל אינטרקום":["Intercom door panel","אינטערקאם פאנעל ביי דער טיר"],"מסך אינטרקום":["Intercom screen","אינטערקאם סקרין"],"קודן / קורא כרטיסים":["Keypad / card reader","קאוד-פאנעל / קארטל-לייענער"],"מנעול / לחצן יציאה":["Lock / exit button","שלאס / ארויסגיין קנעפל"],"רכזת אזעקה":["Alarm panel","אלארם פאנעל"],"גלאי / מגנט":["Sensor / door contact","סענסאר / טיר קאנטאקט"],"גלאי עשן / אש":["Smoke / fire detector","רויך / פייער דעטעקטאר"],"ראוטר / Wi-Fi":["Router / Wi-Fi","ראוטער / Wi-Fi"],"מתג PoE":["PoE switch","PoE סוויטש"],"רמקול / מגבר":["Speaker / amplifier","רעדנער / אמפליפייער"],"אחר":["Other","אנדערש"]};
+const kindT=k=>lang==="he"||!KIND[k]?k:KIND[k][lang==="yi"?1:0];
 function setLang(l){lang=l;try{localStorage.setItem("ay-lang",l)}catch(e){}document.documentElement.lang=l;document.documentElement.dir=l==="en"?"ltr":"rtl";render();window.AYAssist&&AYAssist.redraw()}
-const langBar=()=>`<div class="row" style="gap:6px">${[["en","EN"],["yi","יידיש"],["he","עברית"]].map(([k,n])=>`<button class="btn sm ${lang===k?"gold":""}" data-lang="${k}">${n}</button>`).join("")}</div>`;
+const langBar=()=>`<div class="row" style="gap:6px">${[["en","EN"],["yi","יידיש"],["he","עברית"]].map(([k,n])=>`<button type="button" class="btn sm ${lang===k?"gold":""}" data-lang="${k}">${n}</button>`).join("")}</div>`;
 const bindLang=()=>document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
 let D=null,VIEW="home";
 function loginView(){const x=t();
@@ -94,13 +96,13 @@ function render(){
   }else if(VIEW==="system"){
     body=back+`<h2>${x.sys}</h2>${D.cameras.length?`<div class="status ${down.length?"bad":"ok"}">${down.length?"⚠️ "+x.bad(down.length):x.ok}</div>`:""}
     ${D.cameras.map(c=>`<div class="card camrow"><span class="sdot ${c.status||""}"></span><div><h3>${esc(c.name)}</h3><div class="meta">${c.status==="up"?x.online:c.status==="down"?x.down+(c.lastSeen?" · "+when(c.lastSeen):""):x.checking}</div></div></div>`).join("")}
-    ${(D.devices||[]).length?`<h2>${x.installed} (${D.devices.length})</h2>${D.devices.map(d=>`<div class="card" style="display:flex;gap:10px;align-items:center">${d.photo?`<img class="thumb" src="${esc(d.photo)}" alt="">`:""}<div><b dir="auto">${esc(d.location||"")}</b><div class="meta" dir="auto">${esc(d.kind||"")}${d.model?" · "+esc(d.model):""}</div></div></div>`).join("")}`:""}
+    ${(D.devices||[]).length?`<h2>${x.installed} (${D.devices.length})</h2>${D.devices.map(d=>`<div class="card" style="display:flex;gap:10px;align-items:center">${d.photo?`<img class="thumb" src="${esc(d.photo)}" alt="">`:""}<div><b dir="auto">${esc(d.location||"")}</b><div class="meta" dir="auto">${esc(kindT(d.kind||""))}${d.model?" · "+esc(d.model):""}</div></div></div>`).join("")}`:""}
     ${m.equipment?`<div class="card"><h3>${x.installed}</h3><p class="meta" style="white-space:pre-line">${esc(m.equipment)}</p></div>`:""}
     ${m.subscription?`<div class="card"><h3>${x.plan}</h3><p class="meta">${money(m.subscription)}${x.perMonth} ${m.subActive?`<span class="pill done">${x.active}</span>`:""}</p></div>`:""}
     ${!D.cameras.length&&!(D.devices||[]).length&&!m.equipment?`<p class="empty">${x.none}</p>`:""}`;
   }else if(VIEW==="requests"){
     const ST={open:x.received,progress:x.progress,done:x.done};
-    body=back+`<h2>${x.req}</h2>${D.tickets.map(k=>`<div class="card"><div class="row"><h3 dir="auto">${esc(k.title)}</h3><span class="pill ${k.status==="done"?"done":k.status==="progress"?"open":"new"}">${ST[k.status]||""}</span></div><div class="meta">${day(k.created)}${k.visit&&k.status!=="done"?" · "+x.visit+" "+esc(k.visit.replace("T"," ")):""}</div>${k.work&&k.status==="done"?`<p class="meta" dir="auto">${esc(k.work)}</p>`:""}</div>`).join("")||`<p class="empty">${x.none}</p>`}
+    body=back+`<h2>${x.req}</h2>${D.tickets.map(k=>`<div class="card"><div class="row"><h3 dir="auto">${esc(k.clientTitle||k.title)}</h3><span class="pill ${k.status==="done"?"done":k.status==="progress"?"open":"new"}">${ST[k.status]||""}</span></div><div class="meta">${day(k.created)}${k.visit&&k.status!=="done"?" · "+x.visit+" "+esc(k.visit.replace("T"," ")):""}</div>${k.clientNote?`<p class="meta" dir="auto">${esc(k.clientNote)}</p>`:""}</div>`).join("")||`<p class="empty">${x.none}</p>`}
     <button class="btn gold" id="nt2" style="width:100%;margin-top:10px">🆘 ${x.problem}</button>`;
   }else if(VIEW==="quotes"){
     body=back+`<h2>${x.quotes}</h2>${pendingQ.map(q=>`<div class="card" data-q="${q.id}"><div class="row"><h3>${x.quote}</h3><span style="flex:1"></span><span class="tot">${money(q.total)}</span></div>

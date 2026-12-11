@@ -93,9 +93,14 @@ async function handle(req) {
       const app = url.searchParams.get("app") === "admin" ? "admin" : "tech";
       const b = brand() || AY_BRAND, root = `${base()}/${app}/`;
       const name = b.name + (app === "admin" ? " – Office" : " – Technicians");
-      const icon = b.logo && b.logo !== "/logo.jpg" ? b.logo : "/icons/app-512.png";
-      return new Response(JSON.stringify({ name, short_name: b.name.slice(0, 18), id: root, start_url: root, scope: root, display: "standalone", background_color: "#061330", theme_color: "#061330",
-        icons: [{ src: icon, sizes: "512x512", type: "image/png" }, { src: "/icons/app-192.png", sizes: "192x192", type: "image/png" }] }), { headers: { "content-type": "application/manifest+json", "cache-control": "no-store" } });
+      const icons = !tenant() ? [{ src: "/icons/app-512.png", sizes: "512x512", type: "image/png" }, { src: "/icons/app-192.png", sizes: "192x192", type: "image/png" }]
+        : b.logo ? [{ src: b.logo, sizes: "512x512", type: "image/jpeg" }] : [{ src: `/api/icon?tenant=${tenant()}`, sizes: "any", type: "image/svg+xml" }];
+      return new Response(JSON.stringify({ name, short_name: b.name.slice(0, 18), id: root, start_url: root, scope: root, display: "standalone", background_color: "#061330", theme_color: "#061330", icons }), { headers: { "content-type": "application/manifest+json", "cache-control": "no-store" } });
+    }
+    if (route === "icon" && method === "GET") {
+      const b = brand() || AY_BRAND;
+      const t = String(b.name || "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase().replace(/[<&>"]/g, "") || "•";
+      return new Response(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#0f2552"/><rect x="16" y="16" width="480" height="480" rx="84" fill="none" stroke="#d4b06a" stroke-width="16"/><text x="256" y="320" font-family="Arial,sans-serif" font-size="190" font-weight="700" fill="#e0c27e" text-anchor="middle">${t}</text></svg>`, { headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=3600" } });
     }
     if (route === "signup" && method === "POST" && !tenant()) {
       const b = await body(req);
@@ -451,7 +456,7 @@ async function handle(req) {
         const [tickets, quotes, invoices, cameras] = await Promise.all([readList("tickets"), readList("quotes"), readList("invoices"), readList("cameras")]);
         return json({
           me: { name: c.name, phone: c.phone, address: c.address, equipment: c.equipment, subscription: c.subscription, subActive: !!c.subActive },
-          tickets: tickets.filter((x) => x.client === c.id).map(({ tech, ...x }) => x),
+          tickets: tickets.filter((x) => x.client === c.id).map((x) => ({ id: x.id, created: x.created, status: x.status, visit: x.visit, title: x.title, clientTitle: x.clientTitle, clientNote: x.clientNote })),
           quotes: quotes.filter((x) => x.client === c.id && x.status !== "draft").map((q) => ({ id: q.id, created: q.created, status: q.status, items: q.items, labor: q.labor, notes: q.notes, total: docTotal(q) })),
           invoices: invoices.filter((x) => x.client === c.id).map((i) => ({ ...publicInvoice(i, c), payLink: `${base()}/pay/?i=${i.id}&k=${i.payKey}` })),
           cameras: cameras.filter((x) => x.client === c.id).map((x) => ({ name: x.name, status: x.status, lastSeen: x.lastSeen })),

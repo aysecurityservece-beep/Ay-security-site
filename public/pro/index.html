@@ -18,7 +18,7 @@ a{color:inherit}
 header{position:sticky;top:0;z-index:5;background:rgba(6,19,48,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .bar{display:flex;align-items:center;gap:12px;padding-block:10px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none}.brand img{width:38px;height:38px;border-radius:8px}
-.brand b{font-family:Anton,"Heebo",sans-serif;font-weight:400;font-size:24px;letter-spacing:.04em;white-space:nowrap}@media(max-width:420px){header .btn.gold{padding:10px 14px;font-size:15px}}.brand b span{background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand b{font-family:Anton,"Heebo",sans-serif;font-weight:400;font-size:24px;letter-spacing:.04em;white-space:nowrap}@media(max-width:420px){header .btn.gold{padding:10px 14px;font-size:15px;white-space:nowrap}}.brand b span{background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sp{flex:1}
 .lang{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px}.lang button{font:inherit;font-size:13px;font-weight:700;color:var(--muted);background:none;border:0;border-radius:999px;padding:5px 11px;cursor:pointer}.lang button[aria-pressed=true]{background:var(--gold);color:#071430}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:700;border-radius:12px;padding:13px 22px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);text-decoration:none;cursor:pointer}
@@ -47,7 +47,7 @@ h2{font-family:Anton,"Heebo",sans-serif;font-weight:400;font-size:clamp(34px,5vw
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.two{grid-template-columns:1fr}}
 .slug{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.05);overflow:hidden;direction:ltr}.slug span{padding:0 0 0 12px;color:var(--muted);font-size:14px;white-space:nowrap}.slug input{border:0;background:none;min-width:0}
 .err{color:var(--bad);min-height:1.4em;font-size:15px}.ok{color:var(--ok)}
-.check{display:flex!important;grid-template-columns:none;align-items:flex-start;gap:8px!important}.check input{min-height:0;width:auto;margin-top:4px}
+.check{display:flex!important;grid-template-columns:none;align-items:flex-start;gap:8px!important}.check input{min-height:0;width:24px;height:24px;margin-top:2px;flex:none}
 footer{border-top:1px solid var(--line);padding-block:22px;color:var(--muted);font-size:14px}
 </style>
 </head>
@@ -65,6 +65,9 @@ footer{border-top:1px solid var(--line);padding-block:22px;color:var(--muted);fo
 </div></section>
 <section id="features"><div class="wrap"><div class="eyebrow" data-t="f_eye"></div><h2 data-t="f_h"></h2><div class="grid" id="feats"></div></div></section>
 <section><div class="wrap"><div class="eyebrow" data-t="s_eye"></div><h2 data-t="s_h"></h2><div class="steps" id="steps"></div></div></section>
+<section id="pricing"><div class="wrap"><div class="eyebrow" data-t="price_eye"></div><h2 data-t="price_h"></h2>
+  <div class="f" style="max-width:620px"><p style="font-size:19px;margin:0 0 8px" data-t="price_p"></p><p style="color:var(--muted);margin:0 0 14px" data-t="price_q"></p><a class="btn gold" id="pq" target="_blank" rel="noopener" data-t="price_btn"></a></div>
+  <h2 style="margin-top:44px" data-t="faq_h"></h2><div class="grid" id="faq"></div></div></section>
 <section class="signup" id="signup"><div class="wrap">
   <div class="eyebrow" data-t="su_eye"></div><h2 data-t="su_h"></h2>
   <form class="form" id="sf" novalidate>
@@ -75,38 +78,41 @@ footer{border-top:1px solid var(--line);padding-block:22px;color:var(--muted);fo
     <label><span data-t="l_area"></span><input id="ar"></label>
     <label><span data-t="l_pw"></span><input id="pw" type="password" autocomplete="new-password" minlength="8" dir="ltr"></label>
     <label class="check"><input type="checkbox" id="tc"><span data-t="l_terms"></span></label>
+    <p style="color:var(--muted);font-size:14px;margin:0" data-t="office_lang"></p>
     <div class="err" id="er"></div>
     <button class="btn gold" type="submit" id="go" data-t="go"></button>
   </form>
 </div></section>
 </main>
-<footer><div class="wrap" data-t="foot"></div></footer>
+<footer><div class="wrap"><span data-t="foot"></span> · <a href="/terms/" data-t="terms"></a> · <a href="/privacy/" data-t="privacy"></a></div></footer>
 <script>
 "use strict";
 const T={
 en:{cta_s:"Start free",eyebrow:"For security & low-voltage installers",h1:"Run your whole company <em>from your phone.</em>",lead:"Customers, jobs, technicians, warehouse, quotes, invoices and camera monitoring – in one simple system your office, your technicians and your customers actually use.",cta:"Start your 30-day free trial",see:"See what's inside",
- pills:["No credit card","Ready in 2 minutes","English · עברית","Works on any phone"],
+ pills:["No credit card","Ready in 2 minutes","Customer area in English, Yiddish & Hebrew","Works on any phone"],
  f_eye:"Everything in one place",f_h:"Built by an installer, for installers",
  feats:[["👤","Customers & leads","Every customer file: cameras, jobs, photos, quotes, invoices, calls. Leads from your website in a sales pipeline."],["👷","Technician app","Next job, one big button: on the way → arrived → started → finished. Navigation, checklist, photos, customer signature."],["🧾","Quotes & invoices on site","The technician builds a quote or invoice at the customer and sends it on WhatsApp with an approve / pay link."],["📦","Warehouse & vehicles","Barcode scanning, stock per warehouse and per van, storekeeper prep list, who took what, purchase orders."],["📍","Equipment on site","Every camera and device: where it is, model, IP, photo. Your next technician knows exactly what's there."],["📡","Camera monitoring","Checks your customers' recorders every 10 minutes and opens an urgent job when one goes offline."],["💬","AI assistant","Answers your customers 24/7, walks them through first checks and opens a job when a technician is needed."],["💲","Money","Income, expenses, profit, overdue reminders, monthly plans, export for your accountant."]],
  s_eye:"How it works",s_h:"Up and running today",steps:[["1. Sign up","Your company name, address and password. Your office is ready instantly."],["2. Add your team","Add technicians with a phone number and code – they get the app by WhatsApp."],["3. Work","Add customers, open jobs, send quotes. Everything is saved in one place."]],
- su_eye:"30 days free",su_h:"Open your company",l_name:"Company name",l_slug:"Your address (letters, numbers, dash)",l_owner:"Your name",l_phone:"Phone",l_email:"Email",l_area:"Service area (e.g. Brooklyn, Queens)",l_pw:"Office password (at least 8 characters)",l_terms:"I agree that my company's data is stored on this service and that I am responsible for my customers' data.",go:"Open my office",
+ office_lang:"Note: the office and technician app are in Hebrew today. English is on the way.",price_eye:"Pricing",price_h:"One simple monthly price",price_p:"30 days free. After that, one monthly price per company – no setup fee, cancel anytime.",price_q:"Tell us how many technicians you have and we will send you the exact price on WhatsApp.",price_btn:"💬 Ask for the price",faq_h:"Questions",faq:[["Can I cancel?","Yes, anytime. There is no contract."],["Who owns my data?","You do. Your customers, jobs and invoices belong to your company only – no other company can see them."],["Can I take my data out?","Yes. Reports export to a spreadsheet for your accountant, and we will export everything for you on request."],["Do I need a computer?","No. Everything works on a phone – the office, the technician app and the customer area."]],terms:"Terms of use",privacy:"Privacy",su_eye:"30 days free",su_h:"Open your company",l_name:"Company name",l_slug:"Your web link (letters, numbers, dash)",l_owner:"Your name",l_phone:"Phone",l_email:"Email",l_area:"Service area (e.g. Brooklyn, Queens)",l_pw:"Office password (at least 8 characters)",l_terms:"I agree that my company's data is stored on this service and that I am responsible for my customers' data.",go:"Open my office",
  e_name:"Please enter your company name",e_slug:"Address: 3–30 lowercase letters, numbers or dashes",e_pw:"Password must be at least 8 characters",e_terms:"Please confirm the terms",e_taken:"This address is taken – try another",e_bad:"This address is not allowed – try another",e_many:"Too many sign-ups from this connection today",e_gen:"Something went wrong. Call 929-392-8260.",working:"Opening your office…",
- foot:"AY Pro · made by AY Security Service LLC, Brooklyn NY · 929-392-8260"},
+ foot:"AY Pro · made by AY Security Service LLC, Brooklyn NY · <bdi>929-392-8260</bdi>"},
 he:{cta_s:"להתחיל בחינם",eyebrow:"לחברות התקנת מצלמות, אזעקות ותקשורת",h1:"כל החברה שלך <em>בתוך הטלפון.</em>",lead:"לקוחות, עבודות, טכנאים, מחסן, הצעות מחיר, חשבוניות וניטור מצלמות – במערכת אחת פשוטה שהמשרד, הטכנאים והלקוחות באמת משתמשים בה.",cta:"30 יום ניסיון בחינם",see:"מה יש בפנים",
- pills:["בלי כרטיס אשראי","מוכן תוך 2 דקות","English · עברית","עובד בכל טלפון"],
+ pills:["בלי כרטיס אשראי","מוכן תוך 2 דקות","אזור לקוח באנגלית, יידיש ועברית","עובד בכל טלפון"],
  f_eye:"הכול במקום אחד",f_h:"נבנה על ידי מתקין, בשביל מתקינים",
  feats:[["👤","לקוחות ופניות","תיק לקוח מלא: מצלמות, עבודות, תמונות, הצעות, חשבוניות, שיחות. פניות מהאתר לפי שלבי מכירה."],["👷","אפליקציה לטכנאים","העבודה הבאה וכפתור אחד גדול: בדרך ← הגעתי ← התחלתי ← סיימתי. ניווט, שלבים, תמונות, חתימת לקוח."],["🧾","הצעות וחשבוניות מהשטח","הטכנאי בונה הצעה או חשבונית אצל הלקוח ושולח בוואטסאפ עם קישור לאישור או לתשלום."],["📦","מחסן ורכבים","סריקת ברקוד, מלאי לפי מחסן ולפי רכב, רשימת הכנה למחסנאי, מי לקח מה, הזמנות מספקים."],["📍","ציוד באתר","כל מצלמה ומכשיר: איפה, דגם, IP, תמונה. הטכנאי הבא יודע בדיוק מה יש שם."],["📡","ניטור מצלמות","בודק את המקליטים של הלקוחות כל 10 דקות ופותח עבודה דחופה כשמשהו נופל."],["💬","עוזר AI","עונה ללקוחות 24/7, מדריך בבדיקות ראשונות ופותח עבודה כשצריך טכנאי."],["💲","כספים","הכנסות, הוצאות, רווח, תזכורות על חובות, מנויים חודשיים, ייצוא לרואה חשבון."]],
  s_eye:"איך זה עובד",s_h:"עובדים כבר היום",steps:[["1. נרשמים","שם החברה, כתובת וסיסמה. המשרד מוכן מיד."],["2. מוסיפים צוות","מוסיפים טכנאים עם טלפון וקוד – הם מקבלים את האפליקציה בוואטסאפ."],["3. עובדים","מוסיפים לקוחות, פותחים עבודות, שולחים הצעות. הכול נשמר במקום אחד."]],
- su_eye:"30 יום בחינם",su_h:"פתיחת החברה שלך",l_name:"שם החברה",l_slug:"הכתובת שלך (אותיות באנגלית, מספרים, מקף)",l_owner:"השם שלך",l_phone:"טלפון",l_email:"אימייל",l_area:"אזור שירות (למשל Brooklyn, Queens)",l_pw:"סיסמה למשרד (לפחות 8 תווים)",l_terms:"אני מאשר שנתוני החברה נשמרים בשירות הזה ושאני אחראי לנתוני הלקוחות שלי.",go:"פתיחת המשרד שלי",
+ office_lang:"לתשומת לב: המשרד ואפליקציית הטכנאים בעברית. אנגלית בדרך.",price_eye:"מחיר",price_h:"מחיר חודשי אחד ופשוט",price_p:"30 יום בחינם. אחרי זה מחיר חודשי אחד לחברה – בלי דמי הקמה, מבטלים מתי שרוצים.",price_q:"ספרו לנו כמה טכנאים יש לכם, ונשלח לכם את המחיר המדויק בוואטסאפ.",price_btn:"💬 לשאול על המחיר",faq_h:"שאלות",faq:[["אפשר לבטל?","כן, מתי שרוצים. אין התחייבות."],["של מי הנתונים?","שלכם. הלקוחות, העבודות והחשבוניות שייכים רק לחברה שלכם – אף חברה אחרת לא רואה אותם."],["אפשר להוציא את הנתונים?","כן. דוחות יוצאים לגיליון לרואה החשבון, ולפי בקשה נוציא לכם את הכול."],["צריך מחשב?","לא. הכול עובד בטלפון – המשרד, אפליקציית הטכנאים ואזור הלקוח."]],terms:"תנאי שימוש",privacy:"פרטיות",su_eye:"30 יום בחינם",su_h:"פתיחת החברה שלך",l_name:"שם החברה",l_slug:"הקישור שלך באינטרנט (אותיות באנגלית, מספרים, מקף)",l_owner:"השם שלך",l_phone:"טלפון",l_email:"אימייל",l_area:"אזור שירות, למשל: Brooklyn, Queens",l_pw:"סיסמה למשרד (לפחות 8 תווים)",l_terms:"אני מאשר שנתוני החברה נשמרים בשירות הזה ושאני אחראי לנתוני הלקוחות שלי.",go:"פתיחת המשרד שלי",
  e_name:"כתבו את שם החברה",e_slug:"כתובת: 3–30 אותיות קטנות באנגלית, מספרים או מקף",e_pw:"הסיסמה צריכה להיות לפחות 8 תווים",e_terms:"צריך לאשר את התנאים",e_taken:"הכתובת תפוסה – נסו אחרת",e_bad:"הכתובת הזאת לא מותרת – נסו אחרת",e_many:"יותר מדי הרשמות מהחיבור הזה היום",e_gen:"משהו השתבש. התקשרו 929-392-8260.",working:"פותחים את המשרד…",
- foot:"AY Pro · מבית AY Security Service LLC, ברוקלין · 929-392-8260"}};
+ foot:"AY Pro · מבית AY Security Service LLC, ברוקלין · <bdi>929-392-8260</bdi>"}};
 let L="en";try{L=localStorage.getItem("ay-pro-lang")||((navigator.language||"").startsWith("he")?"he":"en")}catch(e){}
 const $=s=>document.querySelector(s),esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function apply(l){L=l;try{localStorage.setItem("ay-pro-lang",l)}catch(e){}const d=T[l];document.documentElement.lang=l;document.documentElement.dir=l==="he"?"rtl":"ltr";
+function apply(l){if(!T[l])l="en";L=l;try{localStorage.setItem("ay-pro-lang",l)}catch(e){}const d=T[l];document.documentElement.lang=l;document.documentElement.dir=l==="he"?"rtl":"ltr";
   document.querySelectorAll("[data-t]").forEach(e=>e.innerHTML=d[e.dataset.t]);
   document.querySelectorAll(".lang button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===l));
   $("#pills").innerHTML=d.pills.map(p=>`<span>✓ ${esc(p)}</span>`).join("");
   $("#feats").innerHTML=d.feats.map(([i,h,p])=>`<div class="f"><i>${i}</i><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("");
+  $("#faq").innerHTML=d.faq.map(([q,a])=>`<div class="f"><h3 style="margin-top:0">${esc(q)}</h3><p>${esc(a)}</p></div>`).join("");
+  $("#pq").href="https://wa.me/19293928260?text="+encodeURIComponent(l==="he"?"שלום, אני מעוניין ב-AY Pro. יש לנו ___ טכנאים. כמה זה עולה?":"Hi, I'm interested in AY Pro. We have ___ technicians. What's the price?");
   $("#steps").innerHTML=d.steps.map(([h,p])=>`<div><b>${esc(h)}</b><p>${esc(p)}</p></div>`).join("")}
 document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>apply(b.dataset.l));
 apply(L);

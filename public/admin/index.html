@@ -591,6 +591,9 @@ function editTicket(id,clientId){
   <div id="kl"></div><button class="btn sm" id="kadd">+ פריט חופשי</button>
   ${t.kitStatus?`<div class="meta" style="margin-top:6px">מצב במחסן: <b>${KIT_ST[t.kitStatus]}</b>${t.kitNote?" · "+esc(t.kitNote):""}</div>`:""}
   ${timelineHtml(t)}
+  <h3 style="margin:14px 0 4px">👁️ מה הלקוח רואה באזור האישי</h3>
+  <div class="grid2"><label>כותרת ללקוח (בשפה שלו)<input id="tct" dir="auto" value="${esc(t.clientTitle)}" placeholder="Front camera repair"></label><label>הודעה ללקוח<input id="tcn" dir="auto" value="${esc(t.clientNote)}" placeholder="Fixed – power supply replaced"></label></div>
+  <p class="meta">אם ריק, הלקוח רואה את הכותרת הרגילה. הערות פנימיות וזמנים לא מוצגים ללקוח.</p>
   <h3 style="margin:14px 0 4px">בסיום</h3>
   <label>מה נעשה<textarea id="tw">${esc(t.work)}</textarea></label>
   <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?'<button class="btn" id="tn">📲 תדריך לטכנאי</button><button class="btn" id="twh">📲 למחסנאי</button><button class="btn" id="trep">📲 דוח ללקוח</button><button class="btn" id="tmsg">✉️ הודעה ללקוח</button><button class="btn red" id="dl">מחיקה</button>':""}</div>`);
@@ -607,7 +610,7 @@ function editTicket(id,clientId){
     box.querySelectorAll("[data-ki]").forEach(b=>b.onclick=()=>{const x=m[+b.dataset.ki];const ex=kit.find(k=>k.name===x.name);ex?ex.qty=(+ex.qty||1)+1:kit.push({inv:x.inv,name:x.name,qty:1});e.target.value="";box.hidden=true;drawKit()})};
   d.querySelector("#kadd").onclick=()=>{kit.push({inv:"",name:"",qty:1});drawKit()};
   d.querySelector("#tpl").onchange=e=>{const s=JOB_TPL[e.target.value];if(!s)return;const ta=d.querySelector("#tcl");if(ta.value.trim()&&!confirm("להחליף את השלבים שכבר כתובים?"))return;ta.value=s.join("\n");if(!v(d,"tt"))d.querySelector("#tt").value=e.target.value};
-  const collect=()=>({client:v(d,"tc"),title:v(d,"tt"),desc:v(d,"td"),status:v(d,"ts"),tech:v(d,"tk"),visit:v(d,"tv"),urgent:d.querySelector("#tu").checked,work:v(d,"tw"),brief:v(d,"tb"),
+  const collect=()=>({clientTitle:v(d,"tct"),clientNote:v(d,"tcn"),client:v(d,"tc"),title:v(d,"tt"),desc:v(d,"td"),status:v(d,"ts"),tech:v(d,"tk"),visit:v(d,"tv"),urgent:d.querySelector("#tu").checked,work:v(d,"tw"),brief:v(d,"tb"),
     checklist:v(d,"tcl").split("\n").map(x=>x.trim()).filter(Boolean),kit:kit.filter(k=>String(k.name).trim()).map(k=>({inv:k.inv||"",name:String(k.name).trim(),qty:Math.max(1,parseInt(k.qty)||1),picked:!!k.picked})),
     kitStatus:t.kitStatus==="taken"?"taken":kit.some(k=>String(k.name).trim())?(t.kitStatus||"preparing"):""});
   d.querySelector("#sv").onclick=async()=>{const val=collect();
@@ -987,7 +990,7 @@ VIEWS.reviews=()=>{
 VIEWS.settings=()=>{
   $("#main").innerHTML=`<h2>הגדרות</h2>
   ${UI.TEN?`<div class="card"><h3>🏷️ פרטי החברה</h3><p class="meta">השם, הלוגו והטלפון מופיעים במשרד, באפליקציה של הטכנאים, באזור הלקוח ובהודעות ללקוחות.</p>
-  <div class="row" style="align-items:center;gap:12px"><span id="blp"><img class="thumb" src="${esc(UI.BRAND.logo||"/icons/app-192.png")}" alt=""></span><label class="btn sm">📷 העלאת לוגו<input type="file" id="blf" accept="image/*" hidden></label></div>
+  <div class="row" style="align-items:center;gap:12px"><span id="blp"><img class="thumb" src="${esc(UI.BRAND.logo||"")}" alt=""></span><label class="btn sm">📷 העלאת לוגו<input type="file" id="blf" accept="image/*" hidden></label></div>
   <div class="grid2"><label>שם החברה<input id="bnm" value="${esc(UI.BRAND.name||"")}"></label><label>טלפון לשירות<input id="bph" type="tel" dir="ltr" value="${esc(UI.BRAND.phone||"")}"></label></div>
   <label>אזור שירות<input id="bar" value="${esc(UI.BRAND.area||"")}" placeholder="למשל: Brooklyn, Queens, NJ"></label>
   <div class="meta" dir="ltr" style="text-align:right">${location.origin}${UI.BASE}/admin/ · ${location.origin}${UI.BASE}/tech/ · ${location.origin}${UI.BASE}/portal/</div>

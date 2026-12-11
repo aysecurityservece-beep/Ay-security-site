@@ -1,3 +1,4 @@
+[hidden]{display:none!important}
 
 :root{--night:#061330;--navy:#0a1c42;--panel:#0f2552;--line:rgba(140,170,230,.22);--text:#e9eefb;--muted:#9fb0d4;--gold:#d4b06a;--goldg:linear-gradient(100deg,#b38a42,#e9d08f 50%,#c39a50);--ok:#2fc27a;--bad:#ff5a5a;--warn:#f0b429;color-scheme:dark}
 *{box-sizing:border-box}

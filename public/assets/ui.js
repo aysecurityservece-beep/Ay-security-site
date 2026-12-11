@@ -7,13 +7,21 @@ const UI=(()=>{
   const BASE=TEN?"/t/"+TEN:"";
   let BRAND={name:"AY Security",phone:"929-392-8260",logo:"/logo.jpg"};
   if(TEN){const ml=document.querySelector('link[rel="manifest"]');if(ml){const app=/\/admin\//.test(location.pathname)?"admin":"tech";ml.href="/api/manifest?app="+app+"&tenant="+TEN}}
-  if(TEN){fetch("/api/brand",{headers:{"x-tenant":TEN}}).then(r=>r.json()).then(b=>{if(b&&b.name){BRAND={...b,logo:b.logo||"/icons/app-192.png"};applyBrand()}}).catch(()=>{});
+  if(TEN){fetch("/api/brand",{headers:{"x-tenant":TEN}}).then(r=>r.json()).then(b=>{if(b&&b.name){BRAND={...b,ownLogo:b.logo||"",logo:b.logo||initialsLogo(b.name),tenant:TEN};applyBrand()}}).catch(()=>{});
     new MutationObserver(()=>applyBrand()).observe(document.documentElement,{childList:true,subtree:true})}
-  let ab=false;function applyBrand(){if(!TEN||ab)return;ab=true;
-    document.querySelectorAll(".top b,.login h2").forEach(e=>{if(/AY SECURITY|AY Security/i.test(e.textContent))e.textContent=e.textContent.replace(/AY SECURITY/g,BRAND.name.toUpperCase()).replace(/AY Security/g,BRAND.name)});
-    document.querySelectorAll('img[src="/logo.jpg"]').forEach(i=>i.src=BRAND.logo);
+  // a company without its own logo gets a neutral badge with its initials (never the AY logo)
+  const initialsLogo=n=>{const t=String(n||"").split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"•";
+    return "data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#0f2552"/><rect x="2" y="2" width="60" height="60" rx="11" fill="none" stroke="#d4b06a" stroke-width="2"/><text x="32" y="41" font-family="Arial,sans-serif" font-size="24" font-weight="700" fill="#e0c27e" text-anchor="middle">${t.replace(/[<&>"]/g,"")}</text></svg>`)};
+  let ab=false;function applyBrand(){if(!TEN||ab||!BRAND.tenant&&BRAND.name==="AY Security")return;ab=true;
+    const logo=BRAND.ownLogo||initialsLogo(BRAND.name),phone=BRAND.phone||"",digits=phone.replace(/\D/g,"").replace(/^(\d{10})$/,"1$1");
+    const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+    while((n=w.nextNode())){const v=n.nodeValue;if(!/AY Security|AY SECURITY|929-392-8260|AY ניהול/.test(v))continue;
+      n.nodeValue=v.replace(/AY Security Service LLC|AY Security/g,BRAND.name).replace(/AY SECURITY/g,BRAND.name.toUpperCase()).replace(/AY ניהול/g,BRAND.name).replace(/929-392-8260/g,phone)}
+    document.querySelectorAll('img[src="/logo.jpg"],img[src="/icons/app-192.png"]').forEach(i=>i.src=logo);
+    document.querySelectorAll('a[href^="tel:+19293928260"]').forEach(a=>{if(phone)a.href="tel:+"+digits;else a.hidden=true});
+    document.querySelectorAll('a[href^="https://wa.me/19293928260"]').forEach(a=>{if(phone)a.href="https://wa.me/"+digits;else a.hidden=true});
     document.querySelectorAll('a[href="/"]').forEach(a=>a.hidden=true);
-    if(/AY Security/.test(document.title))document.title=document.title.replace("AY Security",BRAND.name);
+    if(/AY Security|AY ניהול/.test(document.title))document.title=document.title.replace(/AY Security|AY ניהול/,BRAND.name);
     setTimeout(()=>ab=false,0)}
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const money=n=>n==null||n===""||isNaN(n)?"—":"$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:0,maximumFractionDigits:2});
