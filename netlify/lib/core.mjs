@@ -2,6 +2,15 @@
 import { getStore } from "@netlify/blobs";
 import { createHmac, timingSafeEqual, randomUUID, randomBytes, scryptSync } from "node:crypto";
 import net from "node:net";
+import { AsyncLocalStorage } from "node:async_hooks";
+
+/* ---------- companies (multi-tenant) ----------
+   AY Security is the main company (no prefix). Every other company keeps its data under t/<slug>/. */
+export const TENANT = new AsyncLocalStorage();
+export const tenant = () => TENANT.getStore()?.t || "";
+export const tkey = (k) => (tenant() ? `t/${tenant()}/${k}` : k);
+export const tget = (k) => store().get(tkey(k), { type: "json" });
+export const tset = (k, v) => store().setJSON(tkey(k), v);
 
 export const store = () => getStore({ name: "ay", consistency: "strong" });
 export const images = () => getStore({ name: "ay-img", consistency: "strong" });
@@ -18,46 +27,49 @@ export const now = () => new Date().toISOString();
 
 /* ---------- lists ---------- */
 export async function readList(key, fallback = []) {
-  const v = await store().get(key, { type: "json" });
+  const v = await tget(key);
   return Array.isArray(v) ? v : fallback;
 }
-export const writeList = (key, list) => store().setJSON(key, list);
+export const writeList = (key, list) => tset(key, list);
 export async function nextNumber(key, start = 1001) {
-  const v = (await store().get("counter-" + key, { type: "json" })) || { n: start - 1 };
+  const v = (await tget("counter-" + key)) || { n: start - 1 };
   v.n += 1;
-  await store().setJSON("counter-" + key, v);
+  await tset("counter-" + key, v);
   return v.n;
 }
 
 /* ---------- auth ---------- */
-// Admin password: either the ADMIN_PASSWORD env var, or one created on first login (stored hashed in Blobs).
-let AUTH = null;
+// Admin password: either the ADMIN_PASSWORD env var (main company only), or one created on first login (stored hashed, per company).
+const AUTHS = new Map();
+const cur = () => AUTHS.get(tenant());
+const envPw = () => (tenant() ? "" : process.env.ADMIN_PASSWORD || "");
 export async function loadAuth() {
-  if (process.env.ADMIN_PASSWORD) return {};
-  if (!AUTH || !AUTH.hash) AUTH = (await store().get("auth-admin", { type: "json" })) || {};
-  return AUTH;
+  if (envPw()) return {};
+  if (!cur()?.hash) AUTHS.set(tenant(), (await tget("auth-admin")) || {});
+  return cur();
 }
-export const adminReady = () => !!(process.env.ADMIN_PASSWORD || AUTH?.hash);
+export const adminReady = () => !!(envPw() || cur()?.hash);
 const hashPw = (pw, salt) => scryptSync(String(pw), salt, 32).toString("base64url");
 export async function setupAdminPassword(pw) {
   await loadAuth();
   if (adminReady()) return false;
   const salt = randKey();
-  AUTH = { salt, hash: hashPw(pw, salt), secret: randKey() + randKey(), created: now() };
-  await store().setJSON("auth-admin", AUTH);
+  const a = { salt, hash: hashPw(pw, salt), secret: randKey() + randKey(), created: now() };
+  AUTHS.set(tenant(), a);
+  await tset("auth-admin", a);
   return true;
 }
 export function checkAdminPassword(pw) {
-  if (process.env.ADMIN_PASSWORD) return safeEq(pw || "", process.env.ADMIN_PASSWORD);
-  if (!AUTH?.hash) return false;
-  return safeEq(hashPw(pw || "", AUTH.salt), AUTH.hash);
+  if (envPw()) return safeEq(pw || "", envPw());
+  if (!cur()?.hash) return false;
+  return safeEq(hashPw(pw || "", cur().salt), cur().hash);
 }
-const secret = () => process.env.ADMIN_PASSWORD
-  ? (process.env.ADMIN_SECRET || "") + "|" + process.env.ADMIN_PASSWORD
-  : (process.env.ADMIN_SECRET || "") + "|" + (AUTH?.secret || "");
+const secret = () => envPw()
+  ? (process.env.ADMIN_SECRET || "") + "|" + envPw()
+  : (process.env.ADMIN_SECRET || "") + "|" + (cur()?.secret || "") + "|" + tenant();
 const sign = (s) => createHmac("sha256", secret()).update(s).digest("base64url");
 export function makeToken(role, id = "", hours = 24 * 14) {
-  const payload = Buffer.from(JSON.stringify({ r: role, id, exp: Date.now() + hours * 3600e3 })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ r: role, id, exp: Date.now() + hours * 3600e3, ...(tenant() ? { t: tenant() } : {}) })).toString("base64url");
   return payload + "." + sign(payload);
 }
 export function who(req) {
@@ -69,7 +81,7 @@ export function who(req) {
   if (!safeEq(sign(payload), sig)) return null;
   try {
     const p = JSON.parse(Buffer.from(payload, "base64url").toString());
-    return p.exp > Date.now() ? p : null;
+    return p.exp > Date.now() && (p.t || "") === tenant() ? p : null;
   } catch {
     return null;
   }
@@ -105,7 +117,7 @@ export const r2 = (n) => Math.round((+n || 0) * 100) / 100;
 export const docTotal = (d) => r2((d.items || []).reduce((s, i) => s + (+i.qty || 0) * (+i.price || 0), 0) + (+d.labor || 0));
 
 /* ---------- Stripe (plain REST, no SDK) ---------- */
-export const paymentsOn = () => !!process.env.STRIPE_SECRET_KEY;
+export const paymentsOn = () => !tenant() && !!process.env.STRIPE_SECRET_KEY;
 function form(obj, prefix = "", out = []) {
   for (const [k, v] of Object.entries(obj)) {
     if (v === undefined || v === null) continue;

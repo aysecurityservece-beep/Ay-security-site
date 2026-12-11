@@ -1,6 +1,7 @@
 /* AY Security assistant chat – one widget for the website, the client area and the technician app.
    Page sets window.AY_ASSIST = { tokenKey, lang: () => "en"|"he"|"yi", job: () => id, bottom: px, title } before loading. */
 (function () {
+  const TEN = (location.pathname.match(/^\/t\/([a-z0-9-]+)\//) || [])[1] || "";
   const C = Object.assign({ tokenKey: "", lang: () => "en", job: () => "", bottom: 16, side: "start" }, window.AY_ASSIST || {});
   const T = {
     en: { btn: "Help 24/7", title: "AY Security", sub: "Virtual assistant · replies in seconds", ph: "Type your message…", send: "Send", hi: "Hi! I'm the AY Security assistant. Is something not working (cameras, intercom, alarm, internet), or are you looking for a new system?", err: "Sorry, something went wrong. Please call 929-392-8260.", opened: "✓ Sent to the AY Security team", q: ["Cameras not working", "Intercom / door problem", "I want a quote"] },
@@ -29,11 +30,14 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let log = []; try { log = JSON.parse(sessionStorage.getItem(key + "-log") || "[]"); } catch (e) {}
   const save = () => { try { sessionStorage.setItem(key, chat); sessionStorage.setItem(key + "-log", JSON.stringify(log.slice(-60))); } catch (e) {} };
+  let BN = "AY Security";
+  if (TEN) fetch("/api/brand", { headers: { "x-tenant": TEN } }).then((r) => r.json()).then((b) => { if (b && b.name) { BN = b.name; draw(); } }).catch(() => {});
   function draw() {
-    const l = L(), rtl = C.lang() !== "en";
+    const l0 = L(), rtl = C.lang() !== "en";
+    const l = TEN ? Object.fromEntries(Object.entries(l0).map(([k, v]) => [k, Array.isArray(v) ? v : String(v).replaceAll("AY Security", BN).replaceAll("929-392-8260", "")])) : l0;
     b.innerHTML = `<i></i>💬 ${esc(l.btn)}`;
     p.dir = rtl ? "rtl" : "ltr";
-    p.innerHTML = `<div class="ayc-h"><img src="/logo.jpg" alt=""><div><b>${esc(l.title)}</b><small>${esc(l.sub)}</small></div><button class="ayc-x" type="button" aria-label="close">×</button></div>
+    p.innerHTML = `<div class="ayc-h"><img src="${TEN ? "/icons/app-192.png" : "/logo.jpg"}" alt=""><div><b>${esc(l.title)}</b><small>${esc(l.sub)}</small></div><button class="ayc-x" type="button" aria-label="close">×</button></div>
       <div class="ayc-m">${[{ r: "a", t: l.hi }, ...log].map((m) => `<div class="${m.r}">${esc(m.t)}</div>`).join("")}</div>
       ${log.length ? "" : `<div class="ayc-q">${l.q.map((q) => `<button type="button">${esc(q)}</button>`).join("")}</div>`}
       <form class="ayc-f"><textarea rows="1" placeholder="${esc(l.ph)}"></textarea><button type="submit">${esc(l.send)}</button></form>`;
@@ -51,8 +55,8 @@
     const m = p.querySelector(".ayc-m"); m.insertAdjacentHTML("beforeend", '<div class="t">…</div>'); m.scrollTop = m.scrollHeight;
     p.querySelector(".ayc-f button").disabled = true;
     try {
-      let tok = ""; try { tok = C.tokenKey ? localStorage.getItem(C.tokenKey) || "" : ""; } catch (e) {}
-      const r = await fetch("/api/assist", { method: "POST", headers: { "content-type": "application/json", ...(tok ? { authorization: "Bearer " + tok } : {}) }, body: JSON.stringify({ chat, text, lang: C.lang(), job: C.job() }) });
+      let tok = ""; try { tok = C.tokenKey ? localStorage.getItem(C.tokenKey + (TEN ? ":" + TEN : "")) || "" : ""; } catch (e) {}
+      const r = await fetch("/api/assist", { method: "POST", headers: { "content-type": "application/json", ...(TEN ? { "x-tenant": TEN } : {}), ...(tok ? { authorization: "Bearer " + tok } : {}) }, body: JSON.stringify({ chat, text, lang: C.lang(), job: C.job() }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "");
       chat = j.chat; log.push({ r: "a", t: j.reply }); if (j.opened) log.push({ r: "s", t: L().opened });

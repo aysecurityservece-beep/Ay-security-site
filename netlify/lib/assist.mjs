@@ -2,39 +2,40 @@
 // Uses Claude through the Anthropic API when a key is set (Netlify env ANTHROPIC_API_KEY,
 // or pasted in the office under Settings). Without a key it still takes the message and
 // opens a lead / fault so nobody is lost.
-import { store, readList, writeList, uid, now, clean, normPhone } from "./core.mjs";
+import { tget, tset, tenant, readList, writeList, uid, now, clean, normPhone } from "./core.mjs";
 
 const MODEL = process.env.AI_MODEL || "claude-haiku-5-5";
 const MAX_TURNS = 30;
 
 export async function aiKey() {
-  if (process.env.ANTHROPIC_API_KEY) return process.env.ANTHROPIC_API_KEY;
-  const s = await store().get("secret-ai", { type: "json" });
-  return s?.key || "";
+  const s = (await tget("secret-ai")) || {};
+  if (s.key) return s.key;
+  return tenant() && !s.shared ? "" : process.env.ANTHROPIC_API_KEY || "";
 }
 export async function aiStatus() {
-  const s = (await store().get("secret-ai", { type: "json" })) || {};
-  return { on: !!(process.env.ANTHROPIC_API_KEY || s.key), fromEnv: !!process.env.ANTHROPIC_API_KEY, model: MODEL, enabled: s.enabled !== false };
+  const s = (await tget("secret-ai")) || {};
+  return { on: !!(await aiKey()), fromEnv: !s.key && !!process.env.ANTHROPIC_API_KEY, model: MODEL, enabled: s.enabled !== false };
 }
 export async function setAiKey(key, enabled) {
-  const s = (await store().get("secret-ai", { type: "json" })) || {};
+  const s = (await tget("secret-ai")) || {};
   if (typeof key === "string") s.key = key.trim();
   if (typeof enabled === "boolean") s.enabled = enabled;
-  await store().setJSON("secret-ai", s);
+  await tset("secret-ai", s);
 }
 
-const BIZ = `AY Security Service LLC – low-voltage installer in Brooklyn (Boro Park, Flatbush, Crown Heights) and Monsey, NY.
+const BIZ_AY = `AY Security Service LLC – low-voltage installer in Brooklyn (Boro Park, Flatbush, Crown Heights) and Monsey, NY.
 Services: security cameras (Provision-ISR, Hikvision, Dahua, Luminys, Uniview, ENS), recorders (NVR/DVR), video intercoms and door entry (Akuvox), keypads and access control, alarm systems (Napco), fire alarm, PA / speakers (Bogen), internet & Wi-Fi (UniFi, MikroTik). Installation, repair, 24/7 service and monthly camera monitoring plans.
 Phone / WhatsApp: 929-392-8260. Open Sunday–Thursday; closed on Shabbat.`;
 
 function systemPrompt(kind, ctx) {
+  const BIZ = ctx.brand ? `${ctx.brand.name} – security systems installer${ctx.brand.area ? " in " + ctx.brand.area : ""}. Services: security cameras, recorders, video intercoms, access control, alarms, fire alarm, PA, internet & Wi-Fi. Phone: ${ctx.brand.phone || "the office"}.` : BIZ_AY;
   if (kind === "tech") {
-    return `You are the AY Security technical support desk for field technicians of AY Security. ${BIZ}
+    return `You are the technical support desk for field technicians of ${ctx.brand?.name || "AY Security"}. ${BIZ}
 The technician is ${ctx.techName || "a technician"}${ctx.job ? `, working on job: "${ctx.job.title}" for ${ctx.job.client || "a client"}${ctx.job.desc ? ` (${ctx.job.desc})` : ""}${ctx.job.kit ? `; equipment: ${ctx.job.kit}` : ""}` : ""}.
 Answer like a senior low-voltage technician: short numbered steps, exact menu paths, default IPs/ports/passwords of common brands where well known, PoE budgets, cable lengths, NVR/camera setup, P2P/remote viewing, port forwarding, intercom SIP setup, alarm zone wiring, fire alarm basics. If unsure, say so and suggest calling the office. Reply in the technician's language (Hebrew, Yiddish or English). Safety first: never advise bypassing fire-alarm or life-safety devices.`;
   }
   const known = ctx.client ? `You are talking with an existing client: ${ctx.client.name}${ctx.client.address ? `, address ${ctx.client.address}` : ""}${ctx.client.equipment ? `, installed equipment: ${ctx.client.equipment}` : ""}. You already have their contact details.` : `You do not know who you are talking with yet.`;
-  return `You are the AY Security virtual assistant on the company's ${kind === "client" ? "client area" : "website"}. ${BIZ}
+  return `You are the ${ctx.brand?.name || "AY Security"} virtual assistant on the company's ${kind === "client" ? "client area" : "website"}. ${BIZ}
 ${known}
 Your job: help quickly and kindly. Reply in the customer's language (English, Yiddish or Hebrew), short and clear, no markdown headings.
 1. Service problems (camera offline, no picture, recorder beeping, app not connecting, intercom/door not opening, alarm trouble): ask one question at a time and give simple safe checks (power and lights, unplug/replug the recorder or router, cables, the app login, Wi-Fi). Never ask for passwords.
@@ -42,7 +43,7 @@ Your job: help quickly and kindly. Reply in the customer's language (English, Yi
 [[${ctx.client ? "TICKET" : "OPEN"}|service or sale|one-line summary of what they need${ctx.client ? "" : "|name|phone|address"}]]
 3. Do not promise exact prices or arrival times; the office confirms. Prices are given after a free visit.
 4. Emergencies (fire, smoke, break-in happening now): tell them to call 911 first.
-5. You are an automated assistant of AY Security. If asked whether you are a person, say honestly that you are AY Security's virtual assistant and a team member can call them.`;
+5. You are an automated assistant of AY Security. If asked whether you are a person, say honestly that you are the company's virtual assistant and a team member can call them.`;
 }
 
 async function callClaude(key, system, messages) {
@@ -63,7 +64,7 @@ const FALLBACK = {
 };
 
 // main entry: { chat, text, lang } + who (site | client | tech)
-export async function assist({ kind, chatId, text, lang, client, tech, job, ip }) {
+export async function assist({ kind, chatId, text, lang, client, tech, job, ip, brand }) {
   text = clean(String(text || ""), 1500);
   if (!text) throw new Error("empty message");
   const chats = await readList("chats");
@@ -84,7 +85,7 @@ export async function assist({ kind, chatId, text, lang, client, tech, job, ip }
   const key = (await aiStatus()).enabled ? await aiKey() : "";
   let reply = "", action = null;
   if (key) {
-    const ctx = { client, techName: tech?.name, job };
+    const ctx = { client, techName: tech?.name, job, brand };
     const msgs = c.messages.map((m) => ({ role: m.role, content: m.content }));
     reply = await callClaude(key, systemPrompt(kind, ctx), msgs);
     const m = reply.match(/\[\[(OPEN|TICKET)\|([^\]]*)\]\]\s*$/);
@@ -94,12 +95,13 @@ export async function assist({ kind, chatId, text, lang, client, tech, job, ip }
       action = { type: m[1], what: p[0], summary: p[1], name: p[2], phone: p[3], address: p[4] };
     }
   } else if (kind !== "tech") {
-    const L = FALLBACK[lang] || FALLBACK.en;
+    const L0 = FALLBACK[lang] || FALLBACK.en;
+    const L = brand ? Object.fromEntries(Object.entries(L0).map(([k, v]) => [k, v.replaceAll("AY Security", brand.name).replaceAll("929-392-8260", brand.phone || "")])) : L0;
     const phone = (text.match(/\+?\d[\d\s().-]{8,}\d/) || [])[0];
     if (client || phone) { reply = L.got; action = { type: client ? "TICKET" : "OPEN", what: "service", summary: text.slice(0, 200), phone, name: "" }; }
     else reply = L.ask;
   } else {
-    reply = "The technical assistant is not connected yet. Call the office: 929-392-8260.";
+    reply = "The technical assistant is not connected yet. Call the office" + (brand ? (brand.phone ? ": " + brand.phone : ".") : ": 929-392-8260.");
   }
 
   // open a lead / fault once per conversation

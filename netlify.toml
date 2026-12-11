@@ -11,3 +11,9 @@
   [headers.values]
     X-Robots-Tag = "noindex"
     Cache-Control = "no-store"
+
+# other companies: /t/<slug>/admin/, /t/<slug>/tech/, /t/<slug>/portal/ use the same pages
+[[redirects]]
+  from = "/t/:slug/*"
+  to = "/:splat"
+  status = 200

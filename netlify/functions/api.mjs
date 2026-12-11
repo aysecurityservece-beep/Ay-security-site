@@ -5,7 +5,7 @@ import {
   store, images, json, fail, uid, randKey, now, readList, writeList, nextNumber,
   makeToken, who, safeEq, pinHash, normPhone, clean, cleanObj, strip, r2, docTotal,
   paymentsOn, stripe, verifyStripe, runMonitor,
-  loadAuth, adminReady, setupAdminPassword, checkAdminPassword,
+  loadAuth, adminReady, setupAdminPassword, checkAdminPassword, TENANT, tenant,
 } from "../lib/core.mjs";
 import { assist, aiStatus, setAiKey } from "../lib/assist.mjs";
 
@@ -56,7 +56,24 @@ async function invoiceCheckout(req, inv, client) {
   return s.url;
 }
 
+const RESERVED = new Set(["admin", "tech", "portal", "pay", "api", "pro", "www", "ay", "aysecurity", "assets", "img", "icons", "t", "app", "login", "signup"]);
+const AY_BRAND = { name: "AY Security", phone: "929-392-8260", logo: "/logo.jpg", area: "Brooklyn & Monsey, NY" };
+const brand = () => TENANT.getStore()?.brand || null;
+const base = () => (tenant() ? `/t/${tenant()}` : "");
+
+// every request runs inside its company: AY Security (main) or /t/<slug>/
 export default async (req) => {
+  const url = new URL(req.url);
+  const slug = String(req.headers.get("x-tenant") || url.searchParams.get("tenant") || "").toLowerCase().trim();
+  if (!slug) return TENANT.run({ t: "" }, () => handle(req));
+  const reg = (await store().get("tenants", { type: "json" })) || [];
+  const t = reg.find((x) => x.slug === slug);
+  if (!t) return fail("company not found", 404);
+  if (t.disabled) return fail("this account is paused – contact AY Security", 403);
+  return TENANT.run({ t: slug, brand: t }, () => handle(req));
+};
+
+async function handle(req) {
   const url = new URL(req.url);
   const parts = url.pathname.replace(/^\/api\/?/, "").split("/").filter(Boolean);
   const [route, id, action] = parts;
@@ -65,6 +82,28 @@ export default async (req) => {
   try {
     await loadAuth();
     /* =================== PUBLIC =================== */
+    if (route === "brand" && method === "GET") {
+      const b = brand();
+      return json(b ? { name: b.name, phone: b.phone || "", logo: b.logo || "", area: b.area || "", tenant: tenant() } : { ...AY_BRAND, tenant: "" });
+    }
+    if (route === "signup" && method === "POST" && !tenant()) {
+      const b = await body(req);
+      const slug = String(b.slug || "").toLowerCase().trim();
+      const name = clean(b.name, 80), pw = String(b.password || "");
+      if (!/^[a-z0-9][a-z0-9-]{2,29}$/.test(slug) || RESERVED.has(slug)) return fail("bad address");
+      if (!name) return fail("company name required");
+      if (pw.length < 8) return fail("password too short");
+      const ip = (req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
+      const reg = (await store().get("tenants", { type: "json" })) || [];
+      if (reg.some((x) => x.slug === slug)) return fail("address taken", 409);
+      const day = now().slice(0, 10);
+      if (ip && reg.filter((x) => x.ip === ip && String(x.created).startsWith(day)).length >= 3) return fail("too many sign-ups today", 429);
+      const t = { slug, name, owner: clean(b.owner, 80), phone: clean(b.phone, 40), email: clean(b.email, 120), area: clean(b.area, 120), created: now(), ip, plan: "trial", trialEnds: new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10) };
+      reg.push(t);
+      await store().setJSON("tenants", reg);
+      const token = await TENANT.run({ t: slug, brand: t }, async () => { await loadAuth(); await setupAdminPassword(pw); return makeToken("admin"); });
+      return json({ ok: true, url: `/t/${slug}/admin/`, token, slug });
+    }
     if (route === "health") return json({ ok: true, admin: adminReady(), payments: paymentsOn(), ai: await aiStatus().then((a) => a.on && a.enabled) });
 
     // AY Security assistant: website visitors, signed-in clients and technicians
@@ -82,7 +121,7 @@ export default async (req) => {
             if (t) job = { title: t.title, desc: t.desc, client: (cl.find((c) => c.id === t.client) || {}).name, kit: (t.kit || []).map((k) => k.qty + "x " + k.name).join(", ") }; }
         }
       }
-      try { return json(await assist({ kind, chatId: b.chat, text: b.text, lang: ["en", "he", "yi"].includes(b.lang) ? b.lang : "en", client, tech, job, ip })); }
+      try { return json(await assist({ kind, chatId: b.chat, text: b.text, lang: ["en", "he", "yi"].includes(b.lang) ? b.lang : "en", client, tech, job, ip, brand: brand() })); }
       catch (e) { return fail(e.message, 400); }
     }
 
@@ -363,7 +402,7 @@ export default async (req) => {
           me: { name: c.name, phone: c.phone, address: c.address, equipment: c.equipment, subscription: c.subscription, subActive: !!c.subActive },
           tickets: tickets.filter((x) => x.client === c.id).map(({ tech, ...x }) => x),
           quotes: quotes.filter((x) => x.client === c.id && x.status !== "draft").map((q) => ({ id: q.id, created: q.created, status: q.status, items: q.items, labor: q.labor, notes: q.notes, total: docTotal(q) })),
-          invoices: invoices.filter((x) => x.client === c.id).map((i) => ({ ...publicInvoice(i, c), payLink: `/pay/?i=${i.id}&k=${i.payKey}` })),
+          invoices: invoices.filter((x) => x.client === c.id).map((i) => ({ ...publicInvoice(i, c), payLink: `${base()}/pay/?i=${i.id}&k=${i.payKey}` })),
           cameras: cameras.filter((x) => x.client === c.id).map((x) => ({ name: x.name, status: x.status, lastSeen: x.lastSeen })),
         });
       }
@@ -524,6 +563,34 @@ export default async (req) => {
       }
     }
 
+    if (route === "brand" && method === "POST") {
+      if (!tenant()) return fail("main company brand is fixed", 400);
+      const b = await body(req);
+      const reg = (await store().get("tenants", { type: "json" })) || [];
+      const t = reg.find((x) => x.slug === tenant());
+      for (const k of ["name", "phone", "area", "logo", "email", "owner"]) if (typeof b[k] === "string") t[k] = clean(b[k], 300);
+      await store().setJSON("tenants", reg);
+      return json({ ok: true });
+    }
+    if (route === "tenants" && !tenant()) {
+      const reg = (await store().get("tenants", { type: "json" })) || [];
+      if (method === "PATCH" && id) {
+        const t = reg.find((x) => x.slug === id);
+        if (!t) return fail("not found", 404);
+        const b = await body(req);
+        if (typeof b.disabled === "boolean") t.disabled = b.disabled;
+        if (typeof b.plan === "string") t.plan = clean(b.plan, 20);
+        if (typeof b.trialEnds === "string") t.trialEnds = clean(b.trialEnds, 10);
+        await store().setJSON("tenants", reg);
+        return json(t);
+      }
+      const out = [];
+      for (const t of reg) {
+        const stats = await TENANT.run({ t: t.slug }, async () => ({ clients: (await readList("clients")).length, techs: (await readList("techs")).length, tickets: (await readList("tickets")).length }));
+        out.push({ ...t, ip: undefined, ...stats });
+      }
+      return json(out);
+    }
     if (route === "ai-settings") {
       if (method === "POST") { const b = await body(req); await setAiKey(typeof b.key === "string" ? b.key : undefined, typeof b.enabled === "boolean" ? b.enabled : undefined); }
       return json(await aiStatus());
@@ -598,4 +665,4 @@ export default async (req) => {
     console.error(e);
     return fail(e.message && /Stripe|payments|nothing to pay/.test(e.message) ? e.message : "server error", 500);
   }
-};
+}
