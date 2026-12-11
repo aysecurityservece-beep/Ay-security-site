@@ -123,12 +123,12 @@ function clockEvent(id,ev,extra){const j=D.jobs.find(x=>x.id===id);
 let CAT=null;
 async function fieldDoc(j,kind){
   if(!CAT){try{CAT=await (await fetch("/api/products",{headers:UI.TEN?{"x-tenant":UI.TEN}:{}})).json()}catch(e){CAT=[]}}
-  const inv=kind==="invoice",c=j.clientInfo||{};
+  const inv=kind==="invoice",c=j.clientInfo||{},R=D.rates||{call:150,hour:150};
   const doc={items:inv?(j.kit||[]).map(k=>({name:k.name,qty:k.qty,price:""})):[],labor:"",notes:""};
   const d=openDlg(`<h3>${inv?"🧾 חשבונית":"📝 הצעת מחיר"} · ${esc(c.name||"")}</h3>
   <label>הוספת מוצר<input id="fq" placeholder="חפש דגם או שם"></label><div class="sug" id="fsg" hidden></div>
   <div id="fi"></div><button class="btn sm" id="fadd" type="button">+ שורה חופשית</button>
-  <div class="grid2" style="margin-top:8px"><button class="btn sm" type="button" data-fee="85">+ קריאת שירות $85</button><button class="btn sm" type="button" data-fee="150">+ שעת עבודה $150</button></div>
+  <div class="grid2" style="margin-top:8px"><button class="btn sm" type="button" data-fee="call">+ קריאת טכנאי ${money(R.call)}</button><button class="btn sm" type="button" data-fee="hour">+ שעת עבודה ${money(R.hour)}</button></div>
   <label>עבודה והתקנה ($)<input id="fl" type="number" inputmode="decimal" dir="ltr"></label>
   <label>הערה ללקוח<input id="fn" placeholder="${inv?"למשל: הוחלף ספק כוח למצלמה בכניסה":"למשל: מצלמה חדשה בחניה כולל חיווט"}"></label>
   <div style="font-size:22px;font-weight:800;margin:10px 0">סה"כ: <span id="ft">$0</span></div>
@@ -140,7 +140,7 @@ async function fieldDoc(j,kind){
     d.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{doc.items.splice(+b.dataset.x,1);draw()});tot()};
   d.querySelector("#fl").oninput=tot;
   d.querySelector("#fadd").onclick=()=>{doc.items.push({name:"",qty:1,price:""});draw()};
-  d.querySelectorAll("[data-fee]").forEach(b=>b.onclick=()=>{doc.items.push({name:b.dataset.fee==="85"?"Service call":"Labor (1 hour)",qty:1,price:+b.dataset.fee});draw()});
+  d.querySelectorAll("[data-fee]").forEach(b=>b.onclick=()=>{const call=b.dataset.fee==="call";const ex=doc.items.find(i=>i.name===(call?"Service call":"Labor (hours)"));if(ex&&!call){ex.qty=(+ex.qty||0)+1}else doc.items.push({name:call?"Service call":"Labor (hours)",qty:1,price:call?R.call:R.hour});draw()});
   d.querySelector("#fq").oninput=e=>{const q=e.target.value.toLowerCase().trim(),box=d.querySelector("#fsg");if(q.length<2){box.hidden=true;return}
     const m=CAT.filter(p=>(p.brand+" "+p.name+" "+(p.desc_en||"")).toLowerCase().includes(q)).slice(0,12);box.hidden=!m.length;
     box.innerHTML=m.map(p=>`<button type="button" data-p="${p.id}" dir="ltr">${esc(p.brand)} ${esc(p.name)}${p.price!=null?" · "+money(p.price):""}</button>`).join("");

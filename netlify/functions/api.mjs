@@ -310,6 +310,7 @@ async function handle(req) {
         const jobs = tickets.filter((x) => x.tech === t.id && (x.status !== "done" || Date.now() - new Date(x.updated || x.created) < 3 * 864e5));
         return json({
           me: { name: t.name, warehouse: !!t.warehouse, state: t.state || null },
+          rates: { call: 150, hour: 150, ...((await tget("rates")) || {}) },
           van: (await readList("inventory")).filter((i) => +(i.vans || {})[t.id] > 0).map((i) => ({ id: i.id, name: i.name, barcode: i.barcode, qty: +i.vans[t.id] })),
           jobs: jobs.map((j) => {
             const c = clients.find((x) => x.id === j.client) || {};
@@ -633,6 +634,11 @@ async function handle(req) {
         out.push({ ...t, ip: undefined, ...stats });
       }
       return json(out);
+    }
+    if (route === "rates") {
+      const cur = { call: 150, hour: 150, ...((await tget("rates")) || {}) };
+      if (method === "POST") { const b = await body(req); for (const k of ["call", "hour"]) if (b[k] !== undefined && !isNaN(+b[k])) cur[k] = r2(b[k]); await tset("rates", cur); }
+      return json(cur);
     }
     if (route === "phone-settings") {
       const cur = (await tget("secret-phone")) || {};

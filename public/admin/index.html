@@ -972,6 +972,9 @@ VIEWS.reviews=()=>{
 /* ---------- settings ---------- */
 VIEWS.settings=()=>{
   $("#main").innerHTML=`<h2>הגדרות</h2>
+  <div class="card"><h3>💲 מחירי שירות</h3><p class="meta">אלה המחירים שהטכנאי מקבל בכפתורים של הצעת מחיר וחשבונית. בכל עבודה אפשר לשנות.</p>
+  <div class="grid2"><label>קריאת טכנאי ($)<input id="rcall" type="number" inputmode="decimal" dir="ltr"></label><label>שעת עבודה ($)<input id="rhour" type="number" inputmode="decimal" dir="ltr"></label></div>
+  <div class="row"><button class="btn" id="rsv">שמירה</button></div></div>
   <div class="card"><h3>📞 מרכזייה וטלפון</h3><p class="bad" id="phs">✗ עוד לא מחובר</p>
   <p class="meta">כרגע: מתעדים שיחות ידנית (בתיק לקוח ← "חיוג ותיעוד", ובמסך "שיחות"). בשלב הבא, עם מספר טלפון מ-Twilio, הנציג יענה לשיחות, וכל שיחה נכנסת תירשם כאן לבד עם סיכום. מכניסים כאן את הפרטים מחשבון Twilio:</p>
   <div class="grid2"><label>Account SID<input id="psid" dir="ltr" autocomplete="off"></label><label>Auth Token<input id="ptok" dir="ltr" autocomplete="off" type="password"></label></div>
@@ -987,6 +990,8 @@ VIEWS.settings=()=>{
   <p>אזור לקוח: <a href="/portal/" target="_blank" dir="ltr">${location.origin}/portal/</a></p>
   <p>אפליקציית טכנאים: <a href="/tech/" target="_blank" dir="ltr">${location.origin}/tech/</a></p></div>`;
   A.api("/phone-settings").then(r=>{$("#phs")&&($("#phs").textContent=r.ready?"✓ הפרטים נשמרו · "+r.number+" (החיבור לשיחות ייבנה בשלב הבא)":"✗ עוד לא מחובר");$("#pnum")&&($("#pnum").value=r.number||"")}).catch(()=>{});
+  A.api("/rates").then(r=>{$("#rcall")&&($("#rcall").value=r.call);$("#rhour")&&($("#rhour").value=r.hour)}).catch(()=>{});
+  $("#rsv").onclick=async()=>{try{await A.send("/rates","POST",{call:v(document,"rcall"),hour:v(document,"rhour")});toast("המחירים נשמרו")}catch(e){toast(e.message)}};
   $("#psv").onclick=async()=>{try{const r=await A.send("/phone-settings","POST",{sid:v(document,"psid"),token:v(document,"ptok"),number:v(document,"pnum")});$("#phs").textContent=r.ready?"✓ הפרטים נשמרו · "+r.number:"חסר פרט";toast("נשמר")}catch(e){toast(e.message)}};
   $("#ais").onclick=async()=>{const k=v(document,"aik").trim();if(!k){$("#air").textContent="הדבק את ה-API key";return}try{const r=await A.send("/ai-settings","POST",{key:k,enabled:true});S.health.ai=r.on;$("#air").textContent=r.on?"✓ נשמר. הנציג מחובר.":"לא נשמר";render()}catch(e){$("#air").textContent=e.message}};
   $("#aio")&&($("#aio").onclick=async()=>{await A.send("/ai-settings","POST",{enabled:false});S.health.ai=false;render();toast("הנציג כובה")});
