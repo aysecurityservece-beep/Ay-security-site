@@ -12,7 +12,7 @@ import { assist, aiStatus, setAiKey } from "../lib/assist.mjs";
 
 export const config = { path: "/api/*" };
 
-const ADMIN_COLLECTIONS = ["leads", "clients", "tickets", "quotes", "invoices", "techs", "inventory", "moves", "reviews", "cameras", "alerts", "expenses", "orders", "chats", "calls"];
+const ADMIN_COLLECTIONS = ["leads", "clients", "tickets", "quotes", "invoices", "techs", "inventory", "moves", "reviews", "cameras", "alerts", "expenses", "orders", "chats", "calls", "devices"];
 const PRODUCT_FIELDS = ["id", "cat", "brand", "name", "desc", "desc_en", "price", "cost", "code", "img", "hidden", "featured"];
 
 function cleanProduct(p) {
@@ -392,6 +392,27 @@ async function handle(req) {
         return json(j);
       }
       if (route === "inventory" && method === "GET") return json(await readList("inventory"));
+      // equipment on site: technicians see and update it for clients they have a job with
+      if (route === "devices") {
+        const tickets = await readList("tickets");
+        const mine = new Set(tickets.filter((x) => x.tech === t.id).map((x) => x.client));
+        const list = await readList("devices");
+        if (method === "GET") { const c = url.searchParams.get("client"); if (!mine.has(c)) return fail("not allowed", 403); return json(list.filter((d) => d.client === c)); }
+        const b = cleanObj(await body(req), 3000);
+        const FIELDS = ["kind", "location", "model", "ip", "notes", "photo", "status"];
+        if (method === "POST") {
+          if (!mine.has(b.client)) return fail("not allowed", 403);
+          const d = { id: uid(), created: now(), client: b.client, by: t.id };
+          for (const k of FIELDS) if (k in b) d[k] = b[k];
+          list.unshift(d); await writeList("devices", list); return json(d, 201);
+        }
+        if (method === "PATCH" && id) {
+          const d = list.find((x) => x.id === id);
+          if (!d || !mine.has(d.client)) return fail("not found", 404);
+          for (const k of FIELDS) if (k in b) d[k] = b[k];
+          d.updated = now(); d.updatedBy = t.id; await writeList("devices", list); return json(d);
+        }
+      }
       return fail("not allowed", 403);
     }
 
@@ -408,6 +429,7 @@ async function handle(req) {
           quotes: quotes.filter((x) => x.client === c.id && x.status !== "draft").map((q) => ({ id: q.id, created: q.created, status: q.status, items: q.items, labor: q.labor, notes: q.notes, total: docTotal(q) })),
           invoices: invoices.filter((x) => x.client === c.id).map((i) => ({ ...publicInvoice(i, c), payLink: `${base()}/pay/?i=${i.id}&k=${i.payKey}` })),
           cameras: cameras.filter((x) => x.client === c.id).map((x) => ({ name: x.name, status: x.status, lastSeen: x.lastSeen })),
+          devices: (await readList("devices")).filter((x) => x.client === c.id).map((x) => ({ kind: x.kind, location: x.location, model: x.model, photo: x.photo })),
         });
       }
       if (route === "me" && id === "tickets" && method === "POST") {

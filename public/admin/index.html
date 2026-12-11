@@ -29,7 +29,7 @@ const TICKET_ST={open:"פתוחה",progress:"בטיפול",done:"טופלה"};
 const QUOTE_ST={draft:"טיוטה",sent:"נשלחה",approved:"אושרה",rejected:"נדחתה"};
 const INV_ST={unpaid:"לא שולמה",paid:"שולמה",void:"בוטלה"};
 const MARKUP=0.15;
-const S={expenses:[],orders:[],chats:[],calls:[],tab:"home",health:{},products:[],leads:[],clients:[],tickets:[],quotes:[],invoices:[],techs:[],inventory:[],moves:[],reviews:[],cameras:[],alerts:[],q:"",cat:"",brand:""};
+const S={expenses:[],orders:[],chats:[],calls:[],devices:[],tab:"home",health:{},products:[],leads:[],clients:[],tickets:[],quotes:[],invoices:[],techs:[],inventory:[],moves:[],reviews:[],cameras:[],alerts:[],q:"",cat:"",brand:""};
 A.onLogout=()=>render();
 
 /* ---------- login ---------- */
@@ -79,7 +79,7 @@ setInterval(()=>{if(document.visibilityState==="visible"&&A.token&&!document.que
 async function loadAll(){
   if(LOADING)return;LOADING=true;setTimeout(()=>LOADING=false,8000);
   if(!S.loadedOnce)render();
-  const keys=["products","leads","clients","tickets","quotes","invoices","techs","inventory","moves","reviews","cameras","alerts","expenses","orders","chats","calls"];
+  const keys=["products","leads","clients","tickets","quotes","invoices","techs","inventory","moves","reviews","cameras","alerts","expenses","orders","chats","calls","devices"];
   try{const [h,...res]=await Promise.all([A.api("/health"),...keys.map(k=>A.api("/"+k))]);S.health=h;keys.forEach((k,i)=>S[k]=res[i]);S.loadedOnce=true;LOADING=false;if(!document.querySelector("dialog[open]")){const y=scrollY;render();scrollTo(0,y)}}
   catch(e){LOADING=false;if(e.message!=="login")toast(e.message)}
 }
@@ -195,12 +195,15 @@ VIEWS.client=()=>{
   ${c.equipment?`<div class="meta">ציוד: ${esc(c.equipment)}</div>`:""}${c.notes?`<div class="meta">הערות: ${esc(c.notes)}</div>`:""}
   <div class="row" style="margin-top:8px"><a class="btn sm" href="tel:${esc(c.phone)}">📞 חיוג</a><a class="btn sm" href="${waLink(c.phone,"")}" target="_blank">WhatsApp</a>${c.address?`<a class="btn sm" target="_blank" href="https://maps.google.com/?q=${encodeURIComponent(c.address)}">ניווט</a>`:""}<button class="btn sm" id="fe">עריכה</button></div></div>
   ${(()=>{const cl=S.calls.filter(x=>x.client===c.id).sort((a,b)=>String(b.created).localeCompare(String(a.created)));return sec("📞 שיחות",cl.length,cl.slice(0,20).map(callRow).join("")||'<p class="meta">עוד לא תועדו שיחות</p>',`<button class="btn sm gold" id="fcall">📞 חיוג ותיעוד</button>`)})()}
+  ${(()=>{const dv=S.devices.filter(x=>x.client===c.id);return sec("📍 ציוד באתר",dv.length,dv.map(UI.devRow).join("")||'<p class="meta">עוד לא נרשם ציוד. הטכנאי יכול להוסיף מהאפליקציה, או כאן.</p>',`<button class="btn sm gold" id="fdev">+ ציוד</button>`)})()}
   ${sec("מצלמות ומקליטים",cams.length,cams.map(m=>`<div class="card camrow"><span class="sdot ${m.status||""}"></span><div><h3>${esc(m.name||m.host)}</h3><div class="meta"><span dir="ltr">${esc(m.host)}:${esc(m.port)}</span> · ${m.status==="up"?"מחובר":m.status==="down"?(m.lastSeen?"לא מגיב מאז "+when(m.lastSeen):"לא מגיב"):"עוד לא נבדק"}${m.paused?" · מושהה":""}</div></div></div>`).join("")||'<p class="meta">אין מערכות בניטור</p>',`<button class="btn sm" id="fm">ניהול ניטור</button>`)}
   ${sec("תקלות ועבודות",tk.length,tk.map(t=>`<div class="card" data-t="${t.id}"><div class="row"><h3>${esc(t.title)}</h3><span class="pill ${t.status==="done"?"done":t.status==="progress"?"open":"new"}">${TICKET_ST[t.status]||""}</span>${t.urgent?'<span class="pill new">דחוף</span>':""}</div><div class="meta">${when(t.created)}${t.tech?" · טכנאי: "+esc(techName(t.tech)):""}${t.visit?" · ביקור: "+esc(t.visit.replace("T"," ")):""}</div>${t.desc?`<p style="margin:6px 0">${esc(t.desc)}</p>`:""}<button class="btn sm" data-te>עדכון</button></div>`).join("")||'<p class="meta">אין תקלות</p>',`<button class="btn sm gold" id="ft">+ תקלה</button>`)}
   ${sec("תמונות מהשטח",photos.length,photos.length?`<div class="photos">${photos.map(x=>`<a href="${esc(x.p)}" target="_blank" title="${esc(x.t.title)}"><img src="${esc(x.p)}" alt="" loading="lazy"></a>`).join("")}</div>`:'<p class="meta">עוד אין תמונות. טכנאים מעלים תמונות מתוך העבודה באפליקציה.</p>')}
   ${sec("ציוד שיצא מהמחסן ללקוח",mv.length,mv.map(m=>`<div class="meta">${when(m.created)} · <b dir="ltr">${esc(m.name)}</b> <span class="${m.delta>0?"ok":"bad"}">${m.delta>0?"+":""}${m.delta}</span>${m.by&&m.by!=="admin"?" · "+esc(techName(m.by)):""}${m.reason?" · "+esc(m.reason):""}</div>`).join("")||'<p class="meta">לא נרשם ציוד</p>')}
   ${sec("הצעות מחיר",qs.length,qs.map(q=>`<div class="card" data-q="${q.id}"><div class="row"><h3>${when(q.created)}</h3><span class="pill ${q.status==="approved"?"done":q.status==="sent"?"open":""}">${QUOTE_ST[q.status]||""}</span><span style="flex:1"></span><span class="tot">${money(total(q))}</span></div><button class="btn sm" data-qe>פתיחה</button></div>`).join("")||'<p class="meta">אין הצעות</p>',`<button class="btn sm gold" id="fq">+ הצעה</button>`)}
   ${sec("חשבוניות",inv.length,inv.map(i=>`<div class="card" data-i="${i.id}"><div class="row"><h3>#${esc(i.number)}</h3><span class="pill ${i.status==="paid"?"done":i.status==="void"?"":"new"}">${INV_ST[i.status]||""}</span><span style="flex:1"></span><span class="tot">${money(total(i))}</span></div><div class="meta">${day(i.created)}${i.paidAt?" · שולם "+day(i.paidAt):""}</div><button class="btn sm" data-ie>פתיחה</button></div>`).join("")||'<p class="meta">אין חשבוניות</p>')}`;
+  $("#fdev").onclick=()=>UI.devEditor(A,{client:c.id},r=>{S.devices.unshift(r);render()});
+  document.querySelectorAll("[data-dev]").forEach(e=>e.onclick=()=>UI.devEditor(A,S.devices.find(x=>x.id===e.dataset.dev),r=>{Object.assign(S.devices.find(x=>x.id===r.id),r);render()}));
   $("#fcall").onclick=()=>{location.href="tel:"+c.phone;setTimeout(()=>logCall(c.id,"out"),600)};
   document.querySelectorAll("[data-call]").forEach(b=>b.onclick=()=>logCall(null,null,b.dataset.call));
   $("#back").onclick=()=>go("clients");$("#fe").onclick=()=>editClient(c.id);$("#ft").onclick=()=>editTicket(null,c.id);$("#fq").onclick=()=>editQuote(null,c.id);

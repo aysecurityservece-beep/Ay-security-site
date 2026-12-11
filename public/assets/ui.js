@@ -47,5 +47,24 @@ const UI=(()=>{
     (async function loop(){while(!stop){try{const r=await det.detect(videoEl);if(r[0]&&r[0].rawValue!==last){last=r[0].rawValue;onCode(last)}}catch(e){}await new Promise(r=>setTimeout(r,250))}})();
     return()=>{stop=true;stream.getTracks().forEach(t=>t.stop())};
   }
-  return{$,esc,money,when,day,toast,session,openDlg,resizeImage,total,waLink,scanner,TEN,BASE,get BRAND(){return BRAND}};
+    // equipment installed at a client: where each camera/device is, model, IP, photo, notes
+  const DEV_KINDS=["מצלמה","מקליט NVR/DVR","פאנל אינטרקום","מסך אינטרקום","קודן / קורא כרטיסים","מנעול / לחצן יציאה","רכזת אזעקה","גלאי / מגנט","גלאי עשן / אש","ראוטר / Wi-Fi","מתג PoE","רמקול / מגבר","אחר"];
+  const DEV_ICON=k=>({"מצלמה":"📷","מקליט NVR/DVR":"💾","פאנל אינטרקום":"🚪","מסך אינטרקום":"📺","קודן / קורא כרטיסים":"🔢","מנעול / לחצן יציאה":"🔒","רכזת אזעקה":"🚨","גלאי / מגנט":"📡","גלאי עשן / אש":"🔥","ראוטר / Wi-Fi":"📶","מתג PoE":"🔌","רמקול / מגבר":"🔊"}[k]||"🔧");
+  const devRow=d=>`<div class="card" data-dev="${d.id}" style="cursor:pointer;display:flex;gap:10px;align-items:center">${d.photo?`<img class="thumb" src="${esc(d.photo)}" alt="">`:`<span class="thumb" style="font-size:24px">${DEV_ICON(d.kind)}</span>`}<div style="flex:1;min-width:0"><b>${DEV_ICON(d.kind)} ${esc(d.location||"ללא מיקום")}</b><div class="meta">${esc(d.kind||"")}${d.model?` · <span dir="ltr">${esc(d.model)}</span>`:""}${d.ip?` · <span dir="ltr">${esc(d.ip)}</span>`:""}</div>${d.notes?`<div class="meta">${esc(d.notes)}</div>`:""}</div>${d.status==="bad"?'<span class="pill new">תקול</span>':""}</div>`;
+  function devEditor(S,d,onSave){
+    const dlg=openDlg(`<h3>${d.id?"עריכת ציוד":"ציוד חדש באתר"}</h3>
+    <div class="row" style="align-items:center;gap:12px"><span id="dvp">${d.photo?`<img class="thumb" src="${esc(d.photo)}" alt="">`:'<span class="thumb">אין תמונה</span>'}</span><label class="btn sm">📷 צילום<input type="file" id="dvf" accept="image/*" capture="environment" hidden></label></div>
+    <label>סוג<select id="dvk">${DEV_KINDS.map(k=>`<option ${d.kind===k?"selected":""}>${k}</option>`).join("")}</select></label>
+    <label>איפה זה נמצא<input id="dvl" value="${esc(d.location)}" placeholder="למשל: כניסה ראשית, חניה, קומה 2 מסדרון"></label>
+    <div class="grid2"><label>דגם<input id="dvm" dir="ltr" value="${esc(d.model)}"></label><label>כתובת IP<input id="dvi" dir="ltr" value="${esc(d.ip)}" placeholder="192.168.1.64"></label></div>
+    <label>הערות (זווית, חיבור, ערוץ במקליט...)<textarea id="dvn">${esc(d.notes)}</textarea></label>
+    <label class="check"><input type="checkbox" id="dvb" ${d.status==="bad"?"checked":""}> תקול / צריך טיפול</label>
+    <div class="info" id="dvr"></div><div class="row"><button class="btn gold" id="dvs">שמירה</button></div>`);
+    let photo=d.photo||"";
+    dlg.querySelector("#dvf").onchange=async e=>{const f=e.target.files[0];if(!f)return;dlg.querySelector("#dvr").textContent="מעלה…";try{const r=await S.api("/upload",{method:"POST",headers:{"content-type":"image/jpeg"},body:await resizeImage(f)});photo=r.url;dlg.querySelector("#dvp").innerHTML=`<img class="thumb" src="${esc(photo)}" alt="">`;dlg.querySelector("#dvr").textContent=""}catch(err){dlg.querySelector("#dvr").textContent=err.message}};
+    dlg.querySelector("#dvs").onclick=async()=>{const v=id=>dlg.querySelector("#"+id).value;const val={client:d.client,kind:v("dvk"),location:v("dvl").trim(),model:v("dvm").trim(),ip:v("dvi").trim(),notes:v("dvn"),photo,status:dlg.querySelector("#dvb").checked?"bad":"ok"};
+      if(!val.location){dlg.querySelector("#dvr").textContent="כתוב איפה זה נמצא";return}
+      try{const r=d.id?await S.send("/devices/"+d.id,"PATCH",val):await S.send("/devices","POST",val);dlg.close();toast("נשמר");onSave&&onSave(r)}catch(err){dlg.querySelector("#dvr").textContent=err.message}};
+  }
+  return{DEV_KINDS,devRow,devEditor,$,esc,money,when,day,toast,session,openDlg,resizeImage,total,waLink,scanner,TEN,BASE,get BRAND(){return BRAND}};
 })();

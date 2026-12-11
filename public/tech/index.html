@@ -62,6 +62,7 @@ function render(){
   document.querySelectorAll("[data-ev]").forEach(b=>b.onclick=()=>clockEvent(b.closest("[data-j]").dataset.j,b.dataset.ev));
   document.querySelectorAll("[data-fin]").forEach(b=>b.onclick=()=>update(b.closest("[data-j]").dataset.j,true));
   $("#van")&&($("#van").onclick=vanView);
+  document.querySelectorAll("[data-dv]").forEach(b=>b.onclick=()=>siteDevices(D.jobs.find(x=>x.id===b.closest("[data-j]").dataset.j)));
   document.querySelectorAll("[data-ck]").forEach(cb=>cb.onchange=async()=>{const j=D.jobs.find(x=>x.id===cb.closest("[data-j]").dataset.j);const done=(j.checklist||[]).map((_,i)=>!!(j.checksDone||[])[i]);done[+cb.dataset.ck]=cb.checked;
     try{const u=await T.send("/jobs/"+j.id,"PATCH",{checksDone:done});j.checksDone=u.checksDone;render()}catch(e){toast(e.message);cb.checked=!cb.checked}});
 }
@@ -73,7 +74,7 @@ function jobCard(j){const c=j.clientInfo||{},cl=j.checklist||[],dn=j.checksDone|
   ${kit.length?`<div style="margin:8px 0"><b>📦 ציוד</b>${j.kitStatus?` <span class="pill ${j.kitStatus==="ready"||j.kitStatus==="taken"?"done":"open"}">${KIT_ST[j.kitStatus]}</span>`:""}${kit.map(k=>`<div class="meta">• ${esc(k.qty)} × <span dir="ltr">${esc(k.name)}</span></div>`).join("")}</div>`:""}
   ${j.installStatus?`<div class="meta">שלב: ${esc(j.installStatus)}</div>`:""}
   ${(j.photos||[]).length?`<div class="photos">${j.photos.map(p=>`<img src="${esc(p)}" alt="">`).join("")}</div>`:""}
-  <div class="row" style="margin-top:8px">${c.address?`<a class="btn sm" target="_blank" href="${wazeLink(c.address)}">🚗 Waze</a><a class="btn sm" target="_blank" href="${mapLink(c.address)}">🧭 Google</a>`:""}${c.phone?`<a class="btn sm" href="tel:${esc(c.phone)}">📞</a>`:""}<button class="btn sm" data-u>📷 עדכון</button></div>${clockHtml(j)}</div>`}
+  <div class="row" style="margin-top:8px">${c.address?`<a class="btn sm" target="_blank" href="${wazeLink(c.address)}">🚗 Waze</a><a class="btn sm" target="_blank" href="${mapLink(c.address)}">🧭 Google</a>`:""}${c.phone?`<a class="btn sm" href="tel:${esc(c.phone)}">📞</a>`:""}<button class="btn sm" data-u>📷 עדכון</button><button class="btn sm" data-dv>📍 ציוד באתר</button></div>${clockHtml(j)}</div>`}
 const hm=x=>x?new Date(x).toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"}):"";
 const mins=(a,b)=>a&&b?Math.max(0,Math.round((new Date(b)-new Date(a))/6e4)):0;
 const dur=m=>m>=60?`${Math.floor(m/60)} ש' ${m%60} דק'`:`${m} דק'`;
@@ -87,6 +88,16 @@ function clockHtml(j){if(j.status==="done"&&!j.startedAt)return "";
 function clockEvent(id,ev,extra){const j=D.jobs.find(x=>x.id===id);
   const go=async pos=>{try{const u=await T.send("/jobs/"+id,"PATCH",{event:ev,lat:pos?.coords.latitude,lng:pos?.coords.longitude,...(extra||{})});Object.assign(j,u);render();toast({travel:"בהצלחה בדרך",arrived:"נרשם שהגעת",start:"השעון התחיל",finish:"העבודה הסתיימה ✓"}[ev])}catch(e){toast(e.message)}};
   navigator.geolocation?navigator.geolocation.getCurrentPosition(go,()=>go(null),{timeout:8000,enableHighAccuracy:true}):go(null)}
+async function siteDevices(j){
+  const draw=async()=>{let list=[];try{list=await T.api("/devices?client="+encodeURIComponent(j.client))}catch(e){toast(e.message);return}
+    const d=openDlg(`<h3>📍 ציוד באתר · ${esc((j.clientInfo||{}).name||"")}</h3><p class="meta">רשום כל מצלמה ומכשיר: איפה הוא, דגם, IP ותמונה. המשרד רואה את זה מיד.</p>
+    <div id="dvl2">${list.map(UI.devRow).join("")||'<p class="empty">עוד לא נרשם ציוד</p>'}</div>
+    <div class="row"><button class="btn gold" id="dva">+ הוספת ציוד</button><button class="btn" id="dvx">סגירה</button></div>`);
+    d.querySelector("#dvx").onclick=()=>d.close();
+    d.querySelector("#dva").onclick=()=>{d.close();UI.devEditor(T,{client:j.client,kind:"מצלמה"},()=>draw())};
+    d.querySelectorAll("[data-dev]").forEach(e=>e.onclick=()=>{d.close();UI.devEditor(T,list.find(x=>x.id===e.dataset.dev),()=>draw())})};
+  draw();
+}
 function vanView(){
   const v=D.van||[];
   openDlg(`<h3>🚚 הציוד ברכב שלי</h3><p class="meta">ציוד שקיבלת מהמחסן. כשמשתמשים בו בעבודה ("הוצאת ציוד"), הוא יורד מהרכב.</p>
