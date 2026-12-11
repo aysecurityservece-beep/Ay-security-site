@@ -26,8 +26,8 @@ th{color:var(--muted);font-size:13px;font-weight:600}
 const {$,esc,money,day}=UI;
 const q=new URLSearchParams(location.search),id=q.get("i"),k=q.get("k");
 async function load(){
-  const r=await fetch(`/api/pay/${encodeURIComponent(id||"")}?k=${encodeURIComponent(k||"")}`);
-  if(!r.ok){$("#app").innerHTML='<p class="empty">This invoice link is not valid. Please call 929-392-8260.</p>';return}
+  const r=await fetch(`/api/pay/${encodeURIComponent(id||"")}?k=${encodeURIComponent(k||"")}`,{headers:UI.TEN?{"x-tenant":UI.TEN}:{}});
+  if(!r.ok){$("#app").innerHTML=`<div class="ih"><img src="/logo.jpg" alt=""><div><b>AY SECURITY</b></div></div><div class="card" style="text-align:center"><h2 style="margin-top:0">This payment link doesn't open</h2><p class="meta">It may be old or copied only in part. Please call or WhatsApp us and we'll send a new link.</p><div style="display:grid;gap:10px;margin-top:12px"><a class="btn gold" href="tel:+19293928260">📞 Call 929-392-8260</a><a class="btn" href="https://wa.me/19293928260">💬 WhatsApp</a></div></div>`;return}
   const inv=await r.json();
   const paid=inv.status==="paid",justPaid=q.get("paid")==="1";
   $("#app").innerHTML=`<div class="ih"><img src="/logo.jpg" alt=""><div><b>AY SECURITY</b><small>SERVICE LLC · 929-392-8260</small></div></div>
@@ -46,7 +46,7 @@ async function load(){
     <div class="err" id="err"></div>
   </div>`;
   $("#pay")&&($("#pay").onclick=async()=>{$("#pay").disabled=true;$("#pay").textContent="Opening secure payment…";
-    try{const r=await fetch(`/api/pay/${encodeURIComponent(id)}?k=${encodeURIComponent(k)}`,{method:"POST"});const j=await r.json();if(!r.ok)throw new Error(j.error);location.href=j.url}
+    try{const r=await fetch(`/api/pay/${encodeURIComponent(id)}?k=${encodeURIComponent(k)}`,{method:"POST",headers:UI.TEN?{"x-tenant":UI.TEN}:{}});const j=await r.json();if(!r.ok)throw new Error(j.error);location.href=j.url}
     catch(e){$("#err").textContent=e.message||"Something went wrong. Please call us.";$("#pay").disabled=false;$("#pay").textContent="Try again"}});
 }
 load();

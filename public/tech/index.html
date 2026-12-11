@@ -19,6 +19,7 @@
 .big{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:54px;margin-top:10px;font:inherit;font-size:17px;font-weight:700;color:#e9eefb;background:rgba(255,255,255,.07);border:1px solid rgba(140,170,230,.35);border-radius:14px;text-decoration:none;cursor:pointer}
 .big.gold{background:linear-gradient(100deg,#b38a42,#e9d08f 50%,#c39a50);color:#071430;border:0;min-height:64px;font-size:20px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.steprow{display:flex!important;align-items:center;gap:12px;min-height:50px;padding:8px 10px;margin:6px 0;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(140,170,230,.2);font-size:17px}.steprow input{width:26px;height:26px;flex:none}
 #fi .it{display:grid;grid-template-columns:1fr 54px 76px 36px;gap:6px;margin-bottom:6px;align-items:center}#fi .it input{min-width:0;padding:8px}#fi .it .btn{padding:0;min-height:38px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g3 .big{margin-top:10px;font-size:15px}
 .jrow{display:flex;gap:10px;align-items:center;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(140,170,230,.2);margin-bottom:8px;cursor:pointer}.jrow .jt{font-weight:700}
 .tbar{position:fixed;inset:auto 0 0 0;z-index:30;display:flex;background:#071430;border-top:1px solid rgba(212,176,106,.35);padding-bottom:env(safe-area-inset-bottom)}
@@ -52,6 +53,7 @@ const KIT_ST={"":"",preparing:"המחסן מכין",ready:"מוכן לאיסוף
 let VIEW="jobs";
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 let JOB="";
+const fmtV=v=>{if(!v)return "";const d=new Date(v);return isNaN(d)?String(v):d.toLocaleString("he-IL",{weekday:"short",day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})};
 const nextAction=j=>{if(j.status==="done")return null;if(!j.arrivedAt)return j.travelAt?{ev:"arrived",t:"📍 הגעתי"}:{ev:"travel",t:"🚗 יצאתי לדרך"};if(!j.startedAt)return {ev:"start",t:"▶️ התחלתי עבודה"};return {ev:"fin",t:"⏹️ סיימתי עבודה"}};
 const ST_COLOR={open:"new",progress:"open",done:"done"};
 function render(){
@@ -70,7 +72,7 @@ function render(){
   }else if(VIEW==="kits"){body=kitsHtml();
   }else{
     const nx=open[0];
-    body=`${nx?(()=>{const c=nx.clientInfo||{},a=nextAction(nx);return `<div class="hero" data-j="${nx.id}"><div class="meta" style="color:#e0c27e;font-weight:700">${nx.status==="progress"?"⏱️ העבודה הנוכחית":"➡️ העבודה הבאה"}${nx.visit?" · "+esc(nx.visit.replace("T"," ")):""}</div>
+    body=`${nx?(()=>{const c=nx.clientInfo||{},a=nextAction(nx);return `<div class="hero" data-j="${nx.id}"><div class="meta" style="color:#e0c27e;font-weight:700">${nx.status==="progress"?"⏱️ העבודה הנוכחית":"➡️ העבודה הבאה"}${nx.visit?" · "+esc(fmtV(nx.visit)):""}</div>
       <h2 style="margin:6px 0 2px">${nx.urgent?"‼️ ":""}${esc(nx.title)}</h2><div style="font-size:17px">${esc(c.name||"")}</div>${c.address?`<div class="meta" style="font-size:15px"><bdi>${esc(c.address)}</bdi></div>`:""}
       ${a?`<button class="big gold" data-act="${a.ev}">${a.t}</button>`:""}
       <div class="g3">${c.address?`<a class="big" target="_blank" href="${wazeLink(c.address)}">🚗 Waze</a>`:""}${c.phone?`<a class="big" href="tel:${esc(c.phone)}">📞 לקוח</a>`:""}<button class="big" data-open="${nx.id}">📋 פתיחה</button></div></div>`})():`<div class="hero"><h2>אין עבודות פתוחות 👍</h2><p class="meta">כשהמשרד ישבץ לך עבודה, היא תופיע כאן.</p></div>`}
@@ -98,13 +100,13 @@ function render(){
 }
 function jobCard(j){const c=j.clientInfo||{},cl=j.checklist||[],dn=j.checksDone||[],kit=j.kit||[];
   return `<div class="card" data-j="${j.id}"><div class="row"><h3>${esc(j.title)}</h3><span class="pill ${j.status==="done"?"done":j.status==="progress"?"open":"new"}">${ST[j.status]||""}</span>${j.urgent?'<span class="pill new">דחוף</span>':""}</div>
-  <div class="meta">${esc(c.name||"")}${j.visit?" · "+esc(j.visit.replace("T"," ")):""}</div>${c.address?`<div class="meta"><bdi>${esc(c.address)}</bdi></div>`:""}${j.desc?`<p style="margin:6px 0">${esc(j.desc)}</p>`:""}
+  <div class="meta">${esc(c.name||"")}${j.visit?" · "+esc(fmtV(j.visit)):""}</div>${c.address?`<div class="meta"><bdi>${esc(c.address)}</bdi></div>`:""}${j.desc?`<p style="margin:6px 0">${esc(j.desc)}</p>`:""}
   ${j.brief?`<div class="note" style="margin:8px 0"><b>📋 הוראות</b><br>${esc(j.brief).replace(/\n/g,"<br>")}</div>`:""}
-  ${cl.length?`<div style="margin:8px 0"><b>✅ שלבים (${dn.filter(Boolean).length}/${cl.length})</b>${cl.map((x,i)=>`<label class="check"><input type="checkbox" data-ck="${i}" ${dn[i]?"checked":""} ${j.status==="done"?"disabled":""}> ${esc(x)}</label>`).join("")}</div>`:""}
+  ${cl.length?`<div style="margin:8px 0"><b>✅ שלבים (${dn.filter(Boolean).length}/${cl.length})</b>${cl.map((x,i)=>`<label class="check steprow"><input type="checkbox" data-ck="${i}" ${dn[i]?"checked":""} ${j.status==="done"?"disabled":""}> ${esc(x)}</label>`).join("")}</div>`:""}
   ${kit.length?`<div style="margin:8px 0"><b>📦 ציוד</b>${j.kitStatus?` <span class="pill ${j.kitStatus==="ready"||j.kitStatus==="taken"?"done":"open"}">${KIT_ST[j.kitStatus]}</span>`:""}${kit.map(k=>`<div class="meta">• ${esc(k.qty)} × <span dir="ltr">${esc(k.name)}</span></div>`).join("")}</div>`:""}
   ${j.installStatus?`<div class="meta">שלב: ${esc(j.installStatus)}</div>`:""}
   ${(j.photos||[]).length?`<div class="photos">${j.photos.map(p=>`<img src="${esc(p)}" alt="">`).join("")}</div>`:""}
-  <div class="row" style="margin-top:8px">${c.address?`<a class="btn sm" target="_blank" href="${wazeLink(c.address)}">🚗 Waze</a><a class="btn sm" target="_blank" href="${mapLink(c.address)}">🧭 Google</a>`:""}${c.phone?`<a class="btn sm" href="tel:${esc(c.phone)}">📞</a>`:""}<button class="btn sm" data-u>📷 עדכון</button><button class="btn sm" data-dv>📍 ציוד באתר</button></div>
+  <div class="row" style="margin-top:8px">${c.address?`<a class="btn sm" target="_blank" href="${wazeLink(c.address)}">🚗 Waze</a><a class="btn sm" target="_blank" href="${mapLink(c.address)}">🗺️ Google Maps</a>`:""}${c.phone?`<a class="btn sm" href="tel:${esc(c.phone)}">📞 התקשר ללקוח</a>`:""}<button class="btn sm" data-u>📷 תמונות ועדכון</button><button class="btn sm" data-dv>📍 ציוד באתר</button></div>
   <div class="g2"><button class="big" data-doc="quote">📝 הצעת מחיר</button><button class="big" data-doc="invoice">🧾 חשבונית</button></div>${clockHtml(j)}</div>`}
 const hm=x=>x?new Date(x).toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"}):"";
 const mins=(a,b)=>a&&b?Math.max(0,Math.round((new Date(b)-new Date(a))/6e4)):0;
@@ -172,7 +174,7 @@ function vanView(){
   <div class="row"><button class="btn" onclick="this.closest('dialog').close()">סגירה</button></div>`)}
 function kitsHtml(){
   return `<h2>הכנת ציוד לעבודות</h2>`+(D.kits.map(k=>`<div class="card" data-k="${k.id}"><div class="row"><h3>${esc(k.title)}</h3>${k.urgent?'<span class="pill new">דחוף</span>':""}<span class="pill ${k.kitStatus==="ready"?"done":"open"}">${KIT_ST[k.kitStatus]||"להכין"}</span></div>
-    <div class="meta">${esc(k.client)}${k.visit?" · 🕒 "+esc(k.visit.replace("T"," ")):""}${k.tech?" · 👷 "+esc(k.tech):""}</div>
+    <div class="meta">${esc(k.client)}${k.visit?" · 🕒 "+esc(fmtV(k.visit)):""}${k.tech?" · 👷 "+esc(k.tech):""}</div>
     ${k.kit.map((it,i)=>`<label class="check"><input type="checkbox" data-pk="${i}" ${it.picked?"checked":""}> <b>${esc(it.qty)} ×</b> <span dir="ltr">${esc(it.name)}</span></label>`).join("")}
     <label>הערה<input data-note value="${esc(k.kitNote)}" placeholder="למשל: חסר כבל, הוזמן"></label>
     <div class="row" style="margin-top:8px"><button class="btn sm" data-ks="ready">✅ הכל מוכן</button><button class="btn sm gold" data-ks="taken">🤝 נמסר לטכנאי</button></div></div>`).join("")||'<p class="empty">אין ציוד להכין כרגע 👍</p>');
@@ -215,6 +217,7 @@ function update(id,finish){
     d.querySelector("#sgc").onclick=()=>{x.clearRect(0,0,cv.width,cv.height);signed=false}}
   d.querySelector("#sv").onclick=async()=>{
     if(finish&&!d.querySelector("#wk").value.trim()){d.querySelector("#inf").textContent="צריך לכתוב מה נעשה";return}
+    if(finish){const cl=j.checklist||[],dn=j.checksDone||[],left=cl.filter((_,i)=>!dn[i]);if(left.length&&!confirm(`נשארו ${left.length} שלבים לא מסומנים:\n• ${left.join("\n• ")}\n\nלסיים בכל זאת?`))return}
     if(finish&&!photos.length&&!confirm("לא צולמה אף תמונה. לסיים בלי תמונות?"))return;
     let signature="";
     if(cv&&signed){try{const blob=await new Promise(r=>cv.toBlob(r,"image/png"));const up=await T.api("/upload",{method:"POST",headers:{"content-type":"image/png"},body:blob});signature=up.url}catch(e){}}
@@ -226,12 +229,15 @@ function update(id,finish){
 }
 function stock(){
   let stop=null;
-  const d=openDlg(`<h3>יציאת ציוד מהמלאי</h3><video class="scan" id="v" playsinline muted hidden></video>
-  <label>ברקוד<input id="bc" dir="ltr" autocomplete="off"></label>
+  const d=openDlg(`<h3>📦 הוצאת ציוד לעבודה</h3><p class="meta">כוון את המצלמה לברקוד שעל הקופסה – הוא נקרא לבד. אפשר גם להקיש את המספר שמתחת לברקוד, או לבחור מהציוד שברכב.</p><video class="scan" id="v" playsinline muted hidden></video>
+  ${(D.van||[]).length?`<div class="row" style="flex-wrap:wrap;gap:6px;margin:6px 0">${D.van.map(x=>`<button type="button" class="btn sm" data-vb="${esc(x.barcode||"")}" ${x.barcode?"":"disabled"}>🚚 ${esc(x.name)} (${x.qty})</button>`).join("")}</div>`:""}
+  <label>ברקוד<input id="bc" dir="ltr" autocomplete="off" inputmode="numeric"></label>
   <div class="grid2"><label>כמות<input id="q" type="number" inputmode="numeric" value="1"></label><label>לעבודה<select id="jb"><option value="">—</option>${D.jobs.filter(j=>j.status!=="done").map(j=>`<option value="${j.id}">${esc(j.title)}</option>`).join("")}</select></label></div>
   <div class="info" id="r"></div><div class="row"><button class="btn gold" id="go">הוצאה מהמלאי</button><button class="btn" id="cl">סגירה</button></div>`);
   d.addEventListener("close",()=>stop&&stop(),{once:true});
-  UI.scanner(d.querySelector("#v"),c=>{d.querySelector("#bc").value=c;navigator.vibrate&&navigator.vibrate(80)}).then(s=>{if(s){stop=s;d.querySelector("#v").hidden=false}else d.querySelector("#r").textContent="הקלד את המספר שמתחת לברקוד"}).catch(()=>{d.querySelector("#r").textContent="אין גישה למצלמה"});
+  UI.scanner(d.querySelector("#v"),c=>{d.querySelector("#bc").value=c;navigator.vibrate&&navigator.vibrate(80)}).then(s=>{if(s){stop=s;d.querySelector("#v").hidden=false}else d.querySelector("#r").textContent="בטלפון הזה אין סריקה אוטומטית – הקש את המספר שמתחת לברקוד"}).catch(()=>{d.querySelector("#r").textContent="אין גישה למצלמה – אשר גישה למצלמה בהגדרות הדפדפן, או הקש את המספר"});
+  d.querySelectorAll("[data-vb]").forEach(b=>b.onclick=()=>{d.querySelector("#bc").value=b.dataset.vb});
+  const oj=D.jobs.find(j=>j.status==="progress")||D.jobs.find(j=>j.status!=="done");if(oj)d.querySelector("#jb").value=oj.id;
   d.querySelector("#cl").onclick=()=>d.close();
   d.querySelector("#go").onclick=async()=>{const code=d.querySelector("#bc").value.trim();if(!code)return;const job=D.jobs.find(j=>j.id===d.querySelector("#jb").value);
     try{const it=await T.send("/scan","POST",{barcode:code,delta:-(+d.querySelector("#q").value||1),ticket:job?.id||"",client:job?.client||"",reason:"יציאה להתקנה"});d.querySelector("#r").innerHTML=`<b dir="ltr">${esc(it.name)}</b> · נשאר במלאי: ${it.qty}`;d.querySelector("#bc").value=""}
@@ -244,7 +250,7 @@ if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWor
 let INSTALL_EV=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();INSTALL_EV=e;showInstall()});
 const isApp=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 function showInstall(){if(isApp()||document.getElementById("instBtn"))return;let n=0;try{n=+localStorage.getItem("ay-inst")||0;localStorage.setItem("ay-inst",n+1)}catch(e){}if(n>=4&&!INSTALL_EV)return;const b=document.createElement("button");b.id="instBtn";b.className="btn gold";b.textContent="📲 התקנת האפליקציה";
-  b.style.cssText="position:fixed;bottom:calc(80px + env(safe-area-inset-bottom,0px) + var(--instOff,0px));inset-inline-end:16px;z-index:39;box-shadow:0 8px 24px rgba(0,0,0,.4)";
+  b.style.cssText="position:fixed;bottom:calc(136px + env(safe-area-inset-bottom,0px) + var(--instOff,0px));inset-inline-end:16px;z-index:39;box-shadow:0 8px 24px rgba(0,0,0,.4)";
   b.onclick=async()=>{if(INSTALL_EV){INSTALL_EV.prompt();const r=await INSTALL_EV.userChoice;if(r.outcome==="accepted")b.remove();INSTALL_EV=null;return}
     const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
     UI.openDlg(`<h3>📲 התקנת AY Security בטלפון</h3>${ios?`<ol style="line-height:2"><li>לפתוח את הדף הזה ב-<b>Safari</b></li><li>ללחוץ על כפתור השיתוף <b>⬆️</b> למטה</li><li>לבחור <b>"הוספה למסך הבית"</b></li><li>ללחוץ <b>"הוספה"</b></li></ol>`:`<ol style="line-height:2"><li>לפתוח את הדף הזה ב-<b>Chrome</b></li><li>ללחוץ על <b>⋮</b> למעלה</li><li>לבחור <b>"התקנת אפליקציה"</b> או <b>"הוספה למסך הבית"</b></li></ol>`}<p class="meta">האייקון של AY Security יופיע במסך הבית ויפתח כמו אפליקציה רגילה.</p><div class="row"><button class="btn" onclick="this.closest('dialog').close()">הבנתי</button></div>`)};
