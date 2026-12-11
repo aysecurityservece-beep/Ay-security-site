@@ -24,7 +24,7 @@ const UI=(()=>{
     if(/AY Security|AY ניהול/.test(document.title))document.title=document.title.replace(/AY Security|AY ניהול/,BRAND.name);
     setTimeout(()=>ab=false,0)}
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const money=n=>n==null||n===""||isNaN(n)?"—":"$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:0,maximumFractionDigits:2});
+  const money=n=>n==null||n===""||isNaN(n)?"—":"\u2066"+(+n<0?"-":"")+"$"+Math.abs(Number(n)).toLocaleString("en-US",{minimumFractionDigits:0,maximumFractionDigits:2})+"\u2069";
   const when=d=>d?new Date(d).toLocaleString("he-IL",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):"";
   const day=d=>d?new Date(d).toLocaleDateString("he-IL"):"";
   function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2400)}

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="AY ניהול">
 <link rel="apple-touch-icon" href="/icons/apple-180.png">
 <link rel="stylesheet" href="/assets/ui.css">
-<style>body{--instOff:72px}</style>
+<style>body{--instOff:72px}.hb{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:46px;min-height:46px;padding:2px 6px;font:inherit;font-size:18px;line-height:1.1;color:inherit;background:rgba(255,255,255,.05);border:1px solid rgba(140,170,230,.25);border-radius:10px;text-decoration:none;cursor:pointer}.hb small{font-size:10px;color:#9fb0d4}.top b{white-space:nowrap}.top{gap:6px!important;overflow:hidden}@media(max-width:480px){.top small:not(.hb small){display:none}.top b{font-size:15px}.top img{width:34px;height:34px}.hb{min-width:42px;padding:2px 4px}}html,body{overflow-x:hidden}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -51,14 +51,14 @@ function loginView(){
 
 /* ---------- shell ---------- */
 const ICONS={home:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',leads:'<path d="M4 4h16v12H7l-3 3z"/>',clients:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',tickets:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
-const TABS=[["home","ראשי"],["leads","פניות"],["clients","לקוחות"],["tickets","תקלות"],["more","עוד"]];
+const TABS=[["home","ראשי"],["leads","פניות"],["clients","לקוחות"],["tickets","עבודות"],["more","עוד"]];
 const MORE=[...(UI.TEN?[]:[["tenants","🏢 חברות במערכת","החברות שנרשמו לתוכנה, השהיה והפעלה"]]),["calls","📞 שיחות","יומן שיחות ולמי צריך לחזור"],["chats","💬 נציג AY Security","שיחות עם לקוחות וטכנאים, תקלות שנפתחו"],["quotes","הצעות מחיר","בונים הצעה ושולחים ב-WhatsApp"],["invoices","חשבוניות ותשלום","קישור תשלום בכרטיס אשראי"],["finance","כספים ודוחות","הכנסות, הוצאות, רווח וייצוא לרואה חשבון"],["orders","הזמנות מספקים","מלאי נמוך ← הזמנה ← קבלה למחסן"],["products","מוצרים","מחירים, תמונות ומה מוצג באתר"],["inventory","מלאי וברקודים","סריקה, כניסה ויציאה מהמחסן"],["monitor","ניטור מצלמות","מי מחובר ומי נפל"],["schedule","סידור עבודה יומי","מי נוסע לאן ומתי, מסלול ושליחה לעובד"],["fleet","איפה הטכנאים עכשיו","מפה, מי בדרך, מי בעבודה ומאיזו שעה"],["timesheet","שעות עבודה","נסיעה וזמן בעבודה לכל טכנאי"],["warehouse","הכנת ציוד במחסן","מה להכין לכל עבודה ומה נמסר"],["techs","טכנאים","קוד כניסה ומיקום אחרון"],["reviews","ביקורות","אישור ביקורות לאתר"],["settings","הגדרות","תשלומים וכתובות חשובות"]];
 const VIEWS={};
 function render(){
   if(!A.token)return loginView();
   const newLeads=S.leads.filter(l=>l.status==="new").length,openT=S.tickets.filter(t=>t.status==="open").length;
   const tabOf=S.tab==="client"?"clients":MORE.some(m=>m[0]===S.tab)||S.tab==="more"?"more":S.tab;
-  $("#app").innerHTML=`<div class="top"><img src="/logo.jpg" alt=""><div><b>AY SECURITY</b><small>מערכת ניהול</small></div><span class="sp"></span><button class="btn sm" id="gs" aria-label="חיפוש" title="חיפוש">🔍</button><button class="btn sm" id="rf" aria-label="רענון" title="רענון">🔄</button><a class="btn sm" href="/" target="_blank" aria-label="לאתר" title="לאתר">🌐</a><button class="btn sm" id="out">יציאה</button></div>
+  $("#app").innerHTML=`<div class="top"><img src="/logo.jpg" alt=""><div><b>AY SECURITY</b><small>מערכת ניהול</small></div><span class="sp"></span><button class="hb" id="gs">🔍<small>חיפוש</small></button><button class="hb" id="rf">🔄<small>רענון</small></button><a class="hb" href="/" target="_blank">🛒<small>האתר</small></a><button class="hb" id="out">🚪<small>יציאה</small></button></div>
   <main class="wrap" id="main"></main>
   <nav class="tabs" style="grid-template-columns:repeat(5,1fr)">${TABS.map(([k,t])=>`<button data-tab="${k}" aria-current="${tabOf===k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${ICONS[k]}</svg>${t}${k==="leads"&&newLeads?`<span class="dot">${newLeads}</span>`:""}${k==="tickets"&&openT?`<span class="dot">${openT}</span>`:""}</button>`).join("")}</nav>`;
   document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
@@ -72,7 +72,7 @@ function render(){
 const OPENERS="[data-cf],[data-lead-edit],[data-te],[data-qe],[data-ie],[data-ke],[data-me],[data-se],[data-we]";
 function tapCards(){document.querySelectorAll("#main .card").forEach(c=>{if(c.onclick||c.dataset.tap)return;const b=c.querySelector(OPENERS);if(!b)return;c.dataset.tap=1;c.style.cursor="pointer";
   c.addEventListener("click",e=>{if(e.target.closest("button,a,input,select,label,textarea"))return;b.click()})})}
-function go(t){S.tab=t;render();scrollTo(0,0)}
+function go(t){const ib=document.getElementById("instBtn");if(ib&&t!=="home")ib.remove();S.tab=t;render();scrollTo(0,0)}
 let LOADING=false;
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&A.token&&!document.querySelector("dialog[open]"))loadAll()});
 setInterval(()=>{if(document.visibilityState==="visible"&&A.token&&!document.querySelector("dialog[open]"))loadAll()},60000);
@@ -83,6 +83,8 @@ async function loadAll(){
   try{const [h,...res]=await Promise.all([A.api("/health"),...keys.map(k=>A.api("/"+k))]);S.health=h;keys.forEach((k,i)=>S[k]=res[i]);S.loadedOnce=true;LOADING=false;if(!document.querySelector("dialog[open]")){const y=scrollY;render();scrollTo(0,y)}}
   catch(e){LOADING=false;if(e.message!=="login")toast(e.message)}
 }
+const dmy=d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d||""))?String(d).split("-").reverse().join("."):String(d||"");
+const fmtVisit=v=>{if(!v)return "";const d=new Date(v);return isNaN(d)?String(v):d.toLocaleString("he-IL",{weekday:"short",day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})};
 const clientName=id=>(S.clients.find(c=>c.id===id)||{}).name||"";
 const techName=id=>(S.techs.find(c=>c.id===id)||{}).name||"";
 const clientOpts=sel=>`<option value="">— בחר לקוח —</option>`+S.clients.map(c=>`<option value="${c.id}" ${sel===c.id?"selected":""}>${esc(c.name)}</option>`).join("");
@@ -108,12 +110,12 @@ VIEWS.home=()=>{
   ${left?`<div class="card" style="margin-bottom:16px"><h3>🚀 צעדים ראשונים (${steps.length-left}/${steps.length})</h3><p class="meta">כשכל השלבים מסומנים, הכרטיס הזה ייעלם.</p>
     ${steps.map(([ok,t,g,b],i)=>`<div class="row" style="margin-top:8px;align-items:center"><span>${ok?"✅":"⬜"}</span><span style="flex:1;${ok?"opacity:.6;text-decoration:line-through":""}">${i+1}. ${t}</span>${ok?"":`<button class="btn sm gold" data-go="${g}">${b}</button>`}</div>`).join("")}
     <p class="meta" style="margin-top:10px">אחרי שמוסיפים טכנאי: עריכה ← "שליחת פרטי כניסה" שולח לו בוואטסאפ את הקישור לאפליקציה ואת הקוד.</p></div>`:""}
-  ${maintDue().length?`<div class="card" style="margin-bottom:16px"><h3>🛠️ ביקורי תחזוקה שמגיעים (${maintDue().length})</h3>${maintDue().map(c=>`<div class="row" style="margin-top:8px;align-items:center"><span style="flex:1">${esc(c.name)} · <span class="${c.maintNext<td?"bad":""}">${esc(c.maintNext)}</span></span><button class="btn sm gold" data-mnt="${c.id}">יצירת עבודה</button></div>`).join("")}</div>`:""}
+  ${maintDue().length?`<div class="card" style="margin-bottom:16px"><h3>🛠️ ביקורי תחזוקה שמגיעים (${maintDue().length})</h3>${maintDue().map(c=>`<div class="row" style="margin-top:8px;align-items:center"><span style="flex:1">${esc(c.name)} · <span class="${c.maintNext<td?"bad":""}">${esc(dmy(c.maintNext))}</span></span><button class="btn sm gold" data-mnt="${c.id}">יצירת עבודה</button></div>`).join("")}</div>`:""}
   ${(()=>{const due=S.calls.filter(x=>x.follow&&!x.followDone&&x.follow<=td);return due.length?`<div class="card" style="margin-bottom:16px" data-go="calls"><h3>📞 לחזור היום ללקוחות (${due.length})</h3>${due.slice(0,5).map(x=>`<div class="meta">${esc(clientName(x.client)||x.phone||"")}${x.summary?" · "+esc(x.summary.slice(0,60)):""}</div>`).join("")}</div>`:""})()}
   <div class="stats">
     <div class="stat" data-go="schedule"><b>${todayJobs}</b><span>עבודות היום</span></div>
     <div class="stat" data-go="leads"><b>${nl}</b><span>פניות חדשות</span></div>
-    <div class="stat" data-go="tickets"><b>${ot}</b><span>תקלות פתוחות</span></div>
+    <div class="stat" data-go="tickets"><b>${ot}</b><span>עבודות פתוחות</span></div>
     <div class="stat" data-go="monitor"><b>${down}</b><span>מערכות שלא מגיבות</span></div>
     <div class="stat" data-go="invoices"><b>${money(unpaid.reduce((s,i)=>s+total(i),0))}</b><span>${unpaid.length} חשבוניות לא שולמו</span></div>
     <div class="stat" data-go="inventory"><b>${low}</b><span>פריטים במלאי נמוך</span></div>
@@ -133,7 +135,7 @@ VIEWS.more=()=>{$("#main").innerHTML=`<h2>עוד</h2><div class="more">${MORE.ma
 function leadCard(l){
   return `<div class="card" data-lead="${l.id}"><div class="row"><h3>${esc(l.name||"ללא שם")}</h3><span class="pill ${l.status==="new"?"new":l.status==="won"?"done":"open"}">${LEAD_ST[l.status]||l.status}</span><span class="pill">${l.kind==="order"?"הזמנה מהחנות":"בקשת הצעה"}</span>${l.payment==="paid"?'<span class="pill done">שולם אונליין</span>':l.payment==="pending"?'<span class="pill open">בתהליך תשלום</span>':""}</div>
   <div class="meta">${when(l.created)} · ${esc(l.area||"")} ${l.service?"· "+esc(l.service):""}${l.total?" · "+money(l.total):""}</div>
-  ${l.message?`<p style="margin:6px 0">${esc(l.message)}</p>`:""}${l.items?`<div class="meta" dir="ltr" style="text-align:right;white-space:pre-line">${esc(l.items)}</div>`:""}
+  ${l.message?`<p style="margin:6px 0" dir="auto">${esc(l.message)}</p>`:""}${l.items?`<div class="meta" dir="ltr" style="text-align:right;white-space:pre-line">${esc(l.items)}</div>`:""}
   <div class="row" style="margin-top:8px">${l.phone?`<a class="btn sm" href="tel:${esc(l.phone)}">📞 ${esc(l.phone)}</a><a class="btn sm" target="_blank" href="${waLink(l.phone,"")}">WhatsApp</a>`:""}<button class="btn sm" data-lead-edit>עדכון</button></div></div>`;
 }
 function bindLeads(){document.querySelectorAll("[data-lead-edit]").forEach(b=>b.onclick=()=>editLead(b.closest("[data-lead]").dataset.lead))}
@@ -168,8 +170,8 @@ VIEWS.clients=()=>{
   $("#main").innerHTML=head("לקוחות","+ לקוח חדש")+`<input id="cq" placeholder="חיפוש לפי שם, טלפון או כתובת" value="${esc(S.cq||"")}" style="margin-bottom:12px"><div id="cl"></div>`;
   const draw=()=>{const q=(S.cq||"").toLowerCase();const list=S.clients.filter(c=>!q||[c.name,c.phone,c.address].join(" ").toLowerCase().includes(q));
     $("#cl").innerHTML=list.map(c=>{const t=S.tickets.filter(x=>x.client===c.id&&x.status!=="done").length,cams=S.cameras.filter(x=>x.client===c.id),dn=cams.filter(x=>x.status==="down").length;
-      return `<div class="card" data-c="${c.id}"><div class="row"><h3>${esc(c.name)}</h3>${t?`<span class="pill open">${t} תקלות</span>`:""}${dn?`<span class="pill new">${dn} לא מגיבות</span>`:""}${c.subActive?'<span class="pill done">מנוי פעיל</span>':""}${c.hasPin?'<span class="pill">אזור לקוח</span>':""}</div><div class="meta"><bdi>${esc(c.phone)}</bdi> · <bdi>${esc(c.address||c.area||"")}</bdi></div>${c.equipment?`<div class="meta">ציוד: ${esc(c.equipment)}</div>`:""}
-      <div class="row" style="margin-top:8px"><a class="btn sm" href="tel:${esc(c.phone)}">📞</a><button class="btn sm gold" data-cf>📁 תיק לקוח</button><button class="btn sm" data-ce>עריכה</button><button class="btn sm" data-ct>+ תקלה</button><button class="btn sm" data-cq>+ הצעה</button><button class="btn sm" data-cc>מצלמות (${cams.length})</button></div></div>`}).join("")||'<p class="empty">עוד אין לקוחות</p>';
+      return `<div class="card" data-c="${c.id}"><div class="row"><h3>${esc(c.name)}</h3>${t?`<span class="pill open">${t} עבודות פתוחות</span>`:""}${dn?`<span class="pill new">${dn} לא מגיבות</span>`:""}${c.subActive?'<span class="pill done">מנוי פעיל</span>':""}${c.hasPin?'<span class="pill">אזור לקוח</span>':""}</div><div class="meta"><bdi>${esc(c.phone)}</bdi> · <bdi>${esc(c.address||c.area||"")}</bdi></div>${c.equipment?`<div class="meta">ציוד: ${esc(c.equipment)}</div>`:""}
+      <div class="row" style="margin-top:8px"><a class="btn sm" href="tel:${esc(c.phone)}">📞</a><button class="btn sm gold" data-cf>📁 תיק לקוח</button><button class="btn sm" data-ce>עריכה</button><button class="btn sm" data-ct>+ עבודה</button><button class="btn sm" data-cq>+ הצעה</button><button class="btn sm" data-cc>מצלמות (${cams.length})</button></div></div>`}).join("")||'<p class="empty">עוד אין לקוחות</p>';
     const cid=b=>b.closest("[data-c]").dataset.c;
     document.querySelectorAll("[data-cf]").forEach(b=>b.onclick=()=>{S.cid=cid(b);go("client")});
     document.querySelectorAll("#cl [data-c]").forEach(c=>{c.style.cursor="pointer";c.onclick=e=>{if(e.target.closest("button,a"))return;S.cid=c.dataset.c;go("client")}});
@@ -196,8 +198,8 @@ VIEWS.client=()=>{
   <div class="row" style="margin-top:8px"><a class="btn sm" href="tel:${esc(c.phone)}">📞 חיוג</a><button class="btn sm gold" id="fmsg">✉️ הודעה</button>${c.address?`<a class="btn sm" target="_blank" href="https://maps.google.com/?q=${encodeURIComponent(c.address)}">ניווט</a>`:""}<button class="btn sm" id="fe">עריכה</button></div></div>
   ${(()=>{const cl=S.calls.filter(x=>x.client===c.id).sort((a,b)=>String(b.created).localeCompare(String(a.created)));return sec("📞 שיחות",cl.length,cl.slice(0,20).map(callRow).join("")||'<p class="meta">עוד לא תועדו שיחות</p>',`<button class="btn sm gold" id="fcall">📞 חיוג ותיעוד</button>`)})()}
   ${(()=>{const dv=S.devices.filter(x=>x.client===c.id);return sec("📍 ציוד באתר",dv.length,dv.map(UI.devRow).join("")||'<p class="meta">עוד לא נרשם ציוד. הטכנאי יכול להוסיף מהאפליקציה, או כאן.</p>',`<button class="btn sm gold" id="fdev">+ ציוד</button>`)})()}
-  ${sec("מצלמות ומקליטים",cams.length,cams.map(m=>`<div class="card camrow"><span class="sdot ${m.status||""}"></span><div><h3>${esc(m.name||m.host)}</h3><div class="meta"><span dir="ltr">${esc(m.host)}:${esc(m.port)}</span> · ${m.status==="up"?"מחובר":m.status==="down"?(m.lastSeen?"לא מגיב מאז "+when(m.lastSeen):"לא מגיב"):"עוד לא נבדק"}${m.paused?" · מושהה":""}</div></div></div>`).join("")||'<p class="meta">אין מערכות בניטור</p>',`<button class="btn sm" id="fm">ניהול ניטור</button>`)}
-  ${sec("תקלות ועבודות",tk.length,tk.map(t=>`<div class="card" data-t="${t.id}"><div class="row"><h3>${esc(t.title)}</h3><span class="pill ${t.status==="done"?"done":t.status==="progress"?"open":"new"}">${TICKET_ST[t.status]||""}</span>${t.urgent?'<span class="pill new">דחוף</span>':""}</div><div class="meta">${when(t.created)}${t.tech?" · טכנאי: "+esc(techName(t.tech)):""}${t.visit?" · ביקור: "+esc(t.visit.replace("T"," ")):""}</div>${t.desc?`<p style="margin:6px 0">${esc(t.desc)}</p>`:""}<button class="btn sm" data-te>עדכון</button></div>`).join("")||'<p class="meta">אין תקלות</p>',`<button class="btn sm gold" id="ft">+ תקלה</button>`)}
+  ${sec("📡 ניטור מרחוק (מקליטים שנבדקים ברשת)",cams.length,cams.map(m=>`<div class="card camrow"><span class="sdot ${m.status||""}"></span><div><h3>${esc(m.name||m.host)}</h3><div class="meta"><span dir="ltr">${esc(m.host)}:${esc(m.port)}</span> · ${m.status==="up"?"מחובר":m.status==="down"?(m.lastSeen?"לא מגיב מאז "+when(m.lastSeen):"לא מגיב"):"עוד לא נבדק"}${m.paused?" · מושהה":""}</div></div></div>`).join("")||'<p class="meta">אין מערכות בניטור</p>',`<button class="btn sm" id="fm">ניהול ניטור</button>`)}
+  ${sec("עבודות ושירות",tk.length,tk.map(t=>`<div class="card" data-t="${t.id}"><div class="row"><h3>${esc(t.title)}</h3><span class="pill ${t.status==="done"?"done":t.status==="progress"?"open":"new"}">${TICKET_ST[t.status]||""}</span>${t.urgent?'<span class="pill new">דחוף</span>':""}</div><div class="meta">${when(t.created)}${t.tech?" · טכנאי: "+esc(techName(t.tech)):""}${t.visit?" · ביקור: "+esc(fmtVisit(t.visit)):""}</div>${t.desc?`<p style="margin:6px 0">${esc(t.desc)}</p>`:""}<button class="btn sm" data-te>עדכון</button></div>`).join("")||'<p class="meta">אין תקלות</p>',`<button class="btn sm gold" id="ft">+ עבודה</button>`)}
   ${sec("תמונות מהשטח",photos.length,photos.length?`<div class="photos">${photos.map(x=>`<a href="${esc(x.p)}" target="_blank" title="${esc(x.t.title)}"><img src="${esc(x.p)}" alt="" loading="lazy"></a>`).join("")}</div>`:'<p class="meta">עוד אין תמונות. טכנאים מעלים תמונות מתוך העבודה באפליקציה.</p>')}
   ${sec("ציוד שיצא מהמחסן ללקוח",mv.length,mv.map(m=>`<div class="meta">${when(m.created)} · <b dir="ltr">${esc(m.name)}</b> <span class="${m.delta>0?"ok":"bad"}">${m.delta>0?"+":""}${m.delta}</span>${m.by&&m.by!=="admin"?" · "+esc(techName(m.by)):""}${m.reason?" · "+esc(m.reason):""}</div>`).join("")||'<p class="meta">לא נרשם ציוד</p>')}
   ${sec("הצעות מחיר",qs.length,qs.map(q=>`<div class="card" data-q="${q.id}"><div class="row"><h3>${when(q.created)}</h3><span class="pill ${q.status==="approved"?"done":q.status==="sent"?"open":""}">${QUOTE_ST[q.status]||""}</span><span style="flex:1"></span><span class="tot">${money(total(q))}</span></div><button class="btn sm" data-qe>פתיחה</button></div>`).join("")||'<p class="meta">אין הצעות</p>',`<button class="btn sm gold" id="fq">+ הצעה</button>`)}
@@ -221,7 +223,7 @@ function editClient(id){
   <div class="grid2"><label>אימייל<input id="ce" type="email" dir="ltr" value="${esc(c.email)}"></label><label>סוג<select id="ck">${["בית פרטי","בניין","בית כנסת / ישיבה","עסק","אחר"].map(t=>`<option ${c.kind===t?"selected":""}>${t}</option>`).join("")}</select></label></div>
   <label>ציוד מותקן (מצלמות, מקליט, אינטרקום...)<textarea id="cq2">${esc(c.equipment)}</textarea></label>
   <div class="grid2"><label>מנוי ניטור חודשי ($)<input id="cs" type="number" inputmode="decimal" dir="ltr" value="${esc(c.subscription)}"></label><label>תאריך התקנה<input id="cd" type="date" value="${esc(c.installed)}"></label></div>
-  <div class="grid2"><label>ביקור תחזוקה כל<select id="cme"><option value="">— ללא —</option>${[1,3,6,12].map(n=>`<option value="${n}" ${+c.maintEvery===n?"selected":""}>${n===1?"חודש":n===12?"שנה":n+" חודשים"}</option>`).join("")}</select></label><label>ביקור התחזוקה הבא<input id="cmn" type="date" value="${esc(c.maintNext)}"></label></div>
+  <div class="grid2"><label>ביקור תחזוקה כל<select id="cme"><option value="">— ללא —</option>${[1,3,6,12].map(n=>`<option value="${n}" ${+c.maintEvery===n?"selected":""}>${n===1?"חודש":n===12?"שנה":n+" חודשים"}</option>`).join("")}</select></label><label>ביקור התחזוקה הבא<input id="cmn" type="date" value="${esc(dmy(c.maintNext))}"></label></div>
   <label>קוד כניסה לאזור לקוח (4-8 ספרות)${c.hasPin?" · כבר מוגדר, השאר ריק כדי לא לשנות":""}<input id="cpin" inputmode="numeric" dir="ltr" autocomplete="off"></label>
   <label>הערות<textarea id="cnt">${esc(c.notes)}</textarea></label>
   <div class="err" id="cerr"></div>
@@ -256,7 +258,7 @@ function globalSearch(){
     const groups=[
       ["👤 לקוחות",S.clients.filter(c=>hit(c.name,c.phone,c.address,c.email,c.equipment)).map(c=>({t:c.name,m:[c.phone,c.address].filter(Boolean).join(" · "),go:()=>{S.cid=c.id;go("client")}}))],
       ["📨 פניות",S.leads.filter(l=>hit(l.name,l.phone,l.area,l.message)).map(l=>({t:l.name||l.phone,m:LEAD_ST[l.status]||"",go:()=>editLead(l.id)}))],
-      ["🔧 עבודות ותקלות",S.tickets.filter(t=>hit(t.title,t.desc,t.work,clientName(t.client))).map(t=>({t:t.title,m:clientName(t.client)+" · "+(TICKET_ST[t.status]||""),go:()=>editTicket(t.id)}))],
+      ["🔧 עבודות",S.tickets.filter(t=>hit(t.title,t.desc,t.work,clientName(t.client))).map(t=>({t:t.title,m:clientName(t.client)+" · "+(TICKET_ST[t.status]||""),go:()=>editTicket(t.id)}))],
       ["🧾 חשבוניות",S.invoices.filter(i=>hit("#"+i.number,i.number,clientName(i.client))).map(i=>({t:"#"+i.number+" · "+clientName(i.client),m:money(total(i))+" · "+(INV_ST[i.status]||""),go:()=>editInvoice(i.id)}))],
       ["📝 הצעות מחיר",S.quotes.filter(x=>hit(clientName(x.client),(x.items||[]).map(i=>i.name).join(" "))).map(x=>({t:clientName(x.client)||"הצעה",m:money(total(x))+" · "+(QUOTE_ST[x.status]||""),go:()=>editQuote(x.id)}))],
       ["📦 מלאי",S.inventory.filter(i=>hit(i.name,i.barcode,i.location)).map(i=>({t:i.name,m:"במלאי "+(+i.qty||0),go:()=>editItem(i.id)}))],
@@ -301,7 +303,7 @@ function sendMsg(clientId,ticketId){
 VIEWS.tenants=()=>{
   $("#main").innerHTML=head("🏢 חברות במערכת","")+`<div class="note" style="margin-bottom:12px">חברות התקנה נרשמות בעצמן בדף <a href="/pro/" target="_blank">aysecurityny.com/pro</a>. כל חברה מקבלת משרד, אפליקציה לטכנאים ואזור לקוח משלה, והנתונים שלה נפרדים לגמרי.</div><div id="tl"><p class="empty">טוען…</p></div>`;
   A.api("/tenants").then(list=>{
-    $("#tl").innerHTML=list.map(t=>`<div class="card" data-tn="${esc(t.slug)}"><div class="row"><h3>${esc(t.name)}</h3><span class="pill ${t.disabled?"new":"done"}">${t.disabled?"מושהית":"פעילה"}</span><span class="pill">${t.plan==="trial"?"ניסיון עד "+esc(t.trialEnds||""):esc(t.plan||"")}</span></div>
+    $("#tl").innerHTML=list.map(t=>`<div class="card" data-tn="${esc(t.slug)}"><div class="row"><h3>${esc(t.name)}</h3><span class="pill ${t.disabled?"new":"done"}">${t.disabled?"מושהית":"פעילה"}</span><span class="pill">${t.plan==="trial"?"ניסיון עד "+esc(dmy(t.trialEnds||"")):esc(t.plan||"")}</span></div>
       <div class="meta">${esc(t.owner||"")}${t.phone?" · <bdi>"+esc(t.phone)+"</bdi>":""}${t.email?" · "+esc(t.email):""} · נרשמה ${day(t.created)}</div>
       <div class="meta">👤 ${t.clients} לקוחות · 👷 ${t.techs} טכנאים · 🔧 ${t.tickets} עבודות</div>
       <div class="meta" dir="ltr" style="text-align:right">${location.origin}/t/${esc(t.slug)}/admin/</div>
@@ -313,15 +315,15 @@ VIEWS.tenants=()=>{
 
 /* ---------- calls ---------- */
 const CALL_DIR={out:"📤 יוצאת",in:"📥 נכנסת",missed:"❗ לא נענתה"};
-const callRow=x=>`<div class="card" data-call="${x.id}"><div class="row"><b>${CALL_DIR[x.dir]||""}</b><span class="meta">${when(x.created)}</span>${x.follow&&!x.followDone?`<span class="pill new">לחזור ${esc(x.follow)}</span>`:""}</div>${x.summary?`<p style="margin:6px 0" dir="auto">${esc(x.summary)}</p>`:""}</div>`;
+const callRow=x=>`<div class="card" data-call="${x.id}"><div class="row"><b>${CALL_DIR[x.dir]||""}</b><span class="meta">${when(x.created)}</span>${x.follow&&!x.followDone?`<span class="pill new">לחזור ${esc(dmy(x.follow))}</span>`:""}</div>${x.summary?`<p style="margin:6px 0" dir="auto">${esc(x.summary)}</p>`:""}</div>`;
 function logCall(clientId,dir,id){
   const x=id?S.calls.find(c=>c.id===id):{client:clientId,dir:dir||"in"};
   const d=openDlg(`<h3>📞 תיעוד שיחה${x.client?" · "+esc(clientName(x.client)):""}</h3>
   ${x.client?"":`<label>לקוח<select id="cc">${clientOpts("")}</select></label><label>או טלפון של מי שהתקשר<input id="cph" type="tel" dir="ltr"></label>`}
   <label>סוג<select id="cd">${Object.entries(CALL_DIR).map(([k,t])=>`<option value="${k}" ${x.dir===k?"selected":""}>${t}</option>`).join("")}</select></label>
   <label>על מה דיברנו<textarea id="cs">${esc(x.summary)}</textarea></label>
-  <div class="grid2"><label>לחזור ללקוח בתאריך<input id="cf" type="date" value="${esc(x.follow)}"></label><label class="check" style="align-self:end"><input type="checkbox" id="cfd" ${x.followDone?"checked":""}> חזרתי אליו</label></div>
-  <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?'<button class="btn" id="tk">+ פתיחת תקלה</button><button class="btn red" id="dl">מחיקה</button>':""}</div>`);
+  <div class="grid2"><label>לחזור ללקוח בתאריך<input id="cf" type="date" value="${esc(dmy(x.follow))}"></label><label class="check" style="align-self:end"><input type="checkbox" id="cfd" ${x.followDone?"checked":""}> חזרתי אליו</label></div>
+  <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?'<button class="btn" id="tk">+ פתיחת עבודה</button><button class="btn red" id="dl">מחיקה</button>':""}</div>`);
   d.querySelector("#sv").onclick=async()=>{const val={client:x.client||v(d,"cc"),phone:x.phone||(d.querySelector("#cph")?v(d,"cph"):""),dir:v(d,"cd"),summary:v(d,"cs"),follow:v(d,"cf"),followDone:d.querySelector("#cfd").checked};
     await save("calls",id,val);d.close();render();toast("השיחה תועדה")};
   if(!id)return;
@@ -332,7 +334,7 @@ VIEWS.calls=()=>{
   const td=new Date().toISOString().slice(0,10);
   const due=S.calls.filter(x=>x.follow&&!x.followDone).sort((a,b)=>a.follow.localeCompare(b.follow));
   const list=[...S.calls].sort((a,b)=>String(b.created).localeCompare(String(a.created)));
-  $("#main").innerHTML=head("📞 שיחות","+ תיעוד שיחה")+`${due.length?`<h2>לחזור ללקוחות (${due.length})</h2>${due.map(x=>`<div class="card" data-call="${x.id}"><div class="row"><h3>${esc(clientName(x.client)||x.phone||"")}</h3><span class="pill ${x.follow<=td?"new":"open"}">${esc(x.follow)}</span></div>${x.summary?`<p style="margin:6px 0">${esc(x.summary)}</p>`:""}${(S.clients.find(c=>c.id===x.client)||x).phone?`<a class="btn sm" href="tel:${esc((S.clients.find(c=>c.id===x.client)||x).phone)}">📞 חיוג</a>`:""}</div>`).join("")}`:""}
+  $("#main").innerHTML=head("📞 שיחות","+ תיעוד שיחה")+`${due.length?`<h2>לחזור ללקוחות (${due.length})</h2>${due.map(x=>`<div class="card" data-call="${x.id}"><div class="row"><h3>${esc(clientName(x.client)||x.phone||"")}</h3><span class="pill ${x.follow<=td?"new":"open"}">${esc(dmy(x.follow))}</span></div>${x.summary?`<p style="margin:6px 0">${esc(x.summary)}</p>`:""}${(S.clients.find(c=>c.id===x.client)||x).phone?`<a class="btn sm" href="tel:${esc((S.clients.find(c=>c.id===x.client)||x).phone)}">📞 חיוג</a>`:""}</div>`).join("")}`:""}
   <h2 style="margin-top:16px">כל השיחות</h2>${list.map(x=>callRow(x).replace('<div class="row">',`<div class="row"><h3>${esc(clientName(x.client)||x.phone||"")}</h3>`)).join("")||'<p class="empty">עוד לא תועדו שיחות. בתיק לקוח יש כפתור "חיוג ותיעוד".</p>'}`;
   $("#add").onclick=()=>logCall(null,"in");
   document.querySelectorAll("[data-call]").forEach(c=>{c.style.cursor="pointer";c.onclick=e=>{if(e.target.closest("a"))return;logCall(null,null,c.dataset.call)}});
@@ -343,12 +345,12 @@ const CHAT_K={site:"מהאתר",client:"לקוח קיים",tech:"טכנאי"};
 VIEWS.chats=()=>{
   const list=[...S.chats].sort((a,b)=>String(b.updated||b.created).localeCompare(String(a.updated||a.created)));
   $("#main").innerHTML=head("נציג AY Security","")+`<div class="note" style="margin-bottom:12px">${S.health.ai?"✓ הנציג מחובר ועונה ללקוחות באתר, באזור האישי ולטכנאים באפליקציה.":"הנציג עובד במצב בסיסי: לוקח שם וטלפון ופותח פנייה. כדי שיענה ויפתור תקלות לבד, חבר אותו ב<a href='#' data-go='settings'>הגדרות</a>."}</div>
-  ${list.map(c=>{const last=(c.messages||[]).filter(m=>m.role==="user").slice(-1)[0];return `<div class="card" data-ch="${c.id}"><div class="row"><h3>${esc(c.name||clientName(c.client)||techName(c.tech)||"מבקר באתר")}</h3><span class="pill">${CHAT_K[c.kind]||""}</span>${c.done?`<span class="pill done">${c.done.ticket?"נפתחה תקלה":"נפתחה פנייה"}</span>`:""}</div>
+  ${list.map(c=>{const last=(c.messages||[]).filter(m=>m.role==="user").slice(-1)[0];return `<div class="card" data-ch="${c.id}"><div class="row"><h3>${esc(c.name||clientName(c.client)||techName(c.tech)||"מבקר באתר")}</h3><span class="pill">${CHAT_K[c.kind]||""}</span>${c.done?`<span class="pill done">${c.done.ticket?"נפתחה עבודה":"נפתחה פנייה"}</span>`:""}</div>
     <div class="meta">${when(c.updated||c.created)} · ${(c.messages||[]).length} הודעות</div>${last?`<p style="margin:6px 0" dir="auto">${esc(String(last.content).slice(0,140))}</p>`:""}<button class="btn sm" data-cho style="margin-top:6px">פתיחת השיחה</button></div>`}).join("")||'<p class="empty">עוד אין שיחות</p>'}`;
   document.querySelectorAll("[data-go]").forEach(e=>e.onclick=ev=>{ev.preventDefault();go(e.dataset.go)});
   document.querySelectorAll("[data-cho]").forEach(b=>b.onclick=()=>{const c=S.chats.find(x=>x.id===b.closest("[data-ch]").dataset.ch);
     const d=openDlg(`<h3>${esc(c.name||"שיחה")} · ${CHAT_K[c.kind]||""}</h3><div style="display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto">${(c.messages||[]).map(m=>`<div dir="auto" style="padding:8px 10px;border-radius:12px;max-width:88%;white-space:pre-wrap;${m.role==="user"?"align-self:flex-end;background:#c9a24a;color:#071430":"align-self:flex-start;background:#14306e"}">${esc(m.content)}</div>`).join("")}</div>
-    <div class="row" style="margin-top:10px">${c.done?.ticket?'<button class="btn gold" id="ot">פתיחת התקלה</button>':""}${c.done?.lead?'<button class="btn gold" id="ol">פתיחת הפנייה</button>':""}<button class="btn" id="cx">סגירה</button></div>`);
+    <div class="row" style="margin-top:10px">${c.done?.ticket?'<button class="btn gold" id="ot">פתיחת העבודה</button>':""}${c.done?.lead?'<button class="btn gold" id="ol">פתיחת הפנייה</button>':""}<button class="btn" id="cx">סגירה</button></div>`);
     d.querySelector("#cx").onclick=()=>d.close();
     d.querySelector("#ot")&&(d.querySelector("#ot").onclick=()=>{d.close();editTicket(c.done.ticket)});
     d.querySelector("#ol")&&(d.querySelector("#ol").onclick=()=>{d.close();editLead(c.done.lead)})});
@@ -380,13 +382,13 @@ VIEWS.finance=()=>{
     <div class="stat" data-go="invoices"><b>${money(open.reduce((a,i)=>a+total(i),0))}</b><span>${open.length} פתוחות${overdue.length?` · <span class="bad">${overdue.length} באיחור</span>`:""}</span></div>
     <div class="stat"><b>${money(subs)}</b><span>מנויים חודשיים פעילים</span></div>
   </div>
-  <div class="card" style="margin-top:14px"><h3>6 חודשים אחרונים</h3><div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;height:150px;margin-top:10px">
+  <div class="card" style="margin-top:14px"><h3>6 חודשים אחרונים</h3><div class="meta" style="margin-top:4px"><span style="color:#c9a24a">■</span> הכנסות (שולם) · <span style="color:#5b7bd6">■</span> הוצאות</div><div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;height:150px;margin-top:10px">
     ${months.map(m=>`<div style="display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end"><div style="display:flex;gap:3px;align-items:flex-end;height:120px"><div title="הכנסות ${money(incOf(m))}" style="width:12px;height:${Math.round(incOf(m)/maxV*118)+2}px;background:#c9a24a;border-radius:3px"></div><div title="הוצאות ${money(expOf(m))}" style="width:12px;height:${Math.round(expOf(m)/maxV*118)+2}px;background:#5b7bd6;border-radius:3px"></div></div><span class="meta">${m.slice(5)}/${m.slice(2,4)}</span></div>`).join("")}
-  </div><div class="meta" style="margin-top:6px"><span style="color:#c9a24a">■</span> הכנסות · <span style="color:#5b7bd6">■</span> הוצאות</div></div>
-  ${overdue.length?`<div class="card"><h3>⚠️ חשבוניות באיחור</h3>${overdue.map(i=>`<div class="row" style="margin-top:6px;align-items:center"><span style="flex:1">#${esc(i.number)} · ${esc(clientName(i.client))} · ${money(total(i))} · עד ${esc(i.due)}</span><button class="btn sm" data-rem="${i.id}">📲 תזכורת</button></div>`).join("")}</div>`:""}
+  </div></div>
+  ${overdue.length?`<div class="card"><h3>⚠️ חשבוניות באיחור</h3>${overdue.map(i=>`<div class="row" style="margin-top:6px;align-items:center"><span style="flex:1">#${esc(i.number)} · ${esc(clientName(i.client))} · ${money(total(i))} · עד ${esc(dmy(i.due))}</span><button class="btn sm" data-rem="${i.id}">📲 תזכורת</button></div>`).join("")}</div>`:""}
   <h2 style="margin-top:16px">הוצאות ${mon.slice(5)}/${mon.slice(0,4)}</h2>
   ${Object.keys(byCat).length?`<div class="meta" style="margin-bottom:8px">${Object.entries(byCat).map(([k,n])=>`${esc(k)}: ${money(n)}`).join(" · ")}</div>`:""}
-  ${mExp.map(e=>`<div class="card" data-ex="${e.id}"><div class="row"><h3>${esc(e.vendor||e.cat||"הוצאה")}</h3><span class="pill">${esc(e.cat||"")}</span><span style="flex:1"></span><span class="tot">${money(e.amount)}</span></div><div class="meta">${esc(e.date)}${e.note?" · "+esc(e.note):""}${e.receipt?` · <a href="${esc(e.receipt)}" target="_blank">קבלה</a>`:""}</div></div>`).join("")||'<p class="empty">אין הוצאות בחודש הזה</p>'}
+  ${mExp.map(e=>`<div class="card" data-ex="${e.id}"><div class="row"><h3>${esc(e.vendor||e.cat||"הוצאה")}</h3><span class="pill">${esc(e.cat||"")}</span><span style="flex:1"></span><span class="tot">${money(e.amount)}</span></div><div class="meta">${esc(dmy(e.date))}${e.note?" · "+esc(e.note):""}${e.receipt?` · <a href="${esc(e.receipt)}" target="_blank">קבלה</a>`:""}</div></div>`).join("")||'<p class="empty">אין הוצאות בחודש הזה</p>'}
   <div class="row" style="margin-top:16px"><button class="btn" id="csv">⬇️ ייצוא לרואה חשבון (CSV)</button></div>`;
   $("#fm").onchange=e=>{S.fmon=e.target.value;render()};$("#add").onclick=()=>editExpense(null);
   document.querySelectorAll("[data-ex]").forEach(c=>c.onclick=()=>editExpense(c.dataset.ex));
@@ -402,7 +404,7 @@ VIEWS.finance=()=>{
 function editExpense(id){
   const e=id?S.expenses.find(x=>x.id===id):{date:new Date().toISOString().slice(0,10),cat:EXP_CAT[0]};let receipt=e.receipt||"";
   const d=openDlg(`<h3>${id?"הוצאה":"הוצאה חדשה"}</h3>
-  <div class="grid2"><label>תאריך<input id="xd" type="date" value="${esc(e.date)}"></label><label>סכום ($)<input id="xa" type="number" inputmode="decimal" dir="ltr" value="${esc(e.amount)}"></label></div>
+  <div class="grid2"><label>תאריך<input id="xd" type="date" value="${esc(dmy(e.date))}"></label><label>סכום ($)<input id="xa" type="number" inputmode="decimal" dir="ltr" value="${esc(e.amount)}"></label></div>
   <div class="grid2"><label>קטגוריה<select id="xc">${EXP_CAT.map(c=>`<option ${e.cat===c?"selected":""}>${c}</option>`).join("")}</select></label><label>ספק / למי שולם<input id="xv" value="${esc(e.vendor)}"></label></div>
   <label>הערה<input id="xn" value="${esc(e.note)}"></label>
   <div class="row"><label class="btn">📷 צילום קבלה<input type="file" id="xf" accept="image/*" capture="environment" hidden></label><span class="meta" id="xr">${receipt?"✓ יש קבלה":""}</span></div>
@@ -558,7 +560,7 @@ VIEWS.warehouse=()=>{
   $("#main").innerHTML=head("הכנת ציוד במחסן","")+`<div class="note" style="margin-bottom:12px">כל עבודה שבחרת לה ציוד מופיעה כאן. המחסנאי מסמן באפליקציה מה הוכן, וכשהטכנאי לוקח, הציוד יורד מהמלאי ונרשם על שם הטכנאי.${keepers.length?" מחסנאי: "+keepers.map(k=>esc(k.name)).join(", "):" כדי להגדיר מחסנאי: עוד ← טכנאים ← סמן \"מחסנאי\"."}</div>
   ${short.length?`<div class="card"><h3>⚠️ חסר במלאי</h3>${short.map(r=>{const i=S.inventory.find(x=>x.id===r.inv);return `<div class="meta"><span dir="ltr">${esc(r.name)}</span> · צריך ${r.n}, יש ${i?+i.qty||0:0}</div>`}).join("")}</div>`:""}
   ${list.map(t=>`<div class="card" data-wj="${t.id}"><div class="row"><h3>${esc(t.title)}</h3><span class="pill ${t.kitStatus==="taken"||t.kitStatus==="ready"?"done":"open"}">${KIT_ST[t.kitStatus||"preparing"]}</span>${t.urgent?'<span class="pill new">דחוף</span>':""}</div>
-    <div class="meta">${esc(clientName(t.client))}${t.visit?" · "+esc(t.visit.replace("T"," ")):""}${t.tech?" · 👷 "+esc(techName(t.tech)):""}</div>
+    <div class="meta">${esc(clientName(t.client))}${t.visit?" · "+esc(fmtVisit(t.visit)):""}${t.tech?" · 👷 "+esc(techName(t.tech)):""}</div>
     ${t.kit.map(k=>`<div class="meta">${k.picked||t.kitStatus==="taken"?"✅":"☐"} ${esc(k.qty)} × <span dir="ltr">${esc(k.name)}</span></div>`).join("")}${t.kitNote?`<div class="meta">📝 ${esc(t.kitNote)}</div>`:""}
     <button class="btn sm" data-we style="margin-top:6px">פתיחה</button></div>`).join("")||'<p class="empty">אין ציוד להכין כרגע</p>'}`;
   document.querySelectorAll("[data-we]").forEach(b=>b.onclick=()=>editTicket(b.closest("[data-wj]").dataset.wj));
@@ -567,16 +569,16 @@ VIEWS.warehouse=()=>{
 /* ---------- tickets ---------- */
 VIEWS.tickets=()=>{
   const list=[...S.tickets].sort((a,b)=>(a.status==="done")-(b.status==="done")||(b.urgent?1:0)-(a.urgent?1:0));
-  $("#main").innerHTML=head("תקלות ושירות","+ תקלה חדשה")+(list.map(t=>`<div class="card" data-t="${t.id}"><div class="row"><h3>${esc(t.title)}</h3><span class="pill ${t.status==="done"?"done":t.status==="progress"?"open":"new"}">${TICKET_ST[t.status]||""}</span>${t.urgent?'<span class="pill new">דחוף</span>':""}${t.source==="monitor"?'<span class="pill">ניטור אוטומטי</span>':t.source==="portal"?'<span class="pill">מהלקוח</span>':""}</div>
-  <div class="meta">${esc(clientName(t.client))} · ${when(t.created)}${t.tech?" · טכנאי: "+esc(techName(t.tech)):""}${t.visit?" · ביקור: "+esc(t.visit.replace("T"," ")):""}</div>${t.desc?`<p style="margin:6px 0">${esc(t.desc)}</p>`:""}
+  $("#main").innerHTML=head("עבודות ושירות","+ עבודה חדשה")+(list.map(t=>`<div class="card" data-t="${t.id}"><div class="row"><h3>${esc(t.title)}</h3><span class="pill ${t.status==="done"?"done":t.status==="progress"?"open":"new"}">${TICKET_ST[t.status]||""}</span>${t.urgent?'<span class="pill new">דחוף</span>':""}${t.source==="monitor"?'<span class="pill">ניטור אוטומטי</span>':t.source==="portal"?'<span class="pill">מהלקוח</span>':""}</div>
+  <div class="meta">${esc(clientName(t.client))} · ${when(t.created)}${t.tech?" · טכנאי: "+esc(techName(t.tech)):""}${t.visit?" · ביקור: "+esc(fmtVisit(t.visit)):""}</div>${t.desc?`<p style="margin:6px 0">${esc(t.desc)}</p>`:""}
   ${(t.photos||[]).length?`<div class="photos">${t.photos.map(p=>`<a href="${esc(p)}" target="_blank"><img src="${esc(p)}" alt=""></a>`).join("")}</div>`:""}
-  <button class="btn sm" data-te style="margin-top:8px">עדכון</button></div>`).join("")||'<p class="empty">אין תקלות 🎉</p>');
+  <button class="btn sm" data-te style="margin-top:8px">עדכון</button></div>`).join("")||'<p class="empty">אין עבודות פתוחות 🎉</p>');
   $("#add").onclick=()=>editTicket(null);
   document.querySelectorAll("[data-t]").forEach(c=>{c.style.cursor="pointer";c.onclick=e=>{if(e.target.closest("a"))return;editTicket(c.dataset.t)}});
 };
 function editTicket(id,clientId){
   const t=id?S.tickets.find(x=>x.id===id):{status:"open",client:clientId||""};
-  const d=openDlg(`<h3>${id?"עדכון תקלה / עבודה":"תקלה / עבודה חדשה"}</h3>
+  const d=openDlg(`<h3>${id?"עדכון עבודה":"עבודה חדשה"}</h3>
   <label>לקוח<select id="tc">${clientOpts(t.client)}</select></label>
   <label>מה צריך לעשות<input id="tt" value="${esc(t.title)}" placeholder="למשל: מצלמה בכניסה לא עובדת"></label>
   <label>פירוט<textarea id="td">${esc(t.desc)}</textarea></label>
@@ -678,7 +680,7 @@ function editQuote(id,clientId){
 VIEWS.invoices=()=>{
   $("#main").innerHTML=head("חשבוניות","+ חשבונית")+(!S.health.payments?`<div class="note" style="margin-bottom:12px">אפשר ליצור חשבוניות ולשלוח אותן. כפתור התשלום באשראי יעבוד אחרי חיבור Stripe (הגדרות).</div>`:"")+
   (S.invoices.map(i=>`<div class="card" data-i="${i.id}"><div class="row"><h3>#${esc(i.number)} · ${esc(clientName(i.client))}</h3><span class="pill ${i.status==="paid"?"done":i.status==="void"?"":"new"}">${INV_ST[i.status]||""}</span><span style="flex:1"></span><span class="tot">${money(total(i))}</span></div>
-  <div class="meta">${day(i.created)}${i.due?" · לתשלום עד "+esc(i.due):""}${i.paidAt?" · שולם "+day(i.paidAt):""}</div><button class="btn sm" data-ie style="margin-top:8px">פתיחה</button></div>`).join("")||'<p class="empty">עוד אין חשבוניות. אפשר ליצור אחת מהצעת מחיר מאושרת.</p>');
+  <div class="meta">${day(i.created)}${i.due?" · לתשלום עד "+esc(dmy(i.due)):""}${i.paidAt?" · שולם "+day(i.paidAt):""}</div><button class="btn sm" data-ie style="margin-top:8px">פתיחה</button></div>`).join("")||'<p class="empty">עוד אין חשבוניות. אפשר ליצור אחת מהצעת מחיר מאושרת.</p>');
   $("#add").onclick=()=>editInvoice(null);
   document.querySelectorAll("[data-ie]").forEach(b=>b.onclick=()=>editInvoice(b.closest("[data-i]").dataset.i));
 };
@@ -704,7 +706,7 @@ function editInvoice(id){
 const imgSrc=p=>!p.img?"":/^(https?:|\/)/.test(p.img)?p.img:"/img/"+p.img;
 VIEWS.products=()=>{
   const brands=[...new Set(S.products.map(p=>p.brand))].sort();
-  $("#main").innerHTML=head(`מוצרים (${S.products.length})`,"+ מוצר חדש")+`<button class="btn" id="imp" type="button" style="width:100%;margin:10px 0">📋 ייבוא מחירון מהספק (מחיר + 15% ותמונות)</button><button class="btn" id="ens" type="button" style="width:100%;margin:0 0 10px">📥 ייבוא מוצרי Uniview עם תמונות מ-ENS</button><button class="btn gold" id="allimg" type="button" style="width:100%;margin:0 0 10px">📷 תמונות לכל המוצרים שחסרה להם תמונה</button><button class="btn" id="lum" type="button" style="width:100%;margin:0 0 10px">📷 תמונות למוצרי Luminys מהאתר הרשמי</button><input id="pq" placeholder="חיפוש דגם, שם או תיאור" value="${esc(S.q)}">
+  $("#main").innerHTML=head(`מוצרים (${S.products.length})`,"+ מוצר חדש")+`<details style="margin:10px 0"><summary class="meta" style="cursor:pointer">⚙️ כלים מתקדמים: ייבוא מחירון ומוצרים מספקים</summary><button class="btn" id="imp" type="button" style="width:100%;margin:8px 0">📋 ייבוא מחירון מהספק (מחיר + 15% ותמונות)</button><button class="btn" id="ens" type="button" style="width:100%;margin:0 0 10px">📥 ייבוא מוצרי Uniview עם תמונות מ-ENS</button><button class="btn" id="lum" type="button" style="width:100%;margin:0 0 8px">📷 תמונות למוצרי Luminys מהאתר הרשמי</button></details><button class="btn gold" id="allimg" type="button" style="width:100%;margin:0 0 10px">📷 תמונות לכל המוצרים שחסרה להם תמונה</button><input id="pq" placeholder="חיפוש דגם, שם או תיאור" value="${esc(S.q)}">
   <div class="grid2" style="margin:10px 0 12px"><select id="pc"><option value="">כל הקטגוריות</option>${Object.entries(CATS).map(([k,x])=>`<option value="${k}" ${S.cat===k?"selected":""}>${x}</option>`).join("")}</select>
   <select id="pb"><option value="">כל החברות</option>${brands.map(b=>`<option ${S.brand===b?"selected":""}>${esc(b)}</option>`).join("")}</select></div><div class="plist" id="pl"></div>`;
   const draw=()=>{const s=S.q.toLowerCase();const list=S.products.filter(p=>(!S.cat||p.cat===S.cat)&&(!S.brand||p.brand===S.brand)&&(!s||(p.brand+" "+p.name+" "+p.desc+" "+p.desc_en).toLowerCase().includes(s)));
@@ -870,7 +872,7 @@ VIEWS.inventory=()=>{
     $("#il").innerHTML=list.map(i=>{const vans=Object.entries(i.vans||{}).filter(([,n])=>+n>0),pr=prodOf(i);return `<div class="card" data-iv="${i.id}"><div class="row" style="align-items:center">${invThumb(i)}<div style="flex:1;min-width:0"><h3 dir="ltr">${esc(i.name)}</h3>${pr?`<div class="meta">${esc(pr.brand)}${pr.desc?" · "+esc(pr.desc):""}</div>`:""}</div>${low(i)?'<span class="pill new">מלאי נמוך</span>':""}<span style="flex:1"></span><span class="tot">${qtyAt(i)}</span></div><div class="meta" dir="ltr" style="text-align:right">${esc(i.barcode||"")} ${i.location?"· "+esc(i.location):""}</div>
     ${!S.iloc&&vans.length?`<div class="meta">🏬 מחסן ${+i.qty||0} · ${vans.map(([k,n])=>`🚚 ${esc(techName(k)||"רכב")} ${n}`).join(" · ")}</div>`:""}</div>`}).join("")||'<p class="empty">'+(S.iloc?"אין ציוד במיקום הזה":"עוד אין פריטים. סרוק ברקוד כדי להוסיף.")+'</p>';
     document.querySelectorAll("[data-iv]").forEach(c=>c.onclick=()=>editItem(c.dataset.iv))};
-  const drawTk=()=>{const out=S.moves.filter(m=>m.delta<0&&m.by&&m.by!=="admin"&&(!S.itech||m.by===S.itech));const by=new Map();
+  const drawTk=()=>{const out=S.moves.filter(m=>m.delta<0&&m.by&&m.by!=="admin"&&m.from!=="van"&&(!S.itech||m.by===S.itech));const by=new Map();
     out.forEach(m=>{const k=m.by+"|"+m.name;const r=by.get(k)||{by:m.by,name:m.name,n:0,last:m.created,clients:new Set()};r.n+=-m.delta;if(m.client)r.clients.add(clientName(m.client));by.set(k,r)});
     $("#itk").innerHTML=[...by.values()].sort((a,b)=>String(b.last).localeCompare(String(a.last))).slice(0,60).map(r=>`<div class="meta"><b>${esc(techName(r.by)||"טכנאי")}</b> · <span dir="ltr">${esc(r.name)}</span> × ${r.n}${r.clients.size?" · ל: "+esc([...r.clients].join(", ")):""}</div>`).join("")||'<p class="meta">עוד לא נרשם ציוד שטכנאים לקחו</p>'};
   $("#itech").onchange=e=>{S.itech=e.target.value;drawTk()};drawTk();
@@ -998,6 +1000,7 @@ VIEWS.settings=()=>{
   <div class="card"><h3>💲 מחירי שירות</h3><p class="meta">אלה המחירים שהטכנאי מקבל בכפתורים של הצעת מחיר וחשבונית. בכל עבודה אפשר לשנות.</p>
   <div class="grid2"><label>קריאת טכנאי ($)<input id="rcall" type="number" inputmode="decimal" dir="ltr"></label><label>שעת עבודה ($)<input id="rhour" type="number" inputmode="decimal" dir="ltr"></label></div>
   <div class="row"><button class="btn" id="rsv">שמירה</button></div></div>
+  <details class="card" style="padding:14px" ${S.health.ai?"":"open"}><summary style="cursor:pointer;font-weight:700">🔌 חיבורים: נציג AI, טלפון, תשלומים באשראי</summary><p class="meta">מגדירים פעם אחת. אם משהו לא ברור – שלח צילום מסך ונעזור.</p>
   <div class="card"><h3>📞 מרכזייה וטלפון</h3><p class="bad" id="phs">✗ עוד לא מחובר</p>
   <p class="meta">כרגע: מתעדים שיחות ידנית (בתיק לקוח ← "חיוג ותיעוד", ובמסך "שיחות"). בשלב הבא, עם מספר טלפון מ-Twilio, הנציג יענה לשיחות, וכל שיחה נכנסת תירשם כאן לבד עם סיכום. מכניסים כאן את הפרטים מחשבון Twilio:</p>
   <div class="grid2"><label>Account SID<input id="psid" dir="ltr" autocomplete="off"></label><label>Auth Token<input id="ptok" dir="ltr" autocomplete="off" type="password"></label></div>
@@ -1009,7 +1012,8 @@ VIEWS.settings=()=>{
   <div class="row"><button class="btn gold" id="ais">שמירה</button>${S.health.ai?'<button class="btn" id="aio">כיבוי הנציג</button>':""}<a class="btn" href="/" target="_blank">לנסות באתר</a></div><div class="info" id="air"></div></div>
   <div class="card" ${UI.TEN?"hidden":""}><h3>תשלומים באשראי (Stripe)</h3><p class="${S.health.payments?"ok":"bad"}">${S.health.payments?"✓ מחובר":"✗ עוד לא מחובר"}</p>
   <p class="meta">כדי לחבר: פותחים חשבון ב-stripe.com, ובנטליפיי מוסיפים שני משתנים: STRIPE_SECRET_KEY ו-STRIPE_WEBHOOK_SECRET. כתובת ה-Webhook ב-Stripe: <span dir="ltr">${location.origin}/api/stripe-webhook</span></p></div>
-  <div class="card"><h3>קישורים</h3>
+    </details>
+<div class="card"><h3>קישורים</h3>
   <p>אזור לקוח: <a href="/portal/" target="_blank" dir="ltr">${location.origin}/portal/</a></p>
   <p>אפליקציית טכנאים: <a href="/tech/" target="_blank" dir="ltr">${location.origin}/tech/</a></p></div>`;
   A.api("/phone-settings").then(r=>{$("#phs")&&($("#phs").textContent=r.ready?"✓ הפרטים נשמרו · "+r.number+" (החיבור לשיחות ייבנה בשלב הבא)":"✗ עוד לא מחובר");$("#pnum")&&($("#pnum").value=r.number||"")}).catch(()=>{});
@@ -1029,7 +1033,7 @@ A.token?loadAll():render();
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register(UI.BASE+"/admin/sw.js",{scope:UI.BASE+"/admin/"}).catch(()=>{}));
 let INSTALL_EV=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();INSTALL_EV=e;showInstall()});
 const isApp=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone;
-function showInstall(){if(isApp()||document.getElementById("instBtn"))return;let n=0;try{n=+localStorage.getItem("ay-inst")||0;localStorage.setItem("ay-inst",n+1)}catch(e){}if(n>=4&&!INSTALL_EV)return;const b=document.createElement("button");b.id="instBtn";b.className="btn gold";b.textContent="📲 התקנת האפליקציה";
+function showInstall(){if(isApp()||document.getElementById("instBtn")||(typeof S!=="undefined"&&S.tab!=="home"))return;let n=0;try{n=+localStorage.getItem("ay-inst")||0;localStorage.setItem("ay-inst",n+1)}catch(e){}if(n>=4&&!INSTALL_EV)return;const b=document.createElement("button");b.id="instBtn";b.className="btn gold";b.textContent="📲 התקנת האפליקציה";
   b.style.cssText="position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px) + var(--instOff,0px));inset-inline-start:16px;z-index:39;box-shadow:0 8px 24px rgba(0,0,0,.4)";
   b.onclick=async()=>{if(INSTALL_EV){INSTALL_EV.prompt();const r=await INSTALL_EV.userChoice;if(r.outcome==="accepted")b.remove();INSTALL_EV=null;return}
     const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
