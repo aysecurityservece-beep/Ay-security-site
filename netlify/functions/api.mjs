@@ -332,6 +332,31 @@ export default async (req) => {
       }
       return json(out);
     }
+    // Luminys official site: find the product photo for one model and keep a copy
+    if (route === "lum-img" && method === "POST") {
+      const b = await body(req);
+      const model = String(b.model || "").trim();
+      if (!/^[A-Za-z0-9][A-Za-z0-9\-\/]{1,40}$/.test(model)) return fail("bad model");
+      const pr = await fetch("https://www.luminyscorp.com/products/" + encodeURIComponent(model), { headers: { "user-agent": "Mozilla/5.0 (AY Security catalog)" } });
+      if (!pr.ok) return fail("product page not found", 404);
+      const html = (await pr.text()).replace(/&amp;/g, "&").replace(/\\u0026/g, "&").replace(/\\\//g, "/");
+      const urls = [...new Set(html.match(/https:\/\/datacenter\.luminyscorp\.com\/rails\/active_storage\/(?:representations|blobs)\/[^"'\s<>)\\]+?\.(?:png|jpe?g|webp)/gi) || [])];
+      const M = model.toUpperCase().replace(/[-\/]/g, "\\$&");
+      const exact = new RegExp("(^|[^A-Z0-9])" + M + "([^A-Z0-9]|$)");
+      const nameOf = (u) => { try { return decodeURIComponent(u.split("/").pop()).toUpperCase(); } catch { return u.toUpperCase(); } };
+      const mine = urls.filter((u) => exact.test(nameOf(u)));
+      const pick = mine.find((u) => /web/i.test(u)) || mine[0];
+      if (!pick) return fail("no photo on product page", 404);
+      const r = await fetch(pick, { redirect: "follow" });
+      if (!r.ok) return fail("photo not found", 404);
+      const type = (r.headers.get("content-type") || "").split(";")[0];
+      if (!/^image\/(jpeg|png|webp)$/.test(type)) return fail("not an image");
+      const buf = await r.arrayBuffer();
+      if (buf.byteLength > 6 * 1024 * 1024) return fail("image too large");
+      const key = uid() + "." + type.split("/")[1].replace("jpeg", "jpg");
+      await images().set(key, buf, { metadata: { type, from: "luminyscorp.com/products/" + model } });
+      return json({ url: "/api/img/" + key });
+    }
     if (route === "ens-img" && method === "POST") {
       const b = await body(req);
       const src = String(b.src || "");

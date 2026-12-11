@@ -247,14 +247,14 @@ function editInvoice(id){
 const imgSrc=p=>!p.img?"":/^(https?:|\/)/.test(p.img)?p.img:"/img/"+p.img;
 VIEWS.products=()=>{
   const brands=[...new Set(S.products.map(p=>p.brand))].sort();
-  $("#main").innerHTML=head(`מוצרים (${S.products.length})`,"+ מוצר חדש")+`<button class="btn" id="imp" type="button" style="width:100%;margin:10px 0">📋 ייבוא מחירון מהספק (מחיר + 15% ותמונות)</button><button class="btn" id="ens" type="button" style="width:100%;margin:0 0 10px">📥 ייבוא מוצרי Uniview עם תמונות מ-ENS</button><input id="pq" placeholder="חיפוש דגם, שם או תיאור" value="${esc(S.q)}">
+  $("#main").innerHTML=head(`מוצרים (${S.products.length})`,"+ מוצר חדש")+`<button class="btn" id="imp" type="button" style="width:100%;margin:10px 0">📋 ייבוא מחירון מהספק (מחיר + 15% ותמונות)</button><button class="btn" id="ens" type="button" style="width:100%;margin:0 0 10px">📥 ייבוא מוצרי Uniview עם תמונות מ-ENS</button><button class="btn" id="lum" type="button" style="width:100%;margin:0 0 10px">📷 תמונות למוצרי Luminys מהאתר הרשמי</button><input id="pq" placeholder="חיפוש דגם, שם או תיאור" value="${esc(S.q)}">
   <div class="grid2" style="margin:10px 0 12px"><select id="pc"><option value="">כל הקטגוריות</option>${Object.entries(CATS).map(([k,x])=>`<option value="${k}" ${S.cat===k?"selected":""}>${x}</option>`).join("")}</select>
   <select id="pb"><option value="">כל החברות</option>${brands.map(b=>`<option ${S.brand===b?"selected":""}>${esc(b)}</option>`).join("")}</select></div><div class="plist" id="pl"></div>`;
   const draw=()=>{const s=S.q.toLowerCase();const list=S.products.filter(p=>(!S.cat||p.cat===S.cat)&&(!S.brand||p.brand===S.brand)&&(!s||(p.brand+" "+p.name+" "+p.desc+" "+p.desc_en).toLowerCase().includes(s)));
     $("#pl").innerHTML=list.slice(0,150).map(p=>`<div class="prow ${p.hidden?"hid":""}" data-p="${p.id}">${p.img?`<img class="thumb" src="${esc(imgSrc(p))}" alt="" loading="lazy">`:`<span class="thumb">${esc(p.name).slice(0,10)}</span>`}<div><b>${esc(p.brand)} · ${esc(p.name)}</b><div class="meta">${p.featured?"⭐ ":""}${esc(p.desc)}</div></div><span class="price">${p.price!=null?money(p.price):"להתקשר"}</span></div>`).join("")+(list.length>150?`<p class="empty">מוצגים 150 מתוך ${list.length}. חפש כדי לצמצם.</p>`:"")+(list.length?"":'<p class="empty">לא נמצאו מוצרים</p>');
     document.querySelectorAll(".prow").forEach(r=>r.onclick=()=>editProduct(r.dataset.p))};
   $("#pq").oninput=e=>{S.q=e.target.value;draw()};$("#pc").onchange=e=>{S.cat=e.target.value;draw()};$("#pb").onchange=e=>{S.brand=e.target.value;draw()};
-  $("#add").onclick=()=>editProduct(null);$("#imp").onclick=importPrices;$("#ens").onclick=importEns;draw();
+  $("#add").onclick=()=>editProduct(null);$("#imp").onclick=importPrices;$("#ens").onclick=importEns;$("#lum").onclick=luminysPhotos;draw();
 };
 /* bulk price list: one line per product - model, dealer cost, optional image link */
 const normModel=x=>String(x||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
@@ -296,6 +296,18 @@ function ensMap(it){
   if(cat==="acc"&&txt)en=txt.slice(0,150);
   const model=(it.sku||raw[0]).trim().replace(/^UN-/,"");
   return{cat,brand:"Uniview",name:model,code:it.sku||model,desc:he,desc_en:en.slice(0,300),src:it.src};
+}
+async function luminysPhotos(){
+  const todo=S.products.filter(p=>p.brand==="Luminys"&&!p.img);
+  const d=openDlg(`<h3>תמונות Luminys</h3><p class="meta">המערכת תחפש באתר הרשמי של Luminys תמונה לכל מוצר שאין לו תמונה (${todo.length} מוצרים) ותעתיק אותה לאתר שלך.</p><div class="info" id="lo"></div><div class="row"><button class="btn gold" id="lgo" ${todo.length?"":"disabled"}>התחל</button></div>`);
+  const out=d.querySelector("#lo"),go=d.querySelector("#lgo");
+  go.onclick=async()=>{go.disabled=true;const jobs=[...todo];let done=0,ok=0;const miss=[];
+    const work=async()=>{while(jobs.length){const p=jobs.shift();try{const r=await A.send("/lum-img","POST",{model:p.code||p.name});p.img=r.url;ok++}catch(e){miss.push(p.name)}done++;out.textContent=`מחפש תמונות: ${done} מתוך ${todo.length}`}};
+    await Promise.all([work(),work(),work()]);
+    try{out.textContent="שומר...";await A.send("/products","PUT",S.products);
+      out.innerHTML=`הסתיים ✓ נמצאו <b>${ok}</b> תמונות.`+(miss.length?`<br>לא נמצאו (${miss.length}): <span dir="ltr">${esc(miss.join(", "))}</span>`:"");render()}
+    catch(err){out.textContent="שגיאה: "+err.message}
+    go.textContent="סגור";go.disabled=false;go.onclick=()=>d.close()};
 }
 async function importEns(){
   const d=openDlg(`<h3>ייבוא Uniview מ-ENS</h3><p class="meta">המערכת תביא את רשימת מוצרי Uniview מהאתר של ENS, תוסיף מוצרים שחסרים, ותעתיק את התמונות לאתר שלך. מחירים לא נכנסים — אותם מכניסים בייבוא מחירון. זה לוקח כמה דקות.</p><div class="info" id="eo"></div><div class="row"><button class="btn gold" id="ego">התחל</button></div>`);
