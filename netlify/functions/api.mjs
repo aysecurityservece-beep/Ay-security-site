@@ -313,6 +313,42 @@ export default async (req) => {
     /* =================== ADMIN =================== */
     if (me.r !== "admin") return fail("not allowed", 403);
 
+    // supplier import (ENS Security): product list, then one photo per call
+    if (route === "ens-list" && method === "POST") {
+      const b = await body(req);
+      const catId = parseInt(b.category, 10) || 846;
+      const out = [];
+      for (let page = 1; page <= 5; page++) {
+        const r = await fetch(`https://enssecurity.com/wp-json/wc/store/v1/products?category=${catId}&per_page=100&page=${page}`, { headers: { accept: "application/json" } });
+        if (!r.ok) { if (page === 1) return fail("supplier site did not answer (" + r.status + ")", 502); break; }
+        const txt = await r.text();
+        let arr; try { arr = JSON.parse(txt.slice(txt.indexOf("["))); } catch { return fail("supplier answer could not be read", 502); }
+        for (const p of arr) {
+          if ((p.categories || []).some((c) => c.slug === "discontinued-products")) continue;
+          out.push({ sku: String(p.sku || "").trim(), name: String(p.name || ""), short: String(p.short_description || ""),
+            src: (p.images && p.images[0] && p.images[0].src) || "", cats: (p.categories || []).map((c) => c.slug) });
+        }
+        if (arr.length < 100) break;
+      }
+      return json(out);
+    }
+    if (route === "ens-img" && method === "POST") {
+      const b = await body(req);
+      const src = String(b.src || "");
+      if (!/^https:\/\/enssecurity\.com\/wp-content\/uploads\/[\w\-\/.%]+\.(webp|jpe?g|png)$/i.test(src)) return fail("bad image address");
+      const sized = src.replace(/\.(webp|jpe?g|png)$/i, "-600x600.$1");
+      let r = await fetch(sized);
+      if (!r.ok) r = await fetch(src);
+      if (!r.ok) return fail("photo not found", 404);
+      const type = (r.headers.get("content-type") || "").split(";")[0];
+      if (!/^image\/(jpeg|png|webp)$/.test(type)) return fail("not an image");
+      const buf = await r.arrayBuffer();
+      if (buf.byteLength > 6 * 1024 * 1024) return fail("image too large");
+      const key = uid() + "." + type.split("/")[1].replace("jpeg", "jpg");
+      await images().set(key, buf, { metadata: { type, from: src } });
+      return json({ url: "/api/img/" + key });
+    }
+
     if (route === "products") {
       let list = await catalog();
       if (method === "PUT" && !id) {

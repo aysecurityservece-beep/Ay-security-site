@@ -247,14 +247,14 @@ function editInvoice(id){
 const imgSrc=p=>!p.img?"":/^(https?:|\/)/.test(p.img)?p.img:"/img/"+p.img;
 VIEWS.products=()=>{
   const brands=[...new Set(S.products.map(p=>p.brand))].sort();
-  $("#main").innerHTML=head(`מוצרים (${S.products.length})`,"+ מוצר חדש")+`<button class="btn" id="imp" type="button" style="width:100%;margin:10px 0">📋 ייבוא מחירון מהספק (מחיר + 15% ותמונות)</button><input id="pq" placeholder="חיפוש דגם, שם או תיאור" value="${esc(S.q)}">
+  $("#main").innerHTML=head(`מוצרים (${S.products.length})`,"+ מוצר חדש")+`<button class="btn" id="imp" type="button" style="width:100%;margin:10px 0">📋 ייבוא מחירון מהספק (מחיר + 15% ותמונות)</button><button class="btn" id="ens" type="button" style="width:100%;margin:0 0 10px">📥 ייבוא מוצרי Uniview עם תמונות מ-ENS</button><input id="pq" placeholder="חיפוש דגם, שם או תיאור" value="${esc(S.q)}">
   <div class="grid2" style="margin:10px 0 12px"><select id="pc"><option value="">כל הקטגוריות</option>${Object.entries(CATS).map(([k,x])=>`<option value="${k}" ${S.cat===k?"selected":""}>${x}</option>`).join("")}</select>
   <select id="pb"><option value="">כל החברות</option>${brands.map(b=>`<option ${S.brand===b?"selected":""}>${esc(b)}</option>`).join("")}</select></div><div class="plist" id="pl"></div>`;
   const draw=()=>{const s=S.q.toLowerCase();const list=S.products.filter(p=>(!S.cat||p.cat===S.cat)&&(!S.brand||p.brand===S.brand)&&(!s||(p.brand+" "+p.name+" "+p.desc+" "+p.desc_en).toLowerCase().includes(s)));
     $("#pl").innerHTML=list.slice(0,150).map(p=>`<div class="prow ${p.hidden?"hid":""}" data-p="${p.id}">${p.img?`<img class="thumb" src="${esc(imgSrc(p))}" alt="" loading="lazy">`:`<span class="thumb">${esc(p.name).slice(0,10)}</span>`}<div><b>${esc(p.brand)} · ${esc(p.name)}</b><div class="meta">${p.featured?"⭐ ":""}${esc(p.desc)}</div></div><span class="price">${p.price!=null?money(p.price):"להתקשר"}</span></div>`).join("")+(list.length>150?`<p class="empty">מוצגים 150 מתוך ${list.length}. חפש כדי לצמצם.</p>`:"")+(list.length?"":'<p class="empty">לא נמצאו מוצרים</p>');
     document.querySelectorAll(".prow").forEach(r=>r.onclick=()=>editProduct(r.dataset.p))};
   $("#pq").oninput=e=>{S.q=e.target.value;draw()};$("#pc").onchange=e=>{S.cat=e.target.value;draw()};$("#pb").onchange=e=>{S.brand=e.target.value;draw()};
-  $("#add").onclick=()=>editProduct(null);$("#imp").onclick=importPrices;draw();
+  $("#add").onclick=()=>editProduct(null);$("#imp").onclick=importPrices;$("#ens").onclick=importEns;draw();
 };
 /* bulk price list: one line per product - model, dealer cost, optional image link */
 const normModel=x=>String(x||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
@@ -270,6 +270,52 @@ function parsePriceList(txt){
     if(p&&(cost||img))hits.push({p,cost,img});else miss.push(line);
   });
   return{hits,miss};
+}
+/* ENS Security supplier import (Uniview): adds missing products and photos */
+function ensMap(it){
+  const raw=it.name.split("||");const parts=(raw[1]||"").split(",").map(x=>x.trim()).filter(Boolean);
+  const all=(it.name+" "+it.sku).toLowerCase();const txt=it.short.replace(/<[^>]+>/g," ").replace(/&#8211;|&amp;/g," ").replace(/\s+/g," ").trim();
+  const F={};it.short.split(/<br\s*\/?>|&#8211;|<\/?p>/).forEach(x=>{const m=x.replace(/<[^>]+>/g,"").match(/^\s*([A-Za-z][A-Za-z \-\/]*?)\s*:\s*(.*?)\s*$/);if(m)F[m[1].toLowerCase()]=m[2]});
+  const field=k=>F[k.toLowerCase()]||"";
+  let cat="acc";
+  if(/temperature|otc513|usstic|eps31/.test(all))return null;
+  if(/\bnvr\b|nvr\d|xvr|unicorn|recorder/.test(all))cat="nvr";
+  else if(/switch/.test(all))cat="net";
+  else if(/doorbell|^ed-/.test(all)||/doorbell/i.test(txt))cat="panel";
+  else if(/bracket|mount|junction|j-box|\btr-|\brm-/.test(all))cat="acc";
+  else if(/\bipc\b|camera|ipc\d|ec-[tbd]\d|hc121/.test(all))cat="cam";
+  const housing=(parts[3]||field("Housing")||"").toLowerCase(),res=parts[2]||field("Resolution"),lens=parts[4]||field("Lens Category");
+  const night=field("Night Vision"),hw=field("Hardware Features"),ch=field("Channels"),poe=field("Built-in POE");
+  let en="",he="";
+  if(cat==="cam"){const H={turret:["turret","טורט"],dome:["dome","כיפה"],bullet:["bullet","בולט"],ptz:["PTZ","PTZ ממונעת"],panoramic:["panoramic","פנורמית"]};const h=H[housing]||["","" ];
+    en=[res,h[0],"IP camera"].filter(Boolean).join(" ")+(lens?", "+lens.replace(/ Fixed$/i,"")+" lens":"")+(night?", "+night:"")+(hw?", "+hw:"");
+    he=["מצלמת רשת",h[1],res].filter(Boolean).join(" ")+(lens?", עדשה "+lens.replace(/ Fixed$/i,""):"")+(/full time color/i.test(night)?", צבע מלא בלילה":"")+(/2 way audio/i.test(hw)?", שמע דו-כיווני":"");}
+  else if(cat==="nvr"){en=["Network video recorder",ch&&ch.replace(/CH$/i," channels"),poe&&!/none/i.test(poe)?poe:"",res&&"up to "+res].filter(Boolean).join(", ");he=["מקליט רשת NVR",ch&&ch.replace(/(\d+)CH/i,"$1 ערוצים"),poe&&!/none/i.test(poe)?poe.replace(/(\d+) Port PoE/i,"$1 יציאות PoE"):""].filter(Boolean).join(", ");}
+  if(!en){en=(raw.length>1?parts.slice(1).join(", "):"")||txt.slice(0,150)||raw[0].trim();}
+  if(!he){he={net:"מתג רשת",panel:"פעמון וידאו",acc:"אביזר התקנה למצלמות"}[cat]||"";he=he+(txt&&cat!=="acc"?"":"")}
+  if(cat==="acc"&&txt)en=txt.slice(0,150);
+  const model=(it.sku||raw[0]).trim().replace(/^UN-/,"");
+  return{cat,brand:"Uniview",name:model,code:it.sku||model,desc:he,desc_en:en.slice(0,300),src:it.src};
+}
+async function importEns(){
+  const d=openDlg(`<h3>ייבוא Uniview מ-ENS</h3><p class="meta">המערכת תביא את רשימת מוצרי Uniview מהאתר של ENS, תוסיף מוצרים שחסרים, ותעתיק את התמונות לאתר שלך. מחירים לא נכנסים — אותם מכניסים בייבוא מחירון. זה לוקח כמה דקות.</p><div class="info" id="eo"></div><div class="row"><button class="btn gold" id="ego">התחל</button></div>`);
+  const out=d.querySelector("#eo"),go=d.querySelector("#ego");
+  go.onclick=async()=>{go.disabled=true;out.textContent="מביא רשימה מ-ENS...";
+    try{
+      const list=(await A.send("/ens-list","POST",{category:846})).map(ensMap).filter(Boolean);
+      const byKey=new Map();S.products.forEach(p=>[p.code,p.name].forEach(k=>{const n=normModel(k);if(n&&!byKey.has(n))byKey.set(n,p)}));
+      const jobs=[];let added=0;
+      for(const m of list){const k=normModel(m.code),k2=normModel(m.name);let p=byKey.get(k)||byKey.get(k2);
+        if(!p){p={id:"unv-"+k.toLowerCase().slice(0,40),cat:m.cat,brand:m.brand,name:m.name,code:m.code,desc:m.desc,desc_en:m.desc_en,price:null,cost:null,img:"",hidden:false,featured:false};
+          while(S.products.some(x=>x.id===p.id))p.id+="x";S.products.push(p);byKey.set(k,p);added++;}
+        if(!p.img&&m.src)jobs.push([p,m.src]);}
+      let done=0,bad=0;const total=jobs.length;
+      const work=async()=>{while(jobs.length){const [p,src]=jobs.shift();try{const r=await A.send("/ens-img","POST",{src});p.img=r.url}catch(e){bad++}done++;out.textContent=`מעתיק תמונות: ${done} מתוך ${total}`}};
+      await Promise.all([work(),work(),work(),work()]);
+      out.textContent="שומר...";await A.send("/products","PUT",S.products);
+      out.innerHTML=`הסתיים ✓<br>נוספו <b>${added}</b> מוצרים חדשים, הועתקו <b>${done-bad}</b> תמונות${bad?` (${bad} לא הצליחו)`:""}.`;
+      render();go.textContent="סגור";go.disabled=false;go.onclick=()=>d.close();
+    }catch(err){out.textContent="שגיאה: "+err.message;go.disabled=false}};
 }
 function importPrices(){
   const d=openDlg(`<h3>ייבוא מחירון</h3>
