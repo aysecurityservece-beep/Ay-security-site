@@ -29,7 +29,7 @@ const TICKET_ST={open:"פתוחה",progress:"בטיפול",done:"טופלה"};
 const QUOTE_ST={draft:"טיוטה",sent:"נשלחה",approved:"אושרה",rejected:"נדחתה"};
 const INV_ST={unpaid:"לא שולמה",paid:"שולמה",void:"בוטלה"};
 const MARKUP=0.15;
-const S={expenses:[],orders:[],tab:"home",health:{},products:[],leads:[],clients:[],tickets:[],quotes:[],invoices:[],techs:[],inventory:[],moves:[],reviews:[],cameras:[],alerts:[],q:"",cat:"",brand:""};
+const S={expenses:[],orders:[],chats:[],tab:"home",health:{},products:[],leads:[],clients:[],tickets:[],quotes:[],invoices:[],techs:[],inventory:[],moves:[],reviews:[],cameras:[],alerts:[],q:"",cat:"",brand:""};
 A.onLogout=()=>render();
 
 /* ---------- login ---------- */
@@ -52,7 +52,7 @@ function loginView(){
 /* ---------- shell ---------- */
 const ICONS={home:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',leads:'<path d="M4 4h16v12H7l-3 3z"/>',clients:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',tickets:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
 const TABS=[["home","ראשי"],["leads","פניות"],["clients","לקוחות"],["tickets","תקלות"],["more","עוד"]];
-const MORE=[["quotes","הצעות מחיר","בונים הצעה ושולחים ב-WhatsApp"],["invoices","חשבוניות ותשלום","קישור תשלום בכרטיס אשראי"],["finance","כספים ודוחות","הכנסות, הוצאות, רווח וייצוא לרואה חשבון"],["orders","הזמנות מספקים","מלאי נמוך ← הזמנה ← קבלה למחסן"],["products","מוצרים","מחירים, תמונות ומה מוצג באתר"],["inventory","מלאי וברקודים","סריקה, כניסה ויציאה מהמחסן"],["monitor","ניטור מצלמות","מי מחובר ומי נפל"],["schedule","סידור עבודה יומי","מי נוסע לאן ומתי, מסלול ושליחה לעובד"],["fleet","איפה הטכנאים עכשיו","מפה, מי בדרך, מי בעבודה ומאיזו שעה"],["timesheet","שעות עבודה","נסיעה וזמן בעבודה לכל טכנאי"],["warehouse","הכנת ציוד במחסן","מה להכין לכל עבודה ומה נמסר"],["techs","טכנאים","קוד כניסה ומיקום אחרון"],["reviews","ביקורות","אישור ביקורות לאתר"],["settings","הגדרות","תשלומים וכתובות חשובות"]];
+const MORE=[["chats","💬 נציג AY Security","שיחות עם לקוחות וטכנאים, תקלות שנפתחו"],["quotes","הצעות מחיר","בונים הצעה ושולחים ב-WhatsApp"],["invoices","חשבוניות ותשלום","קישור תשלום בכרטיס אשראי"],["finance","כספים ודוחות","הכנסות, הוצאות, רווח וייצוא לרואה חשבון"],["orders","הזמנות מספקים","מלאי נמוך ← הזמנה ← קבלה למחסן"],["products","מוצרים","מחירים, תמונות ומה מוצג באתר"],["inventory","מלאי וברקודים","סריקה, כניסה ויציאה מהמחסן"],["monitor","ניטור מצלמות","מי מחובר ומי נפל"],["schedule","סידור עבודה יומי","מי נוסע לאן ומתי, מסלול ושליחה לעובד"],["fleet","איפה הטכנאים עכשיו","מפה, מי בדרך, מי בעבודה ומאיזו שעה"],["timesheet","שעות עבודה","נסיעה וזמן בעבודה לכל טכנאי"],["warehouse","הכנת ציוד במחסן","מה להכין לכל עבודה ומה נמסר"],["techs","טכנאים","קוד כניסה ומיקום אחרון"],["reviews","ביקורות","אישור ביקורות לאתר"],["settings","הגדרות","תשלומים וכתובות חשובות"]];
 const VIEWS={};
 function render(){
   if(!A.token)return loginView();
@@ -78,7 +78,7 @@ setInterval(()=>{if(document.visibilityState==="visible"&&A.token&&!document.que
 async function loadAll(){
   if(LOADING)return;LOADING=true;setTimeout(()=>LOADING=false,8000);
   if(!S.loadedOnce)render();
-  const keys=["products","leads","clients","tickets","quotes","invoices","techs","inventory","moves","reviews","cameras","alerts","expenses","orders"];
+  const keys=["products","leads","clients","tickets","quotes","invoices","techs","inventory","moves","reviews","cameras","alerts","expenses","orders","chats"];
   try{const [h,...res]=await Promise.all([A.api("/health"),...keys.map(k=>A.api("/"+k))]);S.health=h;keys.forEach((k,i)=>S[k]=res[i]);S.loadedOnce=true;LOADING=false;if(!document.querySelector("dialog[open]")){const y=scrollY;render();scrollTo(0,y)}}
   catch(e){LOADING=false;if(e.message!=="login")toast(e.message)}
 }
@@ -236,6 +236,22 @@ function catalogPicker(onPick){
     d.querySelectorAll("[data-cp]").forEach(r=>r.onclick=()=>{d.close();onPick(S.products.find(p=>p.id===r.dataset.cp))})};
   d.querySelector("#cpq").oninput=draw;d.querySelector("#cpx").onclick=()=>d.close();draw();
 }
+
+/* ---------- assistant conversations ---------- */
+const CHAT_K={site:"מהאתר",client:"לקוח קיים",tech:"טכנאי"};
+VIEWS.chats=()=>{
+  const list=[...S.chats].sort((a,b)=>String(b.updated||b.created).localeCompare(String(a.updated||a.created)));
+  $("#main").innerHTML=head("נציג AY Security","")+`<div class="note" style="margin-bottom:12px">${S.health.ai?"✓ הנציג מחובר ועונה ללקוחות באתר, באזור האישי ולטכנאים באפליקציה.":"הנציג עובד במצב בסיסי: לוקח שם וטלפון ופותח פנייה. כדי שיענה ויפתור תקלות לבד, חבר אותו ב<a href='#' data-go='settings'>הגדרות</a>."}</div>
+  ${list.map(c=>{const last=(c.messages||[]).filter(m=>m.role==="user").slice(-1)[0];return `<div class="card" data-ch="${c.id}"><div class="row"><h3>${esc(c.name||clientName(c.client)||techName(c.tech)||"מבקר באתר")}</h3><span class="pill">${CHAT_K[c.kind]||""}</span>${c.done?`<span class="pill done">${c.done.ticket?"נפתחה תקלה":"נפתחה פנייה"}</span>`:""}</div>
+    <div class="meta">${when(c.updated||c.created)} · ${(c.messages||[]).length} הודעות</div>${last?`<p style="margin:6px 0" dir="auto">${esc(String(last.content).slice(0,140))}</p>`:""}<button class="btn sm" data-cho style="margin-top:6px">פתיחת השיחה</button></div>`}).join("")||'<p class="empty">עוד אין שיחות</p>'}`;
+  document.querySelectorAll("[data-go]").forEach(e=>e.onclick=ev=>{ev.preventDefault();go(e.dataset.go)});
+  document.querySelectorAll("[data-cho]").forEach(b=>b.onclick=()=>{const c=S.chats.find(x=>x.id===b.closest("[data-ch]").dataset.ch);
+    const d=openDlg(`<h3>${esc(c.name||"שיחה")} · ${CHAT_K[c.kind]||""}</h3><div style="display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto">${(c.messages||[]).map(m=>`<div dir="auto" style="padding:8px 10px;border-radius:12px;max-width:88%;white-space:pre-wrap;${m.role==="user"?"align-self:flex-end;background:#c9a24a;color:#071430":"align-self:flex-start;background:#14306e"}">${esc(m.content)}</div>`).join("")}</div>
+    <div class="row" style="margin-top:10px">${c.done?.ticket?'<button class="btn gold" id="ot">פתיחת התקלה</button>':""}${c.done?.lead?'<button class="btn gold" id="ol">פתיחת הפנייה</button>':""}<button class="btn" id="cx">סגירה</button></div>`);
+    d.querySelector("#cx").onclick=()=>d.close();
+    d.querySelector("#ot")&&(d.querySelector("#ot").onclick=()=>{d.close();editTicket(c.done.ticket)});
+    d.querySelector("#ol")&&(d.querySelector("#ol").onclick=()=>{d.close();editLead(c.done.lead)})});
+};
 
 /* ---------- maintenance ---------- */
 const addMonths=(d,n)=>{const x=new Date((d||new Date().toISOString().slice(0,10))+"T12:00");x.setMonth(x.getMonth()+n);return x.toISOString().slice(0,10)};
@@ -863,11 +879,17 @@ VIEWS.reviews=()=>{
 /* ---------- settings ---------- */
 VIEWS.settings=()=>{
   $("#main").innerHTML=`<h2>הגדרות</h2>
+  <div class="card"><h3>💬 נציג AY Security (בינה מלאכותית)</h3><p class="${S.health.ai?"ok":"bad"}">${S.health.ai?"✓ מחובר":"✗ עוד לא מחובר (עובד במצב בסיסי)"}</p>
+  <p class="meta">הנציג עונה ללקוחות באתר ובאזור האישי, פותר תקלות בסיסיות, ופותח פנייה או תקלה כשצריך טכנאי. לטכנאים הוא נותן תמיכה טכנית. כדי לחבר: פותחים חשבון ב-console.anthropic.com, יוצרים API key, ומדביקים אותו כאן. התשלום לפי שימוש.</p>
+  <label>API key<input id="aik" dir="ltr" autocomplete="off" placeholder="sk-ant-..."></label>
+  <div class="row"><button class="btn gold" id="ais">שמירה</button>${S.health.ai?'<button class="btn" id="aio">כיבוי הנציג</button>':""}<a class="btn" href="/" target="_blank">לנסות באתר</a></div><div class="info" id="air"></div></div>
   <div class="card"><h3>תשלומים באשראי (Stripe)</h3><p class="${S.health.payments?"ok":"bad"}">${S.health.payments?"✓ מחובר":"✗ עוד לא מחובר"}</p>
   <p class="meta">כדי לחבר: פותחים חשבון ב-stripe.com, ובנטליפיי מוסיפים שני משתנים: STRIPE_SECRET_KEY ו-STRIPE_WEBHOOK_SECRET. כתובת ה-Webhook ב-Stripe: <span dir="ltr">${location.origin}/api/stripe-webhook</span></p></div>
   <div class="card"><h3>קישורים</h3>
   <p>אזור לקוח: <a href="/portal/" target="_blank" dir="ltr">${location.origin}/portal/</a></p>
   <p>אפליקציית טכנאים: <a href="/tech/" target="_blank" dir="ltr">${location.origin}/tech/</a></p></div>`;
+  $("#ais").onclick=async()=>{const k=v(document,"aik").trim();if(!k){$("#air").textContent="הדבק את ה-API key";return}try{const r=await A.send("/ai-settings","POST",{key:k,enabled:true});S.health.ai=r.on;$("#air").textContent=r.on?"✓ נשמר. הנציג מחובר.":"לא נשמר";render()}catch(e){$("#air").textContent=e.message}};
+  $("#aio")&&($("#aio").onclick=async()=>{await A.send("/ai-settings","POST",{enabled:false});S.health.ai=false;render();toast("הנציג כובה")});
 };
 
 A.token?loadAll():render();
@@ -877,7 +899,7 @@ if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWor
 let INSTALL_EV=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();INSTALL_EV=e;showInstall()});
 const isApp=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 function showInstall(){if(isApp()||document.getElementById("instBtn"))return;let n=0;try{n=+localStorage.getItem("ay-inst")||0;localStorage.setItem("ay-inst",n+1)}catch(e){}if(n>=4&&!INSTALL_EV)return;const b=document.createElement("button");b.id="instBtn";b.className="btn gold";b.textContent="📲 התקנת האפליקציה";
-  b.style.cssText="position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px) + var(--instOff,0px));inset-inline-start:16px;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.4)";
+  b.style.cssText="position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px) + var(--instOff,0px));inset-inline-start:16px;z-index:39;box-shadow:0 8px 24px rgba(0,0,0,.4)";
   b.onclick=async()=>{if(INSTALL_EV){INSTALL_EV.prompt();const r=await INSTALL_EV.userChoice;if(r.outcome==="accepted")b.remove();INSTALL_EV=null;return}
     const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
     UI.openDlg(`<h3>📲 התקנת AY Security בטלפון</h3>${ios?`<ol style="line-height:2"><li>לפתוח את הדף הזה ב-<b>Safari</b></li><li>ללחוץ על כפתור השיתוף <b>⬆️</b> למטה</li><li>לבחור <b>"הוספה למסך הבית"</b></li><li>ללחוץ <b>"הוספה"</b></li></ol>`:`<ol style="line-height:2"><li>לפתוח את הדף הזה ב-<b>Chrome</b></li><li>ללחוץ על <b>⋮</b> למעלה</li><li>לבחור <b>"התקנת אפליקציה"</b> או <b>"הוספה למסך הבית"</b></li></ol>`}<p class="meta">האייקון של AY Security יופיע במסך הבית ויפתח כמו אפליקציה רגילה.</p><div class="row"><button class="btn" onclick="this.closest('dialog').close()">הבנתי</button></div>`)};

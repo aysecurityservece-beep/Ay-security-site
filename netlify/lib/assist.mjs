@@ -1,0 +1,124 @@
+// AY Security assistant: answers customers (website + client area) and helps technicians.
+// Uses Claude through the Anthropic API when a key is set (Netlify env ANTHROPIC_API_KEY,
+// or pasted in the office under Settings). Without a key it still takes the message and
+// opens a lead / fault so nobody is lost.
+import { store, readList, writeList, uid, now, clean, normPhone } from "./core.mjs";
+
+const MODEL = process.env.AI_MODEL || "claude-haiku-5-5";
+const MAX_TURNS = 30;
+
+export async function aiKey() {
+  if (process.env.ANTHROPIC_API_KEY) return process.env.ANTHROPIC_API_KEY;
+  const s = await store().get("secret-ai", { type: "json" });
+  return s?.key || "";
+}
+export async function aiStatus() {
+  const s = (await store().get("secret-ai", { type: "json" })) || {};
+  return { on: !!(process.env.ANTHROPIC_API_KEY || s.key), fromEnv: !!process.env.ANTHROPIC_API_KEY, model: MODEL, enabled: s.enabled !== false };
+}
+export async function setAiKey(key, enabled) {
+  const s = (await store().get("secret-ai", { type: "json" })) || {};
+  if (typeof key === "string") s.key = key.trim();
+  if (typeof enabled === "boolean") s.enabled = enabled;
+  await store().setJSON("secret-ai", s);
+}
+
+const BIZ = `AY Security Service LLC – low-voltage installer in Brooklyn (Boro Park, Flatbush, Crown Heights) and Monsey, NY.
+Services: security cameras (Provision-ISR, Hikvision, Dahua, Luminys, Uniview, ENS), recorders (NVR/DVR), video intercoms and door entry (Akuvox), keypads and access control, alarm systems (Napco), fire alarm, PA / speakers (Bogen), internet & Wi-Fi (UniFi, MikroTik). Installation, repair, 24/7 service and monthly camera monitoring plans.
+Phone / WhatsApp: 929-392-8260. Open Sunday–Thursday; closed on Shabbat.`;
+
+function systemPrompt(kind, ctx) {
+  if (kind === "tech") {
+    return `You are the AY Security technical support desk for field technicians of AY Security. ${BIZ}
+The technician is ${ctx.techName || "a technician"}${ctx.job ? `, working on job: "${ctx.job.title}" for ${ctx.job.client || "a client"}${ctx.job.desc ? ` (${ctx.job.desc})` : ""}${ctx.job.kit ? `; equipment: ${ctx.job.kit}` : ""}` : ""}.
+Answer like a senior low-voltage technician: short numbered steps, exact menu paths, default IPs/ports/passwords of common brands where well known, PoE budgets, cable lengths, NVR/camera setup, P2P/remote viewing, port forwarding, intercom SIP setup, alarm zone wiring, fire alarm basics. If unsure, say so and suggest calling the office. Reply in the technician's language (Hebrew, Yiddish or English). Safety first: never advise bypassing fire-alarm or life-safety devices.`;
+  }
+  const known = ctx.client ? `You are talking with an existing client: ${ctx.client.name}${ctx.client.address ? `, address ${ctx.client.address}` : ""}${ctx.client.equipment ? `, installed equipment: ${ctx.client.equipment}` : ""}. You already have their contact details.` : `You do not know who you are talking with yet.`;
+  return `You are the AY Security virtual assistant on the company's ${kind === "client" ? "client area" : "website"}. ${BIZ}
+${known}
+Your job: help quickly and kindly. Reply in the customer's language (English, Yiddish or Hebrew), short and clear, no markdown headings.
+1. Service problems (camera offline, no picture, recorder beeping, app not connecting, intercom/door not opening, alarm trouble): ask one question at a time and give simple safe checks (power and lights, unplug/replug the recorder or router, cables, the app login, Wi-Fi). Never ask for passwords.
+2. If it is not fixed in 2–3 steps, or they want a technician, a quote or a new installation: ${ctx.client ? "confirm a short description of the problem" : "collect their name, phone number and address (neighborhood is enough at first)"}, tell them the office will call to schedule, and then end your message with ONE final line in exactly this format (it is hidden from the customer):
+[[${ctx.client ? "TICKET" : "OPEN"}|service or sale|one-line summary of what they need${ctx.client ? "" : "|name|phone|address"}]]
+3. Do not promise exact prices or arrival times; the office confirms. Prices are given after a free visit.
+4. Emergencies (fire, smoke, break-in happening now): tell them to call 911 first.
+5. You are an automated assistant of AY Security. If asked whether you are a person, say honestly that you are AY Security's virtual assistant and a team member can call them.`;
+}
+
+async function callClaude(key, system, messages) {
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
+    body: JSON.stringify({ model: MODEL, max_tokens: 700, system, messages }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j?.error?.message || "assistant unavailable (" + r.status + ")");
+  return (j.content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
+}
+
+const FALLBACK = {
+  en: { ask: "Thanks for writing to AY Security! Please send your name, phone number and address, and a few words about what you need. Our team will call you shortly. Urgent? Call 929-392-8260.", got: "Thank you! We got your details and our team will call you shortly. Urgent? Call 929-392-8260." },
+  he: { ask: "תודה שפנית ל-AY Security! כתבו שם, טלפון וכתובת, ובכמה מילים מה צריך. נחזור אליכם בהקדם. דחוף? 929-392-8260.", got: "תודה! קיבלנו את הפרטים ונחזור אליכם בהקדם. דחוף? 929-392-8260." },
+  yi: { ask: "א דאנק פארן שרייבן צו AY Security! שרייבט נאמען, טעלעפאן און אדרעס, און מיט עטליכע ווערטער וואס איר דארפט. מיר וועלן אייך באלד רופן. דרינגענד? 929-392-8260.", got: "א דאנק! מיר האבן באקומען אייערע פרטים און וועלן אייך באלד רופן. דרינגענד? 929-392-8260." },
+};
+
+// main entry: { chat, text, lang } + who (site | client | tech)
+export async function assist({ kind, chatId, text, lang, client, tech, job, ip }) {
+  text = clean(String(text || ""), 1500);
+  if (!text) throw new Error("empty message");
+  const chats = await readList("chats");
+  let c = chatId && chats.find((x) => x.id === chatId && x.kind === kind && (kind !== "client" || x.client === client?.id) && (kind !== "tech" || x.tech === tech?.id));
+  if (!c) {
+    // public site: at most 30 new conversations per IP per day
+    if (kind === "site" && ip) {
+      const day = now().slice(0, 10);
+      if (chats.filter((x) => x.ip === ip && String(x.created).startsWith(day)).length >= 30) throw new Error("too many conversations today");
+    }
+    c = { id: uid(), created: now(), kind, lang: lang || "en", messages: [], ip: kind === "site" ? ip : undefined, client: client?.id, tech: tech?.id, name: client?.name || tech?.name || "" };
+    chats.unshift(c);
+  }
+  if (c.messages.length >= MAX_TURNS * 2) throw new Error("conversation too long – please call 929-392-8260");
+  c.messages.push({ role: "user", content: text, at: now() });
+  c.updated = now();
+
+  const key = (await aiStatus()).enabled ? await aiKey() : "";
+  let reply = "", action = null;
+  if (key) {
+    const ctx = { client, techName: tech?.name, job };
+    const msgs = c.messages.map((m) => ({ role: m.role, content: m.content }));
+    reply = await callClaude(key, systemPrompt(kind, ctx), msgs);
+    const m = reply.match(/\[\[(OPEN|TICKET)\|([^\]]*)\]\]\s*$/);
+    if (m) {
+      reply = reply.slice(0, m.index).trim();
+      const p = m[2].split("|").map((x) => x.trim());
+      action = { type: m[1], what: p[0], summary: p[1], name: p[2], phone: p[3], address: p[4] };
+    }
+  } else if (kind !== "tech") {
+    const L = FALLBACK[lang] || FALLBACK.en;
+    const phone = (text.match(/\+?\d[\d\s().-]{8,}\d/) || [])[0];
+    if (client || phone) { reply = L.got; action = { type: client ? "TICKET" : "OPEN", what: "service", summary: text.slice(0, 200), phone, name: "" }; }
+    else reply = L.ask;
+  } else {
+    reply = "The technical assistant is not connected yet. Call the office: 929-392-8260.";
+  }
+
+  // open a lead / fault once per conversation
+  if (action && !c.done) {
+    if (action.type === "TICKET" && client) {
+      const list = await readList("tickets");
+      const t = { id: uid(), created: now(), client: client.id, title: clean(action.summary || "Service request", 300), desc: c.messages.filter((m) => m.role === "user").map((m) => m.content).join("\n").slice(0, 3000), status: "open", source: "assistant", chat: c.id };
+      list.unshift(t); await writeList("tickets", list); c.done = { ticket: t.id };
+    } else {
+      const list = await readList("leads");
+      const l = { id: uid(), created: now(), status: "new", kind: action.what === "sale" ? "quote" : "service", source: "assistant", chat: c.id,
+        name: clean(action.name || "", 200), phone: clean(action.phone || "", 40), area: clean(action.address || "", 300),
+        message: clean(action.summary || "", 1000) + "\n\n" + c.messages.filter((m) => m.role === "user").map((m) => "› " + m.content).join("\n").slice(0, 3000) };
+      if (l.phone && !normPhone(l.phone)) l.phone = "";
+      list.unshift(l); await writeList("leads", list); c.done = { lead: l.id };
+    }
+    c.name = c.name || action.name || "";
+  }
+  c.messages.push({ role: "assistant", content: reply, at: now() });
+  await writeList("chats", chats.slice(0, 3000));
+  return { chat: c.id, reply, opened: !!c.done && !!action };
+}

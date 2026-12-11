@@ -7,10 +7,11 @@ import {
   paymentsOn, stripe, verifyStripe, runMonitor,
   loadAuth, adminReady, setupAdminPassword, checkAdminPassword,
 } from "../lib/core.mjs";
+import { assist, aiStatus, setAiKey } from "../lib/assist.mjs";
 
 export const config = { path: "/api/*" };
 
-const ADMIN_COLLECTIONS = ["leads", "clients", "tickets", "quotes", "invoices", "techs", "inventory", "moves", "reviews", "cameras", "alerts", "expenses", "orders"];
+const ADMIN_COLLECTIONS = ["leads", "clients", "tickets", "quotes", "invoices", "techs", "inventory", "moves", "reviews", "cameras", "alerts", "expenses", "orders", "chats"];
 const PRODUCT_FIELDS = ["id", "cat", "brand", "name", "desc", "desc_en", "price", "cost", "code", "img", "hidden", "featured"];
 
 function cleanProduct(p) {
@@ -64,7 +65,26 @@ export default async (req) => {
   try {
     await loadAuth();
     /* =================== PUBLIC =================== */
-    if (route === "health") return json({ ok: true, admin: adminReady(), payments: paymentsOn() });
+    if (route === "health") return json({ ok: true, admin: adminReady(), payments: paymentsOn(), ai: await aiStatus().then((a) => a.on && a.enabled) });
+
+    // AY Security assistant: website visitors, signed-in clients and technicians
+    if (route === "assist" && method === "POST") {
+      const b = await body(req);
+      const w = who(req);
+      const ip = (req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
+      let kind = "site", client = null, tech = null, job = null;
+      if (w?.r === "client") { client = (await readList("clients")).find((x) => x.id === w.id && !x.disabled); if (client) kind = "client"; }
+      if (w?.r === "tech") {
+        tech = (await readList("techs")).find((x) => x.id === w.id && !x.disabled);
+        if (tech) {
+          kind = "tech";
+          if (b.job) { const [tk, cl] = await Promise.all([readList("tickets"), readList("clients")]); const t = tk.find((x) => x.id === b.job && x.tech === tech.id);
+            if (t) job = { title: t.title, desc: t.desc, client: (cl.find((c) => c.id === t.client) || {}).name, kit: (t.kit || []).map((k) => k.qty + "x " + k.name).join(", ") }; }
+        }
+      }
+      try { return json(await assist({ kind, chatId: b.chat, text: b.text, lang: ["en", "he", "yi"].includes(b.lang) ? b.lang : "en", client, tech, job, ip })); }
+      catch (e) { return fail(e.message, 400); }
+    }
 
     if (route === "login" && method === "POST") {
       const b = await body(req);
@@ -504,6 +524,10 @@ export default async (req) => {
       }
     }
 
+    if (route === "ai-settings") {
+      if (method === "POST") { const b = await body(req); await setAiKey(typeof b.key === "string" ? b.key : undefined, typeof b.enabled === "boolean" ? b.enabled : undefined); }
+      return json(await aiStatus());
+    }
     if (route === "monitor" && id === "run" && method === "POST") return json(await runMonitor());
 
     // turn a quote into an invoice

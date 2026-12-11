@@ -931,7 +931,7 @@ function renderLearn(){const c=LC[lang],d=T[lang];
   document.getElementById("faq").innerHTML=c.faq.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("");
 }
 let lang="en";
-function apply(l){
+function apply(l){setTimeout(()=>window.AYAssist&&AYAssist.redraw(),0);
   lang=l;const d=T[l];
   document.documentElement.lang=l;
   document.documentElement.dir=l==="en"?"ltr":"rtl";
@@ -966,4 +966,5 @@ var REVS=[];fetch("/api/reviews").then(r=>r.ok?r.json():[]).then(l=>{REVS=Array.
 fetch("/api/products").then(r=>r.ok?r.json():null).then(list=>{if(Array.isArray(list)&&list.length){P.length=0;P.push(...list);apply(lang)}}).catch(()=>{});
 </script>
 
-<script>(function(){var b=document.querySelectorAll('.gfilt button');b.forEach(function(x){x.addEventListener('click',function(){var g=x.dataset.g;b.forEach(function(y){y.setAttribute('aria-pressed',y===x)});document.querySelectorAll('.ggrid figure').forEach(function(f){f.hidden=!(g==='all'||f.dataset.c===g)})})})})();</script></body></html>
+<script>(function(){var b=document.querySelectorAll('.gfilt button');b.forEach(function(x){x.addEventListener('click',function(){var g=x.dataset.g;b.forEach(function(y){y.setAttribute('aria-pressed',y===x)});document.querySelectorAll('.ggrid figure').forEach(function(f){f.hidden=!(g==='all'||f.dataset.c===g)})})})})();</script><script>window.AY_ASSIST={lang:()=>lang,bottom:matchMedia("(max-width:760px)").matches?76:16};</script><script src="/assets/assist.js" defer></script>
+</body></html>

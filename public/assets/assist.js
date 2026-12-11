@@ -1,0 +1,65 @@
+/* AY Security assistant chat – one widget for the website, the client area and the technician app.
+   Page sets window.AY_ASSIST = { tokenKey, lang: () => "en"|"he"|"yi", job: () => id, bottom: px, title } before loading. */
+(function () {
+  const C = Object.assign({ tokenKey: "", lang: () => "en", job: () => "", bottom: 16, side: "start" }, window.AY_ASSIST || {});
+  const T = {
+    en: { btn: "Help 24/7", title: "AY Security", sub: "Virtual assistant · replies in seconds", ph: "Type your message…", send: "Send", hi: "Hi! I'm the AY Security assistant. Is something not working (cameras, intercom, alarm, internet), or are you looking for a new system?", err: "Sorry, something went wrong. Please call 929-392-8260.", opened: "✓ Sent to the AY Security team", q: ["Cameras not working", "Intercom / door problem", "I want a quote"] },
+    he: { btn: "עזרה 24/7", title: "AY Security", sub: "נציג וירטואלי · עונה תוך שניות", ph: "כתבו הודעה…", send: "שליחה", hi: "שלום! אני הנציג של AY Security. משהו לא עובד (מצלמות, אינטרקום, אזעקה, אינטרנט), או שאתם מחפשים מערכת חדשה?", err: "סליחה, משהו השתבש. התקשרו 929-392-8260.", opened: "✓ הועבר לצוות AY Security", q: ["המצלמות לא עובדות", "בעיה באינטרקום / בדלת", "אני רוצה הצעת מחיר"] },
+    yi: { btn: "הילף 24/7", title: "AY Security", sub: "ווירטועלער אסיסטענט · ענטפערט גלייך", ph: "שרייבט אייער מעסעדזש…", send: "שיקן", hi: "שלום! איך בין דער AY Security אסיסטענט. ארבעט עפעס נישט (קאמערעס, אינטערקאם, אלארם, אינטערנעט), אדער זוכט איר א נייע סיסטעם?", err: "אנטשולדיגט, עפעס איז נישט געגאנגען. רופט 929-392-8260.", opened: "✓ איבערגעגעבן צום AY Security טיעם", q: ["די קאמערעס ארבעטן נישט", "פראבלעם מיט'ן אינטערקאם / טיר", "איך וויל א פרייז"] },
+  };
+  if (C.tech) Object.assign(T.he, { btn: "🛠️ עזרה טכנית", sub: "תמיכה טכנית לטכנאים", hi: "שלום! אני התמיכה הטכנית של AY Security. על מה אתה עובד? דגם, מה קורה, ומה כבר בדקת.", q: ["מקליט לא רואה מצלמות", "הגדרת צפייה מרחוק", "אינטרקום Akuvox לא מתחבר"] });
+  const st = document.createElement("style");
+  st.textContent = `.ayc-b{position:fixed;z-index:40;inset-inline-start:max(16px,env(safe-area-inset-left,0px));bottom:calc(${C.bottom}px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:8px;font:700 15px/1 system-ui,-apple-system,"Heebo",sans-serif;color:#071430;background:linear-gradient(100deg,#b38a42,#e9d08f 50%,#c39a50);border:0;border-radius:999px;padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.45);cursor:pointer}
+.ayc-b i{width:9px;height:9px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.25)}
+.ayc-p{position:fixed;z-index:41;inset:auto max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));max-width:420px;margin-inline-start:auto;height:min(620px,calc(100dvh - 24px));display:flex;flex-direction:column;background:#0b1a38;color:#e9eefb;border:1px solid rgba(212,176,106,.45);border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.6);overflow:hidden;font:15px/1.5 system-ui,-apple-system,"Heebo",sans-serif}
+.ayc-p[hidden],.ayc-b[hidden]{display:none}.ayc-h{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#061330;border-bottom:1px solid rgba(212,176,106,.3)}
+.ayc-h img{width:36px;height:36px;border-radius:8px}.ayc-h b{display:block;font-size:16px}.ayc-h small{color:#9fb0d4;font-size:12px}.ayc-x{margin-inline-start:auto;background:none;border:0;color:#9fb0d4;font-size:24px;cursor:pointer;padding:4px 8px}
+.ayc-m{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px}.ayc-m div{max-width:85%;padding:9px 12px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ayc-m .a{background:#14306e;align-self:flex-start;border-start-start-radius:4px}.ayc-m .u{background:#c9a24a;color:#071430;align-self:flex-end;border-start-end-radius:4px}.ayc-m .s{align-self:center;background:none;color:#2fc27a;font-size:13px;font-weight:700}
+.ayc-m .t{background:#14306e;align-self:flex-start;color:#9fb0d4}.ayc-q{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 8px}.ayc-q button{font:inherit;font-size:13px;color:#e0c27e;background:none;border:1px solid rgba(212,176,106,.5);border-radius:999px;padding:6px 10px;cursor:pointer}
+.ayc-f{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(140,170,230,.22)}.ayc-f textarea{flex:1;resize:none;font:inherit;color:#e9eefb;background:rgba(255,255,255,.06);border:1px solid rgba(140,170,230,.3);border-radius:12px;padding:9px 11px;height:44px;max-height:120px}
+.ayc-f button{font:inherit;font-weight:700;color:#071430;background:#e0c27e;border:0;border-radius:12px;padding:0 16px;cursor:pointer}.ayc-f button:disabled{opacity:.5}`;
+  document.head.appendChild(st);
+  const L = () => T[C.lang()] || T.en;
+  const key = "ayc-chat-" + (C.tech ? "t" : C.tokenKey || "s");
+  let chat = ""; try { chat = sessionStorage.getItem(key) || ""; } catch (e) {}
+  const b = document.createElement("button"); b.className = "ayc-b"; b.type = "button";
+  const p = document.createElement("div"); p.className = "ayc-p"; p.hidden = true; p.setAttribute("role", "dialog");
+  document.body.append(b, p);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let log = []; try { log = JSON.parse(sessionStorage.getItem(key + "-log") || "[]"); } catch (e) {}
+  const save = () => { try { sessionStorage.setItem(key, chat); sessionStorage.setItem(key + "-log", JSON.stringify(log.slice(-60))); } catch (e) {} };
+  function draw() {
+    const l = L(), rtl = C.lang() !== "en";
+    b.innerHTML = `<i></i>💬 ${esc(l.btn)}`;
+    p.dir = rtl ? "rtl" : "ltr";
+    p.innerHTML = `<div class="ayc-h"><img src="/logo.jpg" alt=""><div><b>${esc(l.title)}</b><small>${esc(l.sub)}</small></div><button class="ayc-x" type="button" aria-label="close">×</button></div>
+      <div class="ayc-m">${[{ r: "a", t: l.hi }, ...log].map((m) => `<div class="${m.r}">${esc(m.t)}</div>`).join("")}</div>
+      ${log.length ? "" : `<div class="ayc-q">${l.q.map((q) => `<button type="button">${esc(q)}</button>`).join("")}</div>`}
+      <form class="ayc-f"><textarea rows="1" placeholder="${esc(l.ph)}"></textarea><button type="submit">${esc(l.send)}</button></form>`;
+    const m = p.querySelector(".ayc-m"); m.scrollTop = m.scrollHeight;
+    p.querySelector(".ayc-x").onclick = () => { p.hidden = true; b.hidden = false; };
+    p.querySelectorAll(".ayc-q button").forEach((q) => (q.onclick = () => send(q.textContent)));
+    const ta = p.querySelector("textarea");
+    ta.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(ta.value); } };
+    p.querySelector("form").onsubmit = (e) => { e.preventDefault(); send(ta.value); };
+  }
+  let busy = false;
+  async function send(text) {
+    text = String(text || "").trim(); if (!text || busy) return; busy = true;
+    log.push({ r: "u", t: text }); draw();
+    const m = p.querySelector(".ayc-m"); m.insertAdjacentHTML("beforeend", '<div class="t">…</div>'); m.scrollTop = m.scrollHeight;
+    p.querySelector(".ayc-f button").disabled = true;
+    try {
+      let tok = ""; try { tok = C.tokenKey ? localStorage.getItem(C.tokenKey) || "" : ""; } catch (e) {}
+      const r = await fetch("/api/assist", { method: "POST", headers: { "content-type": "application/json", ...(tok ? { authorization: "Bearer " + tok } : {}) }, body: JSON.stringify({ chat, text, lang: C.lang(), job: C.job() }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "");
+      chat = j.chat; log.push({ r: "a", t: j.reply }); if (j.opened) log.push({ r: "s", t: L().opened });
+    } catch (e) { log.push({ r: "a", t: L().err }); }
+    busy = false; save(); draw(); setTimeout(() => { const ta = p.querySelector("textarea"); ta && ta.focus(); }, 50);
+  }
+  b.onclick = () => { p.hidden = false; b.hidden = true; draw(); setTimeout(() => p.querySelector("textarea").focus(), 50); };
+  draw();
+  window.AYAssist = { open: (q) => { b.click(); if (q) send(q); }, redraw: draw };
+})();

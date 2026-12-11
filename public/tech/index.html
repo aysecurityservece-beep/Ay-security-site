@@ -154,12 +154,13 @@ if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWor
 let INSTALL_EV=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();INSTALL_EV=e;showInstall()});
 const isApp=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 function showInstall(){if(isApp()||document.getElementById("instBtn"))return;let n=0;try{n=+localStorage.getItem("ay-inst")||0;localStorage.setItem("ay-inst",n+1)}catch(e){}if(n>=4&&!INSTALL_EV)return;const b=document.createElement("button");b.id="instBtn";b.className="btn gold";b.textContent="📲 התקנת האפליקציה";
-  b.style.cssText="position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px) + var(--instOff,0px));inset-inline-start:16px;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.4)";
+  b.style.cssText="position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px) + var(--instOff,0px));inset-inline-end:16px;z-index:39;box-shadow:0 8px 24px rgba(0,0,0,.4)";
   b.onclick=async()=>{if(INSTALL_EV){INSTALL_EV.prompt();const r=await INSTALL_EV.userChoice;if(r.outcome==="accepted")b.remove();INSTALL_EV=null;return}
     const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
     UI.openDlg(`<h3>📲 התקנת AY Security בטלפון</h3>${ios?`<ol style="line-height:2"><li>לפתוח את הדף הזה ב-<b>Safari</b></li><li>ללחוץ על כפתור השיתוף <b>⬆️</b> למטה</li><li>לבחור <b>"הוספה למסך הבית"</b></li><li>ללחוץ <b>"הוספה"</b></li></ol>`:`<ol style="line-height:2"><li>לפתוח את הדף הזה ב-<b>Chrome</b></li><li>ללחוץ על <b>⋮</b> למעלה</li><li>לבחור <b>"התקנת אפליקציה"</b> או <b>"הוספה למסך הבית"</b></li></ol>`}<p class="meta">האייקון של AY Security יופיע במסך הבית ויפתח כמו אפליקציה רגילה.</p><div class="row"><button class="btn" onclick="this.closest('dialog').close()">הבנתי</button></div>`)};
   document.body.appendChild(b);setTimeout(()=>b.remove(),10000)}
 addEventListener("load",()=>setTimeout(showInstall,1500));
 </script>
+<script>window.AY_ASSIST={tokenKey:"ay-tech",tech:true,lang:()=>"he",job:()=>{try{const j=(D&&D.jobs||[]).find(x=>x.status==="progress")||(D&&D.jobs||[]).find(x=>x.status!=="done");return j?j.id:""}catch(e){return ""}}};</script><script src="/assets/assist.js" defer></script>
 </body>
 </html>
