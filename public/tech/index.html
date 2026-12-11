@@ -240,7 +240,7 @@ function stock(){
 T.token?load():render();
 
 /* installable app */
-if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/tech/sw.js",{scope:"/tech/"}).catch(()=>{}));
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register(UI.BASE+"/tech/sw.js",{scope:UI.BASE+"/tech/"}).catch(()=>{}));
 let INSTALL_EV=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();INSTALL_EV=e;showInstall()});
 const isApp=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 function showInstall(){if(isApp()||document.getElementById("instBtn"))return;let n=0;try{n=+localStorage.getItem("ay-inst")||0;localStorage.setItem("ay-inst",n+1)}catch(e){}if(n>=4&&!INSTALL_EV)return;const b=document.createElement("button");b.id="instBtn";b.className="btn gold";b.textContent="📲 התקנת האפליקציה";

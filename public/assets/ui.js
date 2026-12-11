@@ -6,6 +6,7 @@ const UI=(()=>{
   const TEN=(location.pathname.match(/^\/t\/([a-z0-9-]+)\//)||[])[1]||"";
   const BASE=TEN?"/t/"+TEN:"";
   let BRAND={name:"AY Security",phone:"929-392-8260",logo:"/logo.jpg"};
+  if(TEN){const ml=document.querySelector('link[rel="manifest"]');if(ml){const app=/\/admin\//.test(location.pathname)?"admin":"tech";ml.href="/api/manifest?app="+app+"&tenant="+TEN}}
   if(TEN){fetch("/api/brand",{headers:{"x-tenant":TEN}}).then(r=>r.json()).then(b=>{if(b&&b.name){BRAND={...b,logo:b.logo||"/icons/app-192.png"};applyBrand()}}).catch(()=>{});
     new MutationObserver(()=>applyBrand()).observe(document.documentElement,{childList:true,subtree:true})}
   let ab=false;function applyBrand(){if(!TEN||ab)return;ab=true;

@@ -89,6 +89,14 @@ async function handle(req) {
       const b = brand();
       return json(b ? { name: b.name, phone: b.phone || "", logo: b.logo || "", area: b.area || "", tenant: tenant() } : { ...AY_BRAND, tenant: "" });
     }
+    if (route === "manifest" && method === "GET") {
+      const app = url.searchParams.get("app") === "admin" ? "admin" : "tech";
+      const b = brand() || AY_BRAND, root = `${base()}/${app}/`;
+      const name = b.name + (app === "admin" ? " – Office" : " – Technicians");
+      const icon = b.logo && b.logo !== "/logo.jpg" ? b.logo : "/icons/app-512.png";
+      return new Response(JSON.stringify({ name, short_name: b.name.slice(0, 18), id: root, start_url: root, scope: root, display: "standalone", background_color: "#061330", theme_color: "#061330",
+        icons: [{ src: icon, sizes: "512x512", type: "image/png" }, { src: "/icons/app-192.png", sizes: "192x192", type: "image/png" }] }), { headers: { "content-type": "application/manifest+json", "cache-control": "no-store" } });
+    }
     if (route === "signup" && method === "POST" && !tenant()) {
       const b = await body(req);
       const slug = String(b.slug || "").toLowerCase().trim();

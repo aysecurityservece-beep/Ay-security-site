@@ -52,7 +52,7 @@ function loginView(){
 /* ---------- shell ---------- */
 const ICONS={home:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',leads:'<path d="M4 4h16v12H7l-3 3z"/>',clients:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',tickets:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
 const TABS=[["home","ראשי"],["leads","פניות"],["clients","לקוחות"],["tickets","תקלות"],["more","עוד"]];
-const MORE=[["calls","📞 שיחות","יומן שיחות ולמי צריך לחזור"],["chats","💬 נציג AY Security","שיחות עם לקוחות וטכנאים, תקלות שנפתחו"],["quotes","הצעות מחיר","בונים הצעה ושולחים ב-WhatsApp"],["invoices","חשבוניות ותשלום","קישור תשלום בכרטיס אשראי"],["finance","כספים ודוחות","הכנסות, הוצאות, רווח וייצוא לרואה חשבון"],["orders","הזמנות מספקים","מלאי נמוך ← הזמנה ← קבלה למחסן"],["products","מוצרים","מחירים, תמונות ומה מוצג באתר"],["inventory","מלאי וברקודים","סריקה, כניסה ויציאה מהמחסן"],["monitor","ניטור מצלמות","מי מחובר ומי נפל"],["schedule","סידור עבודה יומי","מי נוסע לאן ומתי, מסלול ושליחה לעובד"],["fleet","איפה הטכנאים עכשיו","מפה, מי בדרך, מי בעבודה ומאיזו שעה"],["timesheet","שעות עבודה","נסיעה וזמן בעבודה לכל טכנאי"],["warehouse","הכנת ציוד במחסן","מה להכין לכל עבודה ומה נמסר"],["techs","טכנאים","קוד כניסה ומיקום אחרון"],["reviews","ביקורות","אישור ביקורות לאתר"],["settings","הגדרות","תשלומים וכתובות חשובות"]];
+const MORE=[...(UI.TEN?[]:[["tenants","🏢 חברות במערכת","החברות שנרשמו לתוכנה, השהיה והפעלה"]]),["calls","📞 שיחות","יומן שיחות ולמי צריך לחזור"],["chats","💬 נציג AY Security","שיחות עם לקוחות וטכנאים, תקלות שנפתחו"],["quotes","הצעות מחיר","בונים הצעה ושולחים ב-WhatsApp"],["invoices","חשבוניות ותשלום","קישור תשלום בכרטיס אשראי"],["finance","כספים ודוחות","הכנסות, הוצאות, רווח וייצוא לרואה חשבון"],["orders","הזמנות מספקים","מלאי נמוך ← הזמנה ← קבלה למחסן"],["products","מוצרים","מחירים, תמונות ומה מוצג באתר"],["inventory","מלאי וברקודים","סריקה, כניסה ויציאה מהמחסן"],["monitor","ניטור מצלמות","מי מחובר ומי נפל"],["schedule","סידור עבודה יומי","מי נוסע לאן ומתי, מסלול ושליחה לעובד"],["fleet","איפה הטכנאים עכשיו","מפה, מי בדרך, מי בעבודה ומאיזו שעה"],["timesheet","שעות עבודה","נסיעה וזמן בעבודה לכל טכנאי"],["warehouse","הכנת ציוד במחסן","מה להכין לכל עבודה ומה נמסר"],["techs","טכנאים","קוד כניסה ומיקום אחרון"],["reviews","ביקורות","אישור ביקורות לאתר"],["settings","הגדרות","תשלומים וכתובות חשובות"]];
 const VIEWS={};
 function render(){
   if(!A.token)return loginView();
@@ -296,6 +296,20 @@ function sendMsg(clientId,ticketId){
   if(t)d.querySelector("#mt").value=t.status==="done"?"העבודה הסתיימה":"תזכורת לביקור";
   fill();
 }
+
+/* ---------- companies using the software (owner only) ---------- */
+VIEWS.tenants=()=>{
+  $("#main").innerHTML=head("🏢 חברות במערכת","")+`<div class="note" style="margin-bottom:12px">חברות התקנה נרשמות בעצמן בדף <a href="/pro/" target="_blank">aysecurityny.com/pro</a>. כל חברה מקבלת משרד, אפליקציה לטכנאים ואזור לקוח משלה, והנתונים שלה נפרדים לגמרי.</div><div id="tl"><p class="empty">טוען…</p></div>`;
+  A.api("/tenants").then(list=>{
+    $("#tl").innerHTML=list.map(t=>`<div class="card" data-tn="${esc(t.slug)}"><div class="row"><h3>${esc(t.name)}</h3><span class="pill ${t.disabled?"new":"done"}">${t.disabled?"מושהית":"פעילה"}</span><span class="pill">${t.plan==="trial"?"ניסיון עד "+esc(t.trialEnds||""):esc(t.plan||"")}</span></div>
+      <div class="meta">${esc(t.owner||"")}${t.phone?" · <bdi>"+esc(t.phone)+"</bdi>":""}${t.email?" · "+esc(t.email):""} · נרשמה ${day(t.created)}</div>
+      <div class="meta">👤 ${t.clients} לקוחות · 👷 ${t.techs} טכנאים · 🔧 ${t.tickets} עבודות</div>
+      <div class="meta" dir="ltr" style="text-align:right">${location.origin}/t/${esc(t.slug)}/admin/</div>
+      <div class="row" style="margin-top:8px">${t.phone?`<a class="btn sm" target="_blank" href="${waLink(t.phone,"")}">WhatsApp</a>`:""}<button class="btn sm" data-tp="${t.disabled?"on":"off"}">${t.disabled?"▶️ הפעלה":"⏸️ השהיה"}</button><button class="btn sm" data-tr>+30 יום ניסיון</button></div></div>`).join("")||'<p class="empty">עוד אין חברות. שלח לחברות התקנה את הקישור לדף ההרשמה.</p>';
+    document.querySelectorAll("[data-tp]").forEach(b=>b.onclick=async()=>{const slug=b.closest("[data-tn]").dataset.tn;if(b.dataset.tp==="off"&&!confirm("להשהות את החברה? הם לא יוכלו להיכנס עד שתפעיל שוב."))return;await A.send("/tenants/"+slug,"PATCH",{disabled:b.dataset.tp==="off"});render()});
+    document.querySelectorAll("[data-tr]").forEach(b=>b.onclick=async()=>{const slug=b.closest("[data-tn]").dataset.tn,t=list.find(x=>x.slug===slug);const base=t.trialEnds&&t.trialEnds>new Date().toISOString().slice(0,10)?new Date(t.trialEnds+"T12:00"):new Date();base.setDate(base.getDate()+30);await A.send("/tenants/"+slug,"PATCH",{trialEnds:base.toISOString().slice(0,10),plan:"trial"});toast("הניסיון הוארך");render()});
+  }).catch(e=>{$("#tl").innerHTML=`<p class="empty">${esc(e.message)}</p>`});
+};
 
 /* ---------- calls ---------- */
 const CALL_DIR={out:"📤 יוצאת",in:"📥 נכנסת",missed:"❗ לא נענתה"};
@@ -972,6 +986,12 @@ VIEWS.reviews=()=>{
 /* ---------- settings ---------- */
 VIEWS.settings=()=>{
   $("#main").innerHTML=`<h2>הגדרות</h2>
+  ${UI.TEN?`<div class="card"><h3>🏷️ פרטי החברה</h3><p class="meta">השם, הלוגו והטלפון מופיעים במשרד, באפליקציה של הטכנאים, באזור הלקוח ובהודעות ללקוחות.</p>
+  <div class="row" style="align-items:center;gap:12px"><span id="blp"><img class="thumb" src="${esc(UI.BRAND.logo||"/icons/app-192.png")}" alt=""></span><label class="btn sm">📷 העלאת לוגו<input type="file" id="blf" accept="image/*" hidden></label></div>
+  <div class="grid2"><label>שם החברה<input id="bnm" value="${esc(UI.BRAND.name||"")}"></label><label>טלפון לשירות<input id="bph" type="tel" dir="ltr" value="${esc(UI.BRAND.phone||"")}"></label></div>
+  <label>אזור שירות<input id="bar" value="${esc(UI.BRAND.area||"")}" placeholder="למשל: Brooklyn, Queens, NJ"></label>
+  <div class="meta" dir="ltr" style="text-align:right">${location.origin}${UI.BASE}/admin/ · ${location.origin}${UI.BASE}/tech/ · ${location.origin}${UI.BASE}/portal/</div>
+  <div class="row"><button class="btn gold" id="bsv">שמירה</button></div></div>`:""}
   <div class="card"><h3>💲 מחירי שירות</h3><p class="meta">אלה המחירים שהטכנאי מקבל בכפתורים של הצעת מחיר וחשבונית. בכל עבודה אפשר לשנות.</p>
   <div class="grid2"><label>קריאת טכנאי ($)<input id="rcall" type="number" inputmode="decimal" dir="ltr"></label><label>שעת עבודה ($)<input id="rhour" type="number" inputmode="decimal" dir="ltr"></label></div>
   <div class="row"><button class="btn" id="rsv">שמירה</button></div></div>
@@ -984,12 +1004,15 @@ VIEWS.settings=()=>{
   <p class="meta">הנציג עונה ללקוחות באתר ובאזור האישי, פותר תקלות בסיסיות, ופותח פנייה או תקלה כשצריך טכנאי. לטכנאים הוא נותן תמיכה טכנית. כדי לחבר: פותחים חשבון ב-console.anthropic.com, יוצרים API key, ומדביקים אותו כאן. התשלום לפי שימוש.</p>
   <label>API key<input id="aik" dir="ltr" autocomplete="off" placeholder="sk-ant-..."></label>
   <div class="row"><button class="btn gold" id="ais">שמירה</button>${S.health.ai?'<button class="btn" id="aio">כיבוי הנציג</button>':""}<a class="btn" href="/" target="_blank">לנסות באתר</a></div><div class="info" id="air"></div></div>
-  <div class="card"><h3>תשלומים באשראי (Stripe)</h3><p class="${S.health.payments?"ok":"bad"}">${S.health.payments?"✓ מחובר":"✗ עוד לא מחובר"}</p>
+  <div class="card" ${UI.TEN?"hidden":""}><h3>תשלומים באשראי (Stripe)</h3><p class="${S.health.payments?"ok":"bad"}">${S.health.payments?"✓ מחובר":"✗ עוד לא מחובר"}</p>
   <p class="meta">כדי לחבר: פותחים חשבון ב-stripe.com, ובנטליפיי מוסיפים שני משתנים: STRIPE_SECRET_KEY ו-STRIPE_WEBHOOK_SECRET. כתובת ה-Webhook ב-Stripe: <span dir="ltr">${location.origin}/api/stripe-webhook</span></p></div>
   <div class="card"><h3>קישורים</h3>
   <p>אזור לקוח: <a href="/portal/" target="_blank" dir="ltr">${location.origin}/portal/</a></p>
   <p>אפליקציית טכנאים: <a href="/tech/" target="_blank" dir="ltr">${location.origin}/tech/</a></p></div>`;
   A.api("/phone-settings").then(r=>{$("#phs")&&($("#phs").textContent=r.ready?"✓ הפרטים נשמרו · "+r.number+" (החיבור לשיחות ייבנה בשלב הבא)":"✗ עוד לא מחובר");$("#pnum")&&($("#pnum").value=r.number||"")}).catch(()=>{});
+  let blogo="";
+  $("#blf")&&($("#blf").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=await A.api("/upload",{method:"POST",headers:{"content-type":"image/jpeg"},body:await resizeImage(f)});blogo=r.url;$("#blp").innerHTML=`<img class="thumb" src="${esc(blogo)}" alt="">`}catch(err){toast(err.message)}});
+  $("#bsv")&&($("#bsv").onclick=async()=>{const val={name:v(document,"bnm").trim(),phone:v(document,"bph").trim(),area:v(document,"bar").trim(),...(blogo?{logo:blogo}:{})};if(!val.name){toast("צריך שם");return}try{await A.send("/brand","POST",val);toast("נשמר");setTimeout(()=>location.reload(),600)}catch(e){toast(e.message)}});
   A.api("/rates").then(r=>{$("#rcall")&&($("#rcall").value=r.call);$("#rhour")&&($("#rhour").value=r.hour)}).catch(()=>{});
   $("#rsv").onclick=async()=>{try{await A.send("/rates","POST",{call:v(document,"rcall"),hour:v(document,"rhour")});toast("המחירים נשמרו")}catch(e){toast(e.message)}};
   $("#psv").onclick=async()=>{try{const r=await A.send("/phone-settings","POST",{sid:v(document,"psid"),token:v(document,"ptok"),number:v(document,"pnum")});$("#phs").textContent=r.ready?"✓ הפרטים נשמרו · "+r.number:"חסר פרט";toast("נשמר")}catch(e){toast(e.message)}};
@@ -1000,7 +1023,7 @@ VIEWS.settings=()=>{
 A.token?loadAll():render();
 
 /* installable app */
-if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/admin/sw.js",{scope:"/admin/"}).catch(()=>{}));
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register(UI.BASE+"/admin/sw.js",{scope:UI.BASE+"/admin/"}).catch(()=>{}));
 let INSTALL_EV=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();INSTALL_EV=e;showInstall()});
 const isApp=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 function showInstall(){if(isApp()||document.getElementById("instBtn"))return;let n=0;try{n=+localStorage.getItem("ay-inst")||0;localStorage.setItem("ay-inst",n+1)}catch(e){}if(n>=4&&!INSTALL_EV)return;const b=document.createElement("button");b.id="instBtn";b.className="btn gold";b.textContent="📲 התקנת האפליקציה";
