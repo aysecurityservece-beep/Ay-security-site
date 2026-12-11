@@ -215,6 +215,17 @@ function editClient(id){
   d.querySelector("#dl").onclick=async()=>{if(await del("clients",id,"למחוק את הלקוח?")){d.close();render()}};
 }
 
+/* ---------- catalog <-> stock link ---------- */
+const prodOf=i=>i&&(S.products.find(p=>p.id===i.pid)||S.products.find(p=>(p.brand+" "+p.name)===i.name||p.code&&p.code===i.name||p.name===i.name));
+const invThumb=i=>{const p=prodOf(i);return p&&p.img?`<img class="thumb" src="${esc(imgSrc(p))}" alt="" loading="lazy">`:`<span class="thumb">${esc(String(i.name||"").slice(0,10))}</span>`};
+function catalogPicker(onPick){
+  const d=openDlg(`<h3>📚 הוספה מהקטלוג (${S.products.length})</h3><input id="cpq" placeholder="חפש דגם, חברה או סוג"><div class="plist" id="cpl" style="margin-top:10px;max-height:60vh;overflow:auto"></div><div class="row"><button class="btn" id="cpx">סגירה</button></div>`);
+  const draw=()=>{const s=v(d,"cpq").toLowerCase().trim();const list=S.products.filter(p=>!s||(p.brand+" "+p.name+" "+p.code+" "+p.desc).toLowerCase().includes(s)).slice(0,60);
+    d.querySelector("#cpl").innerHTML=list.map(p=>{const inS=S.inventory.find(i=>prodOf(i)===p);return `<div class="prow" data-cp="${p.id}" style="cursor:pointer">${p.img?`<img class="thumb" src="${esc(imgSrc(p))}" alt="" loading="lazy">`:`<span class="thumb">${esc(p.name).slice(0,10)}</span>`}<div><b dir="ltr">${esc(p.brand)} · ${esc(p.name)}</b><div class="meta">${esc(p.desc||"")}</div></div><span class="meta">${inS?"במלאי "+((+inS.qty||0)):"＋"}</span></div>`}).join("")||'<p class="empty">לא נמצא</p>';
+    d.querySelectorAll("[data-cp]").forEach(r=>r.onclick=()=>{d.close();onPick(S.products.find(p=>p.id===r.dataset.cp))})};
+  d.querySelector("#cpq").oninput=draw;d.querySelector("#cpx").onclick=()=>d.close();draw();
+}
+
 /* ---------- maintenance ---------- */
 const addMonths=(d,n)=>{const x=new Date((d||new Date().toISOString().slice(0,10))+"T12:00");x.setMonth(x.getMonth()+n);return x.toISOString().slice(0,10)};
 const maintDue=()=>{const lim=new Date(Date.now()+14*864e5).toISOString().slice(0,10);return S.clients.filter(c=>c.maintEvery&&c.maintNext&&c.maintNext<=lim).sort((a,b)=>a.maintNext.localeCompare(b.maintNext))};
@@ -715,26 +726,31 @@ function editProduct(id){
 /* ---------- inventory ---------- */
 VIEWS.inventory=()=>{
   const low=i=>(+i.min||0)>0&&(+i.qty||0)<=+i.min;
-  $("#main").innerHTML=head("מלאי","+ פריט")+`<button class="btn gold" id="scan" style="width:100%;margin-bottom:12px">📷 סריקת ברקוד</button>
+  const value=S.inventory.reduce((a,i)=>{const c=+i.cost||+(prodOf(i)||{}).cost||0;return a+c*((+i.qty||0)+Object.values(i.vans||{}).reduce((x,n)=>x+(+n||0),0))},0);
+  $("#main").innerHTML=head("מלאי","+ פריט")+`<div class="grid2" style="margin-bottom:12px"><button class="btn gold" id="scan">📷 סריקת ברקוד</button><button class="btn" id="fromcat">📚 הוספה מהקטלוג</button></div>
+  <div class="meta" style="margin-bottom:10px">${S.inventory.length} פריטים${value?` · שווי מלאי (לפי מחיר קנייה): <b>${money(value)}</b>`:""}</div>
   <div class="grid2" style="margin-bottom:12px"><input id="iq" placeholder="חיפוש פריט או ברקוד" value="${esc(S.iq||"")}"><select id="iloc"><option value="">📦 כל המיקומים</option><option value="main" ${S.iloc==="main"?"selected":""}>🏬 מחסן ראשי</option>${S.techs.map(t=>`<option value="${t.id}" ${S.iloc===t.id?"selected":""}>🚚 רכב: ${esc(t.name)}</option>`).join("")}</select></div><div id="il"></div>
   <h2 style="margin-top:24px">מי לקח מה מהמחסן</h2><select id="itech" style="margin-bottom:8px"><option value="">כל הטכנאים</option>${S.techs.map(t=>`<option value="${t.id}" ${S.itech===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select><div id="itk"></div>
   <h2 style="margin-top:24px">תנועות אחרונות</h2>${S.moves.slice(0,15).map(m=>`<div class="meta">${when(m.created)} · <b dir="ltr">${esc(m.name)}</b> <span class="${m.delta>0?"ok":"bad"}">${m.delta>0?"+":""}${m.delta}</span> ${m.reason?"· "+esc(m.reason):""} ${m.client?"· "+esc(clientName(m.client)):""} ${m.by&&m.by!=="admin"?"· "+esc(techName(m.by)):""}</div>`).join("")||'<p class="meta">עוד אין תנועות</p>'}`;
   const vanTot=i=>Object.values(i.vans||{}).reduce((a,n)=>a+(+n||0),0);
   const qtyAt=i=>!S.iloc?(+i.qty||0)+vanTot(i):S.iloc==="main"?(+i.qty||0):(+(i.vans||{})[S.iloc]||0);
   const draw=()=>{const s=(S.iq||"").toLowerCase();const list=S.inventory.filter(i=>(!s||[i.name,i.barcode,i.sku,i.location].join(" ").toLowerCase().includes(s))&&(!S.iloc||qtyAt(i)>0));
-    $("#il").innerHTML=list.map(i=>{const vans=Object.entries(i.vans||{}).filter(([,n])=>+n>0);return `<div class="card" data-iv="${i.id}"><div class="row"><h3 dir="ltr">${esc(i.name)}</h3>${low(i)?'<span class="pill new">מלאי נמוך</span>':""}<span style="flex:1"></span><span class="tot">${qtyAt(i)}</span></div><div class="meta" dir="ltr" style="text-align:right">${esc(i.barcode||"")} ${i.location?"· "+esc(i.location):""}</div>
+    $("#il").innerHTML=list.map(i=>{const vans=Object.entries(i.vans||{}).filter(([,n])=>+n>0),pr=prodOf(i);return `<div class="card" data-iv="${i.id}"><div class="row" style="align-items:center">${invThumb(i)}<div style="flex:1;min-width:0"><h3 dir="ltr">${esc(i.name)}</h3>${pr?`<div class="meta">${esc(pr.brand)}${pr.desc?" · "+esc(pr.desc):""}</div>`:""}</div>${low(i)?'<span class="pill new">מלאי נמוך</span>':""}<span style="flex:1"></span><span class="tot">${qtyAt(i)}</span></div><div class="meta" dir="ltr" style="text-align:right">${esc(i.barcode||"")} ${i.location?"· "+esc(i.location):""}</div>
     ${!S.iloc&&vans.length?`<div class="meta">🏬 מחסן ${+i.qty||0} · ${vans.map(([k,n])=>`🚚 ${esc(techName(k)||"רכב")} ${n}`).join(" · ")}</div>`:""}</div>`}).join("")||'<p class="empty">'+(S.iloc?"אין ציוד במיקום הזה":"עוד אין פריטים. סרוק ברקוד כדי להוסיף.")+'</p>';
     document.querySelectorAll("[data-iv]").forEach(c=>c.onclick=()=>editItem(c.dataset.iv))};
   const drawTk=()=>{const out=S.moves.filter(m=>m.delta<0&&m.by&&m.by!=="admin"&&(!S.itech||m.by===S.itech));const by=new Map();
     out.forEach(m=>{const k=m.by+"|"+m.name;const r=by.get(k)||{by:m.by,name:m.name,n:0,last:m.created,clients:new Set()};r.n+=-m.delta;if(m.client)r.clients.add(clientName(m.client));by.set(k,r)});
     $("#itk").innerHTML=[...by.values()].sort((a,b)=>String(b.last).localeCompare(String(a.last))).slice(0,60).map(r=>`<div class="meta"><b>${esc(techName(r.by)||"טכנאי")}</b> · <span dir="ltr">${esc(r.name)}</span> × ${r.n}${r.clients.size?" · ל: "+esc([...r.clients].join(", ")):""}</div>`).join("")||'<p class="meta">עוד לא נרשם ציוד שטכנאים לקחו</p>'};
   $("#itech").onchange=e=>{S.itech=e.target.value;drawTk()};drawTk();
-  $("#iloc").onchange=e=>{S.iloc=e.target.value;draw()};  $("#iq").oninput=e=>{S.iq=e.target.value;draw()};$("#add").onclick=()=>editItem(null);$("#scan").onclick=()=>scanDialog();draw();
+  $("#iloc").onchange=e=>{S.iloc=e.target.value;draw()};  $("#iq").oninput=e=>{S.iq=e.target.value;draw()};$("#add").onclick=()=>editItem(null);$("#fromcat").onclick=()=>catalogPicker(p=>{const ex=S.inventory.find(i=>prodOf(i)===p);ex?editItem(ex.id):editItem(null,"",p)});$("#scan").onclick=()=>scanDialog();draw();
 };
-function editItem(id,barcode){
-  const i=id?S.inventory.find(x=>x.id===id):{barcode:barcode||"",qty:0};
+function editItem(id,barcode,prod){
+  const i=id?S.inventory.find(x=>x.id===id):{barcode:barcode||"",qty:0,...(prod?{name:prod.brand+" "+prod.name,pid:prod.id,cost:prod.cost??""}:{})};
+  let pid=i.pid||(prodOf(i)||{}).id||"";
   const d=openDlg(`<h3>${id?"פריט במלאי":"פריט חדש"}</h3>
-  <label>שם / דגם<input id="in" dir="ltr" value="${esc(i.name)}" list="plist"></label><datalist id="plist">${S.products.slice(0,600).map(p=>`<option value="${esc(p.brand+" "+p.name)}">`).join("")}</datalist>
+  <div class="row" style="align-items:center;gap:12px"><span id="iph">${invThumb(i)}</span><button class="btn sm" id="ipick" type="button">📚 בחירה מהקטלוג</button></div>
+  <label>שם / דגם<input id="in" dir="ltr" value="${esc(i.name)}" list="plist"></label>
+  <label>מחיר קנייה ($)<input id="icost" type="number" inputmode="decimal" dir="ltr" value="${esc(i.cost)}"></label><datalist id="plist">${S.products.slice(0,600).map(p=>`<option value="${esc(p.brand+" "+p.name)}">`).join("")}</datalist>
   <div class="grid2"><label>ברקוד<input id="ib" dir="ltr" value="${esc(i.barcode)}"></label><label>מיקום במחסן<input id="il2" value="${esc(i.location)}"></label></div>
   <div class="grid2"><label>כמות<input id="iqt" type="number" inputmode="numeric" value="${esc(i.qty)}"></label><label>התראה מתחת ל-<input id="imin" type="number" inputmode="numeric" value="${esc(i.min)}"></label></div>
   ${Object.entries(i.vans||{}).filter(([,n])=>+n>0).map(([k,n])=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span>🚚 ברכב של ${esc(techName(k)||"טכנאי")}: <b>${n}</b></span><button class="btn sm" data-ret="${k}">↩️ החזרה למחסן</button></div>`).join("")}
@@ -742,7 +758,11 @@ function editItem(id,barcode){
   <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?'<button class="btn red" id="dl">מחיקה</button>':""}</div>`);
   d.querySelectorAll("[data-ret]").forEach(b=>b.onclick=async()=>{const k=b.dataset.ret,n=+(i.vans||{})[k]||0;const q=parseInt(prompt(`כמה להחזיר מהרכב של ${techName(k)} למחסן?`,n));if(!q||q<1)return;const m=Math.min(q,n);
     try{await save("inventory",id,{vans:{...i.vans,[k]:n-m},qty:(+i.qty||0)+m});await A.send("/moves","POST",{item:i.id,name:i.name,delta:m,reason:"החזרה מרכב למחסן",by:k}).then(r=>S.moves.unshift(r)).catch(()=>{});d.close();go("inventory");toast("הוחזר למחסן")}catch(e){toast(e.message)}});
-  d.querySelector("#sv").onclick=async()=>{const val={name:v(d,"in"),barcode:v(d,"ib"),location:v(d,"il2"),qty:+v(d,"iqt")||0,min:+v(d,"imin")||0};if(!val.name){d.querySelector("#ierr").textContent="צריך שם";return}
+  const relink=()=>{const p=S.products.find(x=>(x.brand+" "+x.name)===v(d,"in").trim());if(p){pid=p.id;if(!v(d,"icost")&&p.cost!=null)d.querySelector("#icost").value=p.cost}d.querySelector("#iph").innerHTML=invThumb({name:v(d,"in"),pid})};
+  d.querySelector("#in").onchange=()=>{pid="";relink()};
+  d.querySelector("#ipick").onclick=()=>{d.close();catalogPicker(p=>editItem(id,v(d,"ib"),p))};
+  if(prod&&id){d.querySelector("#in").value=prod.brand+" "+prod.name;pid=prod.id;relink()}
+  d.querySelector("#sv").onclick=async()=>{const val={name:v(d,"in"),barcode:v(d,"ib"),location:v(d,"il2"),qty:+v(d,"iqt")||0,min:+v(d,"imin")||0,cost:v(d,"icost")===""?"":+v(d,"icost"),pid};if(!val.name){d.querySelector("#ierr").textContent="צריך שם";return}
     try{await save("inventory",id,val);d.close();go("inventory");toast("נשמר")}catch(e){d.querySelector("#ierr").textContent=e.message==="barcode already used"?"הברקוד הזה כבר קיים":e.message}};
   id&&(d.querySelector("#dl").onclick=async()=>{if(await del("inventory",id)){d.close();render()}});
 }
