@@ -392,6 +392,23 @@ async function handle(req) {
         return json(j);
       }
       if (route === "inventory" && method === "GET") return json(await readList("inventory"));
+      // quote / invoice from the field: for a job assigned to this technician
+      if ((route === "quotes" || route === "invoices") && method === "POST" && !id) {
+        const b = cleanObj(await body(req), 4000);
+        const tickets = await readList("tickets");
+        const job = tickets.find((x) => x.id === b.job && x.tech === t.id);
+        if (!job) return fail("not allowed", 403);
+        const items = (b.items || []).slice(0, 60).map((i) => ({ name: clean(String(i.name || ""), 200), qty: Math.max(1, parseInt(i.qty) || 1), price: r2(i.price) })).filter((i) => i.name);
+        if (!items.length && !(+b.labor > 0)) return fail("add at least one line");
+        const list = await readList(route);
+        const doc = { id: uid(), created: now(), client: job.client, items, labor: r2(b.labor), notes: clean(b.notes, 1000), ticket: job.id, by: t.id };
+        if (route === "quotes") doc.status = "sent";
+        else Object.assign(doc, { number: await nextNumber("invoice"), payKey: randKey(), status: "unpaid", due: new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10) });
+        list.unshift(doc);
+        await writeList(route, list);
+        const client = (await readList("clients")).find((c) => c.id === job.client) || {};
+        return json({ ...doc, total: docTotal(doc), client: { name: client.name, phone: client.phone }, link: route === "invoices" ? `${base()}/pay/?i=${doc.id}&k=${doc.payKey}` : `${base()}/portal/` }, 201);
+      }
       // equipment on site: technicians see and update it for clients they have a job with
       if (route === "devices") {
         const tickets = await readList("tickets");

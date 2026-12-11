@@ -18,7 +18,8 @@
 .hero{background:linear-gradient(160deg,#14306e,#0b1a38);border:1px solid rgba(212,176,106,.5);border-radius:18px;padding:16px;margin-top:6px}
 .big{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:54px;margin-top:10px;font:inherit;font-size:17px;font-weight:700;color:#e9eefb;background:rgba(255,255,255,.07);border:1px solid rgba(140,170,230,.35);border-radius:14px;text-decoration:none;cursor:pointer}
 .big.gold{background:linear-gradient(100deg,#b38a42,#e9d08f 50%,#c39a50);color:#071430;border:0;min-height:64px;font-size:20px}
-.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g3 .big{margin-top:10px;font-size:15px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#fi .it{display:grid;grid-template-columns:1fr 54px 76px 36px;gap:6px;margin-bottom:6px;align-items:center}#fi .it input{min-width:0;padding:8px}#fi .it .btn{padding:0;min-height:38px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g3 .big{margin-top:10px;font-size:15px}
 .jrow{display:flex;gap:10px;align-items:center;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(140,170,230,.2);margin-bottom:8px;cursor:pointer}.jrow .jt{font-weight:700}
 .tbar{position:fixed;inset:auto 0 0 0;z-index:30;display:flex;background:#071430;border-top:1px solid rgba(212,176,106,.35);padding-bottom:env(safe-area-inset-bottom)}
 .tbar button{flex:1;font:inherit;font-size:22px;color:#9fb0d4;background:none;border:0;padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}.tbar button span{font-size:12px}.tbar button.on{color:#e0c27e}
@@ -30,7 +31,7 @@
 <script src="/assets/ui.js"></script>
 <script>
 "use strict";
-const {$,esc,when,toast,openDlg,resizeImage,waLink}=UI;
+const {$,esc,when,toast,openDlg,resizeImage,waLink,money}=UI;
 const T=UI.session("ay-tech");T.onLogout=()=>render();
 const ST={open:"חדשה",progress:"בעבודה",done:"הסתיימה"};
 const INSTALL=["לא התחיל","חיווט","התקנת ציוד","הגדרות","בדיקות","הושלם"];
@@ -90,6 +91,7 @@ function render(){
   document.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>update(b.closest("[data-j]").dataset.j));
   document.querySelectorAll("[data-ev]").forEach(b=>b.onclick=()=>clockEvent(b.closest("[data-j]").dataset.j,b.dataset.ev));
   document.querySelectorAll("[data-fin]").forEach(b=>b.onclick=()=>update(b.closest("[data-j]").dataset.j,true));
+  document.querySelectorAll("[data-doc]").forEach(b=>b.onclick=()=>fieldDoc(D.jobs.find(x=>x.id===b.closest("[data-j]").dataset.j),b.dataset.doc));
   document.querySelectorAll("[data-dv]").forEach(b=>b.onclick=()=>siteDevices(D.jobs.find(x=>x.id===b.closest("[data-j]").dataset.j)));
   document.querySelectorAll("[data-ck]").forEach(cb=>cb.onchange=async()=>{const j=D.jobs.find(x=>x.id===cb.closest("[data-j]").dataset.j);const done=(j.checklist||[]).map((_,i)=>!!(j.checksDone||[])[i]);done[+cb.dataset.ck]=cb.checked;
     try{const u=await T.send("/jobs/"+j.id,"PATCH",{checksDone:done});j.checksDone=u.checksDone;render()}catch(e){toast(e.message);cb.checked=!cb.checked}});
@@ -102,7 +104,8 @@ function jobCard(j){const c=j.clientInfo||{},cl=j.checklist||[],dn=j.checksDone|
   ${kit.length?`<div style="margin:8px 0"><b>📦 ציוד</b>${j.kitStatus?` <span class="pill ${j.kitStatus==="ready"||j.kitStatus==="taken"?"done":"open"}">${KIT_ST[j.kitStatus]}</span>`:""}${kit.map(k=>`<div class="meta">• ${esc(k.qty)} × <span dir="ltr">${esc(k.name)}</span></div>`).join("")}</div>`:""}
   ${j.installStatus?`<div class="meta">שלב: ${esc(j.installStatus)}</div>`:""}
   ${(j.photos||[]).length?`<div class="photos">${j.photos.map(p=>`<img src="${esc(p)}" alt="">`).join("")}</div>`:""}
-  <div class="row" style="margin-top:8px">${c.address?`<a class="btn sm" target="_blank" href="${wazeLink(c.address)}">🚗 Waze</a><a class="btn sm" target="_blank" href="${mapLink(c.address)}">🧭 Google</a>`:""}${c.phone?`<a class="btn sm" href="tel:${esc(c.phone)}">📞</a>`:""}<button class="btn sm" data-u>📷 עדכון</button><button class="btn sm" data-dv>📍 ציוד באתר</button></div>${clockHtml(j)}</div>`}
+  <div class="row" style="margin-top:8px">${c.address?`<a class="btn sm" target="_blank" href="${wazeLink(c.address)}">🚗 Waze</a><a class="btn sm" target="_blank" href="${mapLink(c.address)}">🧭 Google</a>`:""}${c.phone?`<a class="btn sm" href="tel:${esc(c.phone)}">📞</a>`:""}<button class="btn sm" data-u>📷 עדכון</button><button class="btn sm" data-dv>📍 ציוד באתר</button></div>
+  <div class="g2"><button class="big" data-doc="quote">📝 הצעת מחיר</button><button class="big" data-doc="invoice">🧾 חשבונית</button></div>${clockHtml(j)}</div>`}
 const hm=x=>x?new Date(x).toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"}):"";
 const mins=(a,b)=>a&&b?Math.max(0,Math.round((new Date(b)-new Date(a))/6e4)):0;
 const dur=m=>m>=60?`${Math.floor(m/60)} ש' ${m%60} דק'`:`${m} דק'`;
@@ -116,6 +119,42 @@ function clockHtml(j){if(j.status==="done"&&!j.startedAt)return "";
 function clockEvent(id,ev,extra){const j=D.jobs.find(x=>x.id===id);
   const go=async pos=>{try{const u=await T.send("/jobs/"+id,"PATCH",{event:ev,lat:pos?.coords.latitude,lng:pos?.coords.longitude,...(extra||{})});Object.assign(j,u);render();toast({travel:"בהצלחה בדרך",arrived:"נרשם שהגעת",start:"השעון התחיל",finish:"העבודה הסתיימה ✓"}[ev])}catch(e){toast(e.message)}};
   navigator.geolocation?navigator.geolocation.getCurrentPosition(go,()=>go(null),{timeout:8000,enableHighAccuracy:true}):go(null)}
+/* quote or invoice made on site and sent to the client on WhatsApp */
+let CAT=null;
+async function fieldDoc(j,kind){
+  if(!CAT){try{CAT=await (await fetch("/api/products",{headers:UI.TEN?{"x-tenant":UI.TEN}:{}})).json()}catch(e){CAT=[]}}
+  const inv=kind==="invoice",c=j.clientInfo||{};
+  const doc={items:inv?(j.kit||[]).map(k=>({name:k.name,qty:k.qty,price:""})):[],labor:"",notes:""};
+  const d=openDlg(`<h3>${inv?"🧾 חשבונית":"📝 הצעת מחיר"} · ${esc(c.name||"")}</h3>
+  <label>הוספת מוצר<input id="fq" placeholder="חפש דגם או שם"></label><div class="sug" id="fsg" hidden></div>
+  <div id="fi"></div><button class="btn sm" id="fadd" type="button">+ שורה חופשית</button>
+  <div class="grid2" style="margin-top:8px"><button class="btn sm" type="button" data-fee="85">+ קריאת שירות $85</button><button class="btn sm" type="button" data-fee="150">+ שעת עבודה $150</button></div>
+  <label>עבודה והתקנה ($)<input id="fl" type="number" inputmode="decimal" dir="ltr"></label>
+  <label>הערה ללקוח<input id="fn" placeholder="${inv?"למשל: הוחלף ספק כוח למצלמה בכניסה":"למשל: מצלמה חדשה בחניה כולל חיווט"}"></label>
+  <div style="font-size:22px;font-weight:800;margin:10px 0">סה"כ: <span id="ft">$0</span></div>
+  <div class="err" id="fe"></div>
+  <button class="big gold" id="fsend">💬 שמירה ושליחה ללקוח בוואטסאפ</button>`);
+  const tot=()=>{doc.labor=d.querySelector("#fl").value;const t=doc.items.reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0)+(+doc.labor||0);d.querySelector("#ft").textContent=money(t);return t};
+  const draw=()=>{d.querySelector("#fi").innerHTML=doc.items.map((it,i)=>`<div class="it"><input value="${esc(it.name)}" data-f="name" data-i="${i}" dir="ltr" placeholder="מוצר"><input value="${esc(it.qty)}" data-f="qty" data-i="${i}" type="number" inputmode="numeric"><input value="${esc(it.price)}" data-f="price" data-i="${i}" type="number" inputmode="decimal" dir="ltr" placeholder="$"><button class="btn sm red" data-x="${i}" type="button">×</button></div>`).join("");
+    d.querySelectorAll("#fi input").forEach(x=>x.oninput=()=>{doc.items[x.dataset.i][x.dataset.f]=x.value;tot()});
+    d.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{doc.items.splice(+b.dataset.x,1);draw()});tot()};
+  d.querySelector("#fl").oninput=tot;
+  d.querySelector("#fadd").onclick=()=>{doc.items.push({name:"",qty:1,price:""});draw()};
+  d.querySelectorAll("[data-fee]").forEach(b=>b.onclick=()=>{doc.items.push({name:b.dataset.fee==="85"?"Service call":"Labor (1 hour)",qty:1,price:+b.dataset.fee});draw()});
+  d.querySelector("#fq").oninput=e=>{const q=e.target.value.toLowerCase().trim(),box=d.querySelector("#fsg");if(q.length<2){box.hidden=true;return}
+    const m=CAT.filter(p=>(p.brand+" "+p.name+" "+(p.desc_en||"")).toLowerCase().includes(q)).slice(0,12);box.hidden=!m.length;
+    box.innerHTML=m.map(p=>`<button type="button" data-p="${p.id}" dir="ltr">${esc(p.brand)} ${esc(p.name)}${p.price!=null?" · "+money(p.price):""}</button>`).join("");
+    box.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const p=CAT.find(x=>x.id===b.dataset.p);doc.items.push({name:p.brand+" "+p.name,qty:1,price:p.price??""});e.target.value="";box.hidden=true;draw()})};
+  draw();
+  d.querySelector("#fsend").onclick=async()=>{const b=d.querySelector("#fsend");if(doc.items.some(i=>i.name&&(i.price===""||i.price==null))){d.querySelector("#fe").textContent="חסר מחיר באחת השורות";return}
+    b.disabled=true;
+    try{const r=await T.send("/"+(inv?"invoices":"quotes"),"POST",{job:j.id,items:doc.items,labor:doc.labor,notes:d.querySelector("#fn").value});
+      const lines=r.items.map(i=>`• ${i.qty} x ${i.name} – ${money(i.qty*i.price)}`).join("\n")+(+r.labor?`\n• Installation & labor – ${money(r.labor)}`:"");
+      const msg=inv?`Hello ${c.name||""},\nAY Security invoice #${r.number}\n${lines}\nTotal: ${money(r.total)}\n${r.notes?r.notes+"\n":""}\nPay securely: ${location.origin}${r.link}\nThank you! 929-392-8260`
+        :`Hello ${c.name||""},\nAY Security price quote:\n${lines}\nTotal: ${money(r.total)}\n${r.notes?r.notes+"\n":""}\nApprove it in your client area: ${location.origin}${r.link}\nor just reply "OK" here. 929-392-8260`;
+      d.close();window.open(waLink(c.phone,msg),"_blank");toast(inv?"החשבונית נשמרה ב-CRM":"ההצעה נשמרה ב-CRM")}
+    catch(e){d.querySelector("#fe").textContent=e.message==="add at least one line"?"צריך לפחות שורה אחת":e.message;b.disabled=false}};
+}
 async function siteDevices(j){
   const draw=async()=>{let list=[];try{list=await T.api("/devices?client="+encodeURIComponent(j.client))}catch(e){toast(e.message);return}
     const d=openDlg(`<h3>📍 ציוד באתר · ${esc((j.clientInfo||{}).name||"")}</h3><p class="meta">רשום כל מצלמה ומכשיר: איפה הוא, דגם, IP ותמונה. המשרד רואה את זה מיד.</p>
