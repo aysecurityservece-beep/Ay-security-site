@@ -10,7 +10,7 @@ import {
 
 export const config = { path: "/api/*" };
 
-const ADMIN_COLLECTIONS = ["leads", "clients", "tickets", "quotes", "invoices", "techs", "inventory", "moves", "reviews", "cameras", "alerts"];
+const ADMIN_COLLECTIONS = ["leads", "clients", "tickets", "quotes", "invoices", "techs", "inventory", "moves", "reviews", "cameras", "alerts", "expenses", "orders"];
 const PRODUCT_FIELDS = ["id", "cat", "brand", "name", "desc", "desc_en", "price", "cost", "code", "img", "hidden", "featured"];
 
 function cleanProduct(p) {

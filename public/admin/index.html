@@ -29,7 +29,7 @@ const TICKET_ST={open:"פתוחה",progress:"בטיפול",done:"טופלה"};
 const QUOTE_ST={draft:"טיוטה",sent:"נשלחה",approved:"אושרה",rejected:"נדחתה"};
 const INV_ST={unpaid:"לא שולמה",paid:"שולמה",void:"בוטלה"};
 const MARKUP=0.15;
-const S={tab:"home",health:{},products:[],leads:[],clients:[],tickets:[],quotes:[],invoices:[],techs:[],inventory:[],moves:[],reviews:[],cameras:[],alerts:[],q:"",cat:"",brand:""};
+const S={expenses:[],orders:[],tab:"home",health:{},products:[],leads:[],clients:[],tickets:[],quotes:[],invoices:[],techs:[],inventory:[],moves:[],reviews:[],cameras:[],alerts:[],q:"",cat:"",brand:""};
 A.onLogout=()=>render();
 
 /* ---------- login ---------- */
@@ -52,7 +52,7 @@ function loginView(){
 /* ---------- shell ---------- */
 const ICONS={home:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',leads:'<path d="M4 4h16v12H7l-3 3z"/>',clients:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',tickets:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
 const TABS=[["home","ראשי"],["leads","פניות"],["clients","לקוחות"],["tickets","תקלות"],["more","עוד"]];
-const MORE=[["quotes","הצעות מחיר","בונים הצעה ושולחים ב-WhatsApp"],["invoices","חשבוניות ותשלום","קישור תשלום בכרטיס אשראי"],["products","מוצרים","מחירים, תמונות ומה מוצג באתר"],["inventory","מלאי וברקודים","סריקה, כניסה ויציאה מהמחסן"],["monitor","ניטור מצלמות","מי מחובר ומי נפל"],["schedule","סידור עבודה יומי","מי נוסע לאן ומתי, מסלול ושליחה לעובד"],["fleet","איפה הטכנאים עכשיו","מפה, מי בדרך, מי בעבודה ומאיזו שעה"],["timesheet","שעות עבודה","נסיעה וזמן בעבודה לכל טכנאי"],["warehouse","הכנת ציוד במחסן","מה להכין לכל עבודה ומה נמסר"],["techs","טכנאים","קוד כניסה ומיקום אחרון"],["reviews","ביקורות","אישור ביקורות לאתר"],["settings","הגדרות","תשלומים וכתובות חשובות"]];
+const MORE=[["quotes","הצעות מחיר","בונים הצעה ושולחים ב-WhatsApp"],["invoices","חשבוניות ותשלום","קישור תשלום בכרטיס אשראי"],["finance","כספים ודוחות","הכנסות, הוצאות, רווח וייצוא לרואה חשבון"],["orders","הזמנות מספקים","מלאי נמוך ← הזמנה ← קבלה למחסן"],["products","מוצרים","מחירים, תמונות ומה מוצג באתר"],["inventory","מלאי וברקודים","סריקה, כניסה ויציאה מהמחסן"],["monitor","ניטור מצלמות","מי מחובר ומי נפל"],["schedule","סידור עבודה יומי","מי נוסע לאן ומתי, מסלול ושליחה לעובד"],["fleet","איפה הטכנאים עכשיו","מפה, מי בדרך, מי בעבודה ומאיזו שעה"],["timesheet","שעות עבודה","נסיעה וזמן בעבודה לכל טכנאי"],["warehouse","הכנת ציוד במחסן","מה להכין לכל עבודה ומה נמסר"],["techs","טכנאים","קוד כניסה ומיקום אחרון"],["reviews","ביקורות","אישור ביקורות לאתר"],["settings","הגדרות","תשלומים וכתובות חשובות"]];
 const VIEWS={};
 function render(){
   if(!A.token)return loginView();
@@ -68,7 +68,7 @@ function render(){
 function go(t){S.tab=t;render();scrollTo(0,0)}
 async function loadAll(){
   render();
-  const keys=["products","leads","clients","tickets","quotes","invoices","techs","inventory","moves","reviews","cameras","alerts"];
+  const keys=["products","leads","clients","tickets","quotes","invoices","techs","inventory","moves","reviews","cameras","alerts","expenses","orders"];
   try{const [h,...res]=await Promise.all([A.api("/health"),...keys.map(k=>A.api("/"+k))]);S.health=h;keys.forEach((k,i)=>S[k]=res[i]);render()}
   catch(e){if(e.message!=="login")toast(e.message)}
 }
@@ -97,6 +97,7 @@ VIEWS.home=()=>{
   ${left?`<div class="card" style="margin-bottom:16px"><h3>🚀 צעדים ראשונים (${steps.length-left}/${steps.length})</h3><p class="meta">כשכל השלבים מסומנים, הכרטיס הזה ייעלם.</p>
     ${steps.map(([ok,t,g,b],i)=>`<div class="row" style="margin-top:8px;align-items:center"><span>${ok?"✅":"⬜"}</span><span style="flex:1;${ok?"opacity:.6;text-decoration:line-through":""}">${i+1}. ${t}</span>${ok?"":`<button class="btn sm gold" data-go="${g}">${b}</button>`}</div>`).join("")}
     <p class="meta" style="margin-top:10px">אחרי שמוסיפים טכנאי: עריכה ← "שליחת פרטי כניסה" שולח לו בוואטסאפ את הקישור לאפליקציה ואת הקוד.</p></div>`:""}
+  ${maintDue().length?`<div class="card" style="margin-bottom:16px"><h3>🛠️ ביקורי תחזוקה שמגיעים (${maintDue().length})</h3>${maintDue().map(c=>`<div class="row" style="margin-top:8px;align-items:center"><span style="flex:1">${esc(c.name)} · <span class="${c.maintNext<td?"bad":""}">${esc(c.maintNext)}</span></span><button class="btn sm gold" data-mnt="${c.id}">יצירת עבודה</button></div>`).join("")}</div>`:""}
   <div class="stats">
     <div class="stat" data-go="schedule"><b>${todayJobs}</b><span>עבודות היום</span></div>
     <div class="stat" data-go="leads"><b>${nl}</b><span>פניות חדשות</span></div>
@@ -110,6 +111,9 @@ VIEWS.home=()=>{
   <h2>פניות אחרונות</h2>${S.leads.slice(0,5).map(leadCard).join("")||'<p class="empty">עוד אין פניות מהאתר</p>'}`;
   document.querySelectorAll("[data-go]").forEach(e=>e.onclick=ev=>{ev.preventDefault();go(e.dataset.go)});
   bindLeads();
+  document.querySelectorAll("[data-mnt]").forEach(b=>b.onclick=async()=>{const c=S.clients.find(x=>x.id===b.dataset.mnt);
+    await save("tickets",null,{client:c.id,title:"ביקור שירות תקופתי",status:"open",checklist:JOB_TPL["ביקור שירות תקופתי"],brief:"ביקור תחזוקה לפי חוזה השירות",maint:true});
+    await save("clients",c.id,{maintNext:addMonths(c.maintNext,+c.maintEvery||12)});const t=S.tickets[0];render();editTicket(t.id)});
 };
 VIEWS.more=()=>{$("#main").innerHTML=`<h2>עוד</h2><div class="more">${MORE.map(([k,t,s])=>`<button data-go="${k}"><b>${t}</b><span>${s}</span></button>`).join("")}</div>`;document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go))};
 
@@ -121,15 +125,30 @@ function leadCard(l){
   <div class="row" style="margin-top:8px">${l.phone?`<a class="btn sm" href="tel:${esc(l.phone)}">📞 ${esc(l.phone)}</a><a class="btn sm" target="_blank" href="${waLink(l.phone,"")}">WhatsApp</a>`:""}<button class="btn sm" data-lead-edit>עדכון</button></div></div>`;
 }
 function bindLeads(){document.querySelectorAll("[data-lead-edit]").forEach(b=>b.onclick=()=>editLead(b.closest("[data-lead]").dataset.lead))}
-VIEWS.leads=()=>{$("#main").innerHTML=`<h2>פניות מהאתר</h2>${S.leads.map(leadCard).join("")||'<p class="empty">כשמישהו ימלא טופס או ישלח הזמנה באתר, זה יופיע כאן</p>'}`;bindLeads()};
+VIEWS.leads=()=>{
+  const st=S.lst||"open",open=S.leads.filter(l=>l.status!=="won"&&l.status!=="lost");
+  const cnt=k=>S.leads.filter(l=>l.status===k).length;
+  const list=st==="open"?open:S.leads.filter(l=>l.status===st);
+  const won=S.leads.filter(l=>l.status==="won").length,closed=won+cnt("lost");
+  $("#main").innerHTML=`<div class="row" style="justify-content:space-between"><h2>פניות ומכירות</h2><button class="btn gold" id="addl">+ פנייה</button></div>
+  <div class="stats" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px"><div class="stat"><b>${open.length}</b><span>פתוחות</span></div><div class="stat"><b>${won}</b><span>נסגרו</span></div><div class="stat"><b>${closed?Math.round(won/closed*100):0}%</b><span>אחוז סגירה</span></div></div>
+  <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:12px">${[["open","כל הפתוחות",open.length],...Object.entries(LEAD_ST).map(([k,t])=>[k,t,cnt(k)])].map(([k,t,n])=>`<button class="btn sm ${st===k?"gold":""}" data-lst="${k}">${t} (${n})</button>`).join("")}</div>
+  ${list.map(leadCard).join("")||'<p class="empty">אין פניות כאן</p>'}`;
+  document.querySelectorAll("[data-lst]").forEach(b=>b.onclick=()=>{S.lst=b.dataset.lst;render()});
+  $("#addl").onclick=()=>{const d=openDlg(`<h3>פנייה חדשה (טלפון / וואטסאפ)</h3><div class="grid2"><label>שם<input id="nn"></label><label>טלפון<input id="np" type="tel" dir="ltr"></label></div><label>אזור<input id="na" placeholder="Boro Park, Flatbush..."></label><label>מה מבקש<textarea id="nm"></textarea></label><div class="row"><button class="btn gold" id="sv">שמירה</button></div>`);
+    d.querySelector("#sv").onclick=async()=>{const val={name:v(d,"nn"),phone:v(d,"np"),area:v(d,"na"),message:v(d,"nm"),status:"new",kind:"quote",source:"phone"};if(!val.name&&!val.phone)return;await save("leads",null,val);d.close();render();toast("נשמר")}};
+  bindLeads()};
 function editLead(id){
   const l=S.leads.find(x=>x.id===id);
   const d=openDlg(`<h3>${esc(l.name)}</h3><label>סטטוס<select id="ls">${Object.entries(LEAD_ST).map(([k,t])=>`<option value="${k}" ${l.status===k?"selected":""}>${t}</option>`).join("")}</select></label>
   <label>הערות<textarea id="ln">${esc(l.notes||"")}</textarea></label>
-  <div class="row"><button class="btn gold" id="sv">שמירה</button><button class="btn" id="lc">הפוך ללקוח</button><button class="btn red" id="dl">מחיקה</button></div>`);
+  <div class="row"><button class="btn gold" id="sv">שמירה</button><button class="btn" id="lc">הפוך ללקוח</button><button class="btn" id="lq">➕ הצעת מחיר</button>${l.phone?`<a class="btn" target="_blank" href="${waLink(l.phone,"")}">WhatsApp</a><a class="btn" href="tel:${esc(l.phone)}">📞</a>`:""}<button class="btn red" id="dl">מחיקה</button></div>`);
   d.querySelector("#sv").onclick=async()=>{await save("leads",id,{status:v(d,"ls"),notes:v(d,"ln")});d.close();render();toast("נשמר")};
   d.querySelector("#lc").onclick=async()=>{await save("clients",null,{name:l.name,phone:l.phone,area:l.area,email:l.email||"",notes:l.message||""});await save("leads",id,{status:"won"});d.close();go("clients");toast("נוסף ללקוחות")};
   d.querySelector("#dl").onclick=async()=>{if(await del("leads",id,"למחוק את הפנייה?")){d.close();render()}};
+  d.querySelector("#lq").onclick=async()=>{let c=S.clients.find(x=>x.phone&&l.phone&&x.phone.replace(/\D/g,"").slice(-10)===l.phone.replace(/\D/g,"").slice(-10));
+    if(!c)c=await save("clients",null,{name:l.name,phone:l.phone,area:l.area,email:l.email||"",notes:l.message||""});
+    await save("leads",id,{status:"quoted",client:c.id});d.close();editQuote(null,c.id)};
 }
 
 /* ---------- clients ---------- */
@@ -182,17 +201,123 @@ function editClient(id){
   <div class="grid2"><label>אימייל<input id="ce" type="email" dir="ltr" value="${esc(c.email)}"></label><label>סוג<select id="ck">${["בית פרטי","בניין","בית כנסת / ישיבה","עסק","אחר"].map(t=>`<option ${c.kind===t?"selected":""}>${t}</option>`).join("")}</select></label></div>
   <label>ציוד מותקן (מצלמות, מקליט, אינטרקום...)<textarea id="cq2">${esc(c.equipment)}</textarea></label>
   <div class="grid2"><label>מנוי ניטור חודשי ($)<input id="cs" type="number" inputmode="decimal" dir="ltr" value="${esc(c.subscription)}"></label><label>תאריך התקנה<input id="cd" type="date" value="${esc(c.installed)}"></label></div>
+  <div class="grid2"><label>ביקור תחזוקה כל<select id="cme"><option value="">— ללא —</option>${[1,3,6,12].map(n=>`<option value="${n}" ${+c.maintEvery===n?"selected":""}>${n===1?"חודש":n===12?"שנה":n+" חודשים"}</option>`).join("")}</select></label><label>ביקור התחזוקה הבא<input id="cmn" type="date" value="${esc(c.maintNext)}"></label></div>
   <label>קוד כניסה לאזור לקוח (4-8 ספרות)${c.hasPin?" · כבר מוגדר, השאר ריק כדי לא לשנות":""}<input id="cpin" inputmode="numeric" dir="ltr" autocomplete="off"></label>
   <label>הערות<textarea id="cnt">${esc(c.notes)}</textarea></label>
   <div class="err" id="cerr"></div>
   <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?`<button class="btn" id="inv">שליחת פרטי כניסה</button><button class="btn" id="sub">${c.subActive?"מנוי פעיל ✓":"הפעלת מנוי חודשי"}</button><button class="btn red" id="dl">מחיקה</button>`:""}</div>`);
-  d.querySelector("#sv").onclick=async()=>{const val={name:v(d,"cn"),phone:v(d,"cp"),address:v(d,"ca"),email:v(d,"ce"),kind:v(d,"ck"),equipment:v(d,"cq2"),subscription:v(d,"cs"),installed:v(d,"cd"),notes:v(d,"cnt"),pin:v(d,"cpin")};
+  d.querySelector("#sv").onclick=async()=>{const val={name:v(d,"cn"),phone:v(d,"cp"),address:v(d,"ca"),email:v(d,"ce"),kind:v(d,"ck"),equipment:v(d,"cq2"),subscription:v(d,"cs"),installed:v(d,"cd"),notes:v(d,"cnt"),pin:v(d,"cpin"),maintEvery:v(d,"cme"),maintNext:v(d,"cmn")||(v(d,"cme")&&!c.maintNext?addMonths(new Date().toISOString().slice(0,10),+v(d,"cme")):c.maintNext||"")};
     if(!val.name){d.querySelector("#cerr").textContent="צריך שם";return}
     try{await save("clients",id,val);d.close();render();toast("נשמר")}catch(e){d.querySelector("#cerr").textContent=e.message==="code must be 4-8 digits"?"הקוד צריך להיות 4 עד 8 ספרות":e.message}};
   if(!id)return;
   d.querySelector("#inv").onclick=()=>{const pin=v(d,"cpin");window.open(waLink(c.phone,`Hello ${c.name},\nYour AY Security client area: ${location.origin}/portal/\nLogin with your phone number${pin?` and code ${pin}`:" and the code we gave you"}.\nThere you can see your system, open a service request and pay invoices.\nAY Security · 929-392-8260`),"_blank")};
   d.querySelector("#sub").onclick=async()=>{if(c.subActive)return;try{const r=await A.send("/subscribe/"+id,"POST",{});window.open(waLink(c.phone,`Hello ${c.name},\nHere is the secure link to start your monthly AY Security monitoring & service plan (${money(c.subscription)}/month):\n${r.url}`),"_blank")}catch(e){d.querySelector("#cerr").textContent=e.message==="set the monthly amount first"?"קודם צריך לרשום סכום מנוי ולשמור":e.message==="payments are not set up yet"?"תשלומים עוד לא מחוברים (הגדרות)":e.message}};
   d.querySelector("#dl").onclick=async()=>{if(await del("clients",id,"למחוק את הלקוח?")){d.close();render()}};
+}
+
+/* ---------- maintenance ---------- */
+const addMonths=(d,n)=>{const x=new Date((d||new Date().toISOString().slice(0,10))+"T12:00");x.setMonth(x.getMonth()+n);return x.toISOString().slice(0,10)};
+const maintDue=()=>{const lim=new Date(Date.now()+14*864e5).toISOString().slice(0,10);return S.clients.filter(c=>c.maintEvery&&c.maintNext&&c.maintNext<=lim).sort((a,b)=>a.maintNext.localeCompare(b.maintNext))};
+
+/* ---------- finance ---------- */
+const EXP_CAT=["ציוד מספק","דלק ונסיעות","כלי עבודה","שכר עובדים","פרסום","טלפון ואינטרנט","ביטוח ורישיונות","שכירות","אחר"];
+const ym=x=>String(x||"").slice(0,7);
+VIEWS.finance=()=>{
+  const mon=S.fmon||new Date().toISOString().slice(0,7);
+  const paid=S.invoices.filter(i=>i.status==="paid"),exp=S.expenses;
+  const incOf=m=>paid.filter(i=>ym(i.paidAt||i.created)===m).reduce((a,i)=>a+total(i),0);
+  const expOf=m=>exp.filter(e=>ym(e.date)===m).reduce((a,e)=>a+(+e.amount||0),0);
+  const months=[...Array(6)].map((_,k)=>{const x=new Date();x.setDate(1);x.setMonth(x.getMonth()-5+k);return x.toISOString().slice(0,7)});
+  const maxV=Math.max(1,...months.map(m=>Math.max(incOf(m),expOf(m))));
+  const open=S.invoices.filter(i=>i.status==="unpaid"),today=new Date().toISOString().slice(0,10),overdue=open.filter(i=>i.due&&i.due<today);
+  const subs=S.clients.filter(c=>c.subActive).reduce((a,c)=>a+(+c.subscription||0),0);
+  const mExp=exp.filter(e=>ym(e.date)===mon).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const byCat={};mExp.forEach(e=>byCat[e.cat||"אחר"]=(byCat[e.cat||"אחר"]||0)+(+e.amount||0));
+  $("#main").innerHTML=head("כספים ודוחות","+ הוצאה")+`<div class="row" style="margin-bottom:12px"><label style="flex:1">חודש<input type="month" id="fm" value="${mon}"></label></div>
+  <div class="stats">
+    <div class="stat"><b>${money(incOf(mon))}</b><span>הכנסות (שולם)</span></div>
+    <div class="stat"><b>${money(expOf(mon))}</b><span>הוצאות</span></div>
+    <div class="stat"><b class="${incOf(mon)-expOf(mon)<0?"bad":"ok"}">${money(incOf(mon)-expOf(mon))}</b><span>רווח</span></div>
+    <div class="stat" data-go="invoices"><b>${money(open.reduce((a,i)=>a+total(i),0))}</b><span>${open.length} פתוחות${overdue.length?` · <span class="bad">${overdue.length} באיחור</span>`:""}</span></div>
+    <div class="stat"><b>${money(subs)}</b><span>מנויים חודשיים פעילים</span></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>6 חודשים אחרונים</h3><div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;height:150px;margin-top:10px">
+    ${months.map(m=>`<div style="display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end"><div style="display:flex;gap:3px;align-items:flex-end;height:120px"><div title="הכנסות ${money(incOf(m))}" style="width:12px;height:${Math.round(incOf(m)/maxV*118)+2}px;background:#c9a24a;border-radius:3px"></div><div title="הוצאות ${money(expOf(m))}" style="width:12px;height:${Math.round(expOf(m)/maxV*118)+2}px;background:#5b7bd6;border-radius:3px"></div></div><span class="meta">${m.slice(5)}/${m.slice(2,4)}</span></div>`).join("")}
+  </div><div class="meta" style="margin-top:6px"><span style="color:#c9a24a">■</span> הכנסות · <span style="color:#5b7bd6">■</span> הוצאות</div></div>
+  ${overdue.length?`<div class="card"><h3>⚠️ חשבוניות באיחור</h3>${overdue.map(i=>`<div class="row" style="margin-top:6px;align-items:center"><span style="flex:1">#${esc(i.number)} · ${esc(clientName(i.client))} · ${money(total(i))} · עד ${esc(i.due)}</span><button class="btn sm" data-rem="${i.id}">📲 תזכורת</button></div>`).join("")}</div>`:""}
+  <h2 style="margin-top:16px">הוצאות ${mon.slice(5)}/${mon.slice(0,4)}</h2>
+  ${Object.keys(byCat).length?`<div class="meta" style="margin-bottom:8px">${Object.entries(byCat).map(([k,n])=>`${esc(k)}: ${money(n)}`).join(" · ")}</div>`:""}
+  ${mExp.map(e=>`<div class="card" data-ex="${e.id}"><div class="row"><h3>${esc(e.vendor||e.cat||"הוצאה")}</h3><span class="pill">${esc(e.cat||"")}</span><span style="flex:1"></span><span class="tot">${money(e.amount)}</span></div><div class="meta">${esc(e.date)}${e.note?" · "+esc(e.note):""}${e.receipt?` · <a href="${esc(e.receipt)}" target="_blank">קבלה</a>`:""}</div></div>`).join("")||'<p class="empty">אין הוצאות בחודש הזה</p>'}
+  <div class="row" style="margin-top:16px"><button class="btn" id="csv">⬇️ ייצוא לרואה חשבון (CSV)</button></div>`;
+  $("#fm").onchange=e=>{S.fmon=e.target.value;render()};$("#add").onclick=()=>editExpense(null);
+  document.querySelectorAll("[data-ex]").forEach(c=>c.onclick=()=>editExpense(c.dataset.ex));
+  document.querySelectorAll("[data-go]").forEach(e=>e.onclick=()=>go(e.dataset.go));
+  document.querySelectorAll("[data-rem]").forEach(b=>b.onclick=()=>{const i=S.invoices.find(x=>x.id===b.dataset.rem),c=S.clients.find(x=>x.id===i.client)||{};
+    window.open(waLink(c.phone||"",`Hello ${c.name||""},\nFriendly reminder: AY Security invoice #${i.number} (${money(total(i))}) was due ${i.due}.\nPay securely here: ${location.origin}/pay/?i=${i.id}&k=${i.payKey||""}\nThank you! 929-392-8260`),"_blank")});
+  $("#csv").onclick=()=>{const q=x=>`"${String(x??"").replace(/"/g,'""')}"`;
+    const rows=[["type","date","number / vendor","client / category","amount","status","note"],
+      ...S.invoices.filter(i=>ym(i.paidAt||i.created)===mon||ym(i.created)===mon).map(i=>["invoice",String(i.paidAt||i.created).slice(0,10),i.number,clientName(i.client),total(i),i.status,i.notes]),
+      ...mExp.map(e=>["expense",e.date,e.vendor,e.cat,e.amount,"",e.note])];
+    const blob=new Blob(["﻿"+rows.map(r=>r.map(q).join(",")).join("\n")],{type:"text/csv"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`AY-Security-${mon}.csv`;a.click()};
+};
+function editExpense(id){
+  const e=id?S.expenses.find(x=>x.id===id):{date:new Date().toISOString().slice(0,10),cat:EXP_CAT[0]};let receipt=e.receipt||"";
+  const d=openDlg(`<h3>${id?"הוצאה":"הוצאה חדשה"}</h3>
+  <div class="grid2"><label>תאריך<input id="xd" type="date" value="${esc(e.date)}"></label><label>סכום ($)<input id="xa" type="number" inputmode="decimal" dir="ltr" value="${esc(e.amount)}"></label></div>
+  <div class="grid2"><label>קטגוריה<select id="xc">${EXP_CAT.map(c=>`<option ${e.cat===c?"selected":""}>${c}</option>`).join("")}</select></label><label>ספק / למי שולם<input id="xv" value="${esc(e.vendor)}"></label></div>
+  <label>הערה<input id="xn" value="${esc(e.note)}"></label>
+  <div class="row"><label class="btn">📷 צילום קבלה<input type="file" id="xf" accept="image/*" capture="environment" hidden></label><span class="meta" id="xr">${receipt?"✓ יש קבלה":""}</span></div>
+  <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?'<button class="btn red" id="dl">מחיקה</button>':""}</div>`);
+  d.querySelector("#xf").onchange=async ev=>{const f=ev.target.files[0];if(!f)return;d.querySelector("#xr").textContent="מעלה…";try{const r=await A.api("/upload",{method:"POST",headers:{"content-type":"image/jpeg"},body:await resizeImage(f)});receipt=r.url;d.querySelector("#xr").textContent="✓ הקבלה עלתה"}catch(err){d.querySelector("#xr").textContent=err.message}};
+  d.querySelector("#sv").onclick=async()=>{const val={date:v(d,"xd"),amount:+v(d,"xa")||0,cat:v(d,"xc"),vendor:v(d,"xv"),note:v(d,"xn"),receipt};if(!val.amount){toast("צריך סכום");return}await save("expenses",id,val);d.close();render();toast("נשמר")};
+  id&&(d.querySelector("#dl").onclick=async()=>{if(await del("expenses",id)){d.close();render()}});
+}
+
+/* ---------- purchase orders ---------- */
+const PO_ST={draft:"טיוטה",sent:"נשלחה לספק",received:"התקבלה במחסן"};
+VIEWS.orders=()=>{
+  const low=S.inventory.filter(i=>(+i.min||0)>0&&(+i.qty||0)<=+i.min);
+  $("#main").innerHTML=head("הזמנות מספקים","+ הזמנה")+`${low.length?`<div class="card"><h3>⚠️ ${low.length} פריטים במלאי נמוך</h3><p class="meta">${low.map(i=>`<span dir="ltr">${esc(i.name)}</span> (${+i.qty||0})`).join(" · ")}</p><button class="btn gold sm" id="fromlow" style="margin-top:6px">יצירת הזמנה מהמלאי הנמוך</button></div>`:""}
+  ${S.orders.map(o=>`<div class="card" data-o="${o.id}"><div class="row"><h3>${esc(o.supplier||"ספק")}</h3><span class="pill ${o.status==="received"?"done":o.status==="sent"?"open":""}">${PO_ST[o.status]||""}</span><span style="flex:1"></span><span class="tot">${money((o.items||[]).reduce((a,x)=>a+(+x.qty||0)*(+x.cost||0),0))}</span></div><div class="meta">${day(o.created)} · ${(o.items||[]).length} פריטים</div></div>`).join("")||'<p class="empty">עוד אין הזמנות</p>'}`;
+  $("#add").onclick=()=>editOrder(null);
+  document.querySelectorAll("[data-o]").forEach(c=>c.onclick=()=>editOrder(c.dataset.o));
+  $("#fromlow")&&($("#fromlow").onclick=()=>editOrder(null,low.map(i=>({inv:i.id,name:i.name,qty:Math.max(1,(+i.min||1)*2-(+i.qty||0)),cost:""}))));
+};
+function editOrder(id,items){
+  const o=id?JSON.parse(JSON.stringify(S.orders.find(x=>x.id===id))):{status:"draft",supplier:"ENS Security",items:items||[]};
+  const locked=o.status==="received";
+  const d=openDlg(`<h3>${id?"הזמנה מספק":"הזמנה חדשה"}</h3>
+  <div class="grid2"><label>ספק<input id="os" value="${esc(o.supplier)}" list="sups"></label><label>טלפון / וואטסאפ של הספק<input id="op" dir="ltr" value="${esc(o.phone)}"></label></div><datalist id="sups"><option>ENS Security<option>NACE<option>AMG Systems<option>ADI Global</datalist>
+  ${locked?"":`<label>הוספת פריט מהמלאי<input id="oq" placeholder="חפש פריט"></label><div class="sug" id="osg" hidden></div>`}
+  <div id="oi"></div>${locked?"":'<button class="btn sm" id="oadd">+ פריט חופשי</button>'}
+  <div class="meta" style="margin-top:8px">סה"כ: <b id="ot"></b></div>
+  <div class="row"><button class="btn gold" id="sv">שמירה</button>${id&&!locked?'<button class="btn" id="osend">📲 שליחה לספק</button><button class="btn" id="orec">📦 התקבל במחסן</button>':""}${id?'<button class="btn red" id="dl">מחיקה</button>':""}</div>`);
+  const draw=()=>{d.querySelector("#oi").innerHTML=o.items.map((it,i)=>`<div class="it"><input value="${esc(it.name)}" data-f="name" data-i="${i}" dir="ltr" ${locked?"disabled":""}><input value="${esc(it.qty)}" data-f="qty" data-i="${i}" type="number" inputmode="numeric" ${locked?"disabled":""}><input value="${esc(it.cost)}" data-f="cost" data-i="${i}" type="number" inputmode="decimal" dir="ltr" placeholder="$ מחיר" ${locked?"disabled":""}>${locked?"":`<button class="btn sm red" data-x="${i}">×</button>`}</div>`).join("")||'<p class="meta">אין פריטים</p>';
+    d.querySelectorAll("#oi input").forEach(inp=>inp.oninput=()=>{o.items[inp.dataset.i][inp.dataset.f]=inp.value;tot()});
+    d.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{o.items.splice(+b.dataset.x,1);draw()});tot()};
+  const tot=()=>d.querySelector("#ot").textContent=money(o.items.reduce((a,x)=>a+(+x.qty||0)*(+x.cost||0),0));
+  draw();
+  if(!locked){
+    d.querySelector("#oq").oninput=e=>{const s=e.target.value.toLowerCase().trim(),box=d.querySelector("#osg");if(s.length<2){box.hidden=true;return}
+      const m=S.inventory.filter(i=>[i.name,i.barcode].join(" ").toLowerCase().includes(s)).slice(0,15);box.hidden=!m.length;
+      box.innerHTML=m.map(i=>`<button type="button" data-ii="${i.id}" dir="ltr">${esc(i.name)} · ${+i.qty||0}</button>`).join("");
+      box.querySelectorAll("[data-ii]").forEach(b=>b.onclick=()=>{const i=S.inventory.find(x=>x.id===b.dataset.ii);o.items.push({inv:i.id,name:i.name,qty:1,cost:""});e.target.value="";box.hidden=true;draw()})};
+    d.querySelector("#oadd").onclick=()=>{o.items.push({inv:"",name:"",qty:1,cost:""});draw()};
+  }
+  const val=()=>({supplier:v(d,"os"),phone:v(d,"op"),items:o.items.filter(x=>String(x.name).trim()),status:o.status});
+  d.querySelector("#sv").onclick=async()=>{await save("orders",id,val());d.close();go("orders");toast("נשמר")};
+  if(!id)return;
+  d.querySelector("#dl").onclick=async()=>{if(await del("orders",id)){d.close();render()}};
+  if(locked)return;
+  d.querySelector("#osend").onclick=async()=>{const x=val();x.status="sent";x.sentAt=new Date().toISOString();await save("orders",id,x);
+    window.open(waLink(x.phone||"",`Hello,\nPurchase order from AY Security Service LLC:\n\n${x.items.map(i=>`• ${i.qty} x ${i.name}`).join("\n")}\n\nPlease confirm price and availability.\nAY Security · 929-392-8260`),"_blank");d.close();go("orders")};
+  d.querySelector("#orec").onclick=async()=>{if(!confirm("להכניס את כל הפריטים למלאי?"))return;const x=val();
+    for(const it of x.items){let inv=S.inventory.find(i=>i.id===it.inv)||S.inventory.find(i=>i.name===it.name);const n=+it.qty||0;if(!n)continue;
+      if(inv)await save("inventory",inv.id,{qty:(+inv.qty||0)+n,cost:+it.cost||inv.cost||""});else inv=await save("inventory",null,{name:it.name,qty:n,cost:+it.cost||""});
+      await A.send("/moves","POST",{item:inv.id,name:inv.name,delta:n,reason:"קבלה מספק: "+x.supplier,by:"admin"}).then(r=>S.moves.unshift(r)).catch(()=>{})}
+    const sum=x.items.reduce((a,i)=>a+(+i.qty||0)*(+i.cost||0),0);
+    if(sum>0&&confirm(`לרשום הוצאה של ${money(sum)} לספק ${x.supplier}?`))await save("expenses",null,{date:new Date().toISOString().slice(0,10),amount:sum,cat:"ציוד מספק",vendor:x.supplier,note:"הזמנה מספק"});
+    x.status="received";x.receivedAt=new Date().toISOString();await save("orders",id,x);d.close();go("orders");toast("הציוד נכנס למלאי")};
 }
 
 /* ---------- job briefing helpers ---------- */
@@ -720,12 +845,12 @@ A.token?loadAll():render();
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/admin/sw.js",{scope:"/admin/"}).catch(()=>{}));
 let INSTALL_EV=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();INSTALL_EV=e;showInstall()});
 const isApp=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone;
-function showInstall(){if(isApp()||document.getElementById("instBtn"))return;const b=document.createElement("button");b.id="instBtn";b.className="btn gold";b.textContent="📲 התקנת האפליקציה";
+function showInstall(){if(isApp()||document.getElementById("instBtn"))return;let n=0;try{n=+localStorage.getItem("ay-inst")||0;localStorage.setItem("ay-inst",n+1)}catch(e){}if(n>=4&&!INSTALL_EV)return;const b=document.createElement("button");b.id="instBtn";b.className="btn gold";b.textContent="📲 התקנת האפליקציה";
   b.style.cssText="position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px) + var(--instOff,0px));inset-inline-start:16px;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.4)";
   b.onclick=async()=>{if(INSTALL_EV){INSTALL_EV.prompt();const r=await INSTALL_EV.userChoice;if(r.outcome==="accepted")b.remove();INSTALL_EV=null;return}
     const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
     UI.openDlg(`<h3>📲 התקנת AY Security בטלפון</h3>${ios?`<ol style="line-height:2"><li>לפתוח את הדף הזה ב-<b>Safari</b></li><li>ללחוץ על כפתור השיתוף <b>⬆️</b> למטה</li><li>לבחור <b>"הוספה למסך הבית"</b></li><li>ללחוץ <b>"הוספה"</b></li></ol>`:`<ol style="line-height:2"><li>לפתוח את הדף הזה ב-<b>Chrome</b></li><li>ללחוץ על <b>⋮</b> למעלה</li><li>לבחור <b>"התקנת אפליקציה"</b> או <b>"הוספה למסך הבית"</b></li></ol>`}<p class="meta">האייקון של AY Security יופיע במסך הבית ויפתח כמו אפליקציה רגילה.</p><div class="row"><button class="btn" onclick="this.closest('dialog').close()">הבנתי</button></div>`)};
-  document.body.appendChild(b);setTimeout(()=>b.remove(),20000)}
+  document.body.appendChild(b);setTimeout(()=>b.remove(),10000)}
 addEventListener("load",()=>setTimeout(showInstall,1500));
 </script>
 </body>
