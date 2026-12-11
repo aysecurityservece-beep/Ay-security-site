@@ -247,15 +247,49 @@ function editInvoice(id){
 const imgSrc=p=>!p.img?"":/^(https?:|\/)/.test(p.img)?p.img:"/img/"+p.img;
 VIEWS.products=()=>{
   const brands=[...new Set(S.products.map(p=>p.brand))].sort();
-  $("#main").innerHTML=head(`מוצרים (${S.products.length})`,"+ מוצר חדש")+`<input id="pq" placeholder="חיפוש דגם, שם או תיאור" value="${esc(S.q)}">
+  $("#main").innerHTML=head(`מוצרים (${S.products.length})`,"+ מוצר חדש")+`<button class="btn" id="imp" type="button" style="width:100%;margin:10px 0">📋 ייבוא מחירון מהספק (מחיר + 15% ותמונות)</button><input id="pq" placeholder="חיפוש דגם, שם או תיאור" value="${esc(S.q)}">
   <div class="grid2" style="margin:10px 0 12px"><select id="pc"><option value="">כל הקטגוריות</option>${Object.entries(CATS).map(([k,x])=>`<option value="${k}" ${S.cat===k?"selected":""}>${x}</option>`).join("")}</select>
   <select id="pb"><option value="">כל החברות</option>${brands.map(b=>`<option ${S.brand===b?"selected":""}>${esc(b)}</option>`).join("")}</select></div><div class="plist" id="pl"></div>`;
   const draw=()=>{const s=S.q.toLowerCase();const list=S.products.filter(p=>(!S.cat||p.cat===S.cat)&&(!S.brand||p.brand===S.brand)&&(!s||(p.brand+" "+p.name+" "+p.desc+" "+p.desc_en).toLowerCase().includes(s)));
     $("#pl").innerHTML=list.slice(0,150).map(p=>`<div class="prow ${p.hidden?"hid":""}" data-p="${p.id}">${p.img?`<img class="thumb" src="${esc(imgSrc(p))}" alt="" loading="lazy">`:`<span class="thumb">${esc(p.name).slice(0,10)}</span>`}<div><b>${esc(p.brand)} · ${esc(p.name)}</b><div class="meta">${p.featured?"⭐ ":""}${esc(p.desc)}</div></div><span class="price">${p.price!=null?money(p.price):"להתקשר"}</span></div>`).join("")+(list.length>150?`<p class="empty">מוצגים 150 מתוך ${list.length}. חפש כדי לצמצם.</p>`:"")+(list.length?"":'<p class="empty">לא נמצאו מוצרים</p>');
     document.querySelectorAll(".prow").forEach(r=>r.onclick=()=>editProduct(r.dataset.p))};
   $("#pq").oninput=e=>{S.q=e.target.value;draw()};$("#pc").onchange=e=>{S.cat=e.target.value;draw()};$("#pb").onchange=e=>{S.brand=e.target.value;draw()};
-  $("#add").onclick=()=>editProduct(null);draw();
+  $("#add").onclick=()=>editProduct(null);$("#imp").onclick=importPrices;draw();
 };
+/* bulk price list: one line per product - model, dealer cost, optional image link */
+const normModel=x=>String(x||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+function parsePriceList(txt){
+  const byKey=new Map();S.products.forEach(p=>{[p.code,p.name].forEach(k=>{const n=normModel(k);if(n&&!byKey.has(n))byKey.set(n,p)})});
+  const hits=[],miss=[];
+  txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).forEach(line=>{
+    const img=(line.match(/https:\/\/\S+\.(?:jpe?g|png|webp)(?:\?\S*)?/i)||[""])[0];
+    const rest=line.replace(/https?:\/\/\S+/g," ");
+    const model=(rest.split(/[\t,;|]|\s+/).find(t=>/[A-Za-z0-9]/.test(t)&&!/^\$?[\d.,]+$/.test(t))||"");
+    const nums=[...rest.replace(model,"").matchAll(/\$?\s*(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)/g)].map(m=>+m[1].replace(/,/g,""));
+    const cost=nums.length?nums[nums.length-1]:null;const p=byKey.get(normModel(model));
+    if(p&&(cost||img))hits.push({p,cost,img});else miss.push(line);
+  });
+  return{hits,miss};
+}
+function importPrices(){
+  const d=openDlg(`<h3>ייבוא מחירון</h3>
+  <p class="meta">הדבק שורה לכל מוצר: <b>דגם</b>, <b>מחיר עלות בדולרים</b>, ואם יש — <b>קישור לתמונה</b>. אפשר להעתיק עמודות ישר מאקסל או מ-Google Sheets. המחיר באתר יחושב אוטומטית: עלות + 15%.</p>
+  <p class="meta" dir="ltr" style="text-align:left">DS-2CD2143G2-I  89.50  https://…/photo.jpg<br>IPC-HDW1431S, $42</p>
+  <textarea id="itx" rows="9" dir="ltr" placeholder="Model   Cost   Image link"></textarea>
+  <label class="check"><input type="checkbox" id="ikp" checked> לא לדרוס מחיר שכבר הזנתי ידנית</label>
+  <div class="info" id="ipv"></div>
+  <div class="row"><button class="btn gold" id="isv" disabled>עדכון המוצרים</button></div>`);
+  let res={hits:[],miss:[]};
+  const prev=()=>{res=parsePriceList(v(d,"itx"));const m=res.miss.slice(0,15).map(esc).join("<br>");
+    d.querySelector("#ipv").innerHTML=`נמצאו <b>${res.hits.length}</b> מוצרים${res.miss.length?` · לא נמצאו ${res.miss.length}:<div dir="ltr" class="meta" style="text-align:left">${m}${res.miss.length>15?"<br>…":""}</div>`:""}`;
+    d.querySelector("#isv").disabled=!res.hits.length};
+  d.querySelector("#itx").oninput=prev;
+  d.querySelector("#isv").onclick=async()=>{const keep=d.querySelector("#ikp").checked,b=d.querySelector("#isv");b.disabled=true;b.textContent="שומר...";
+    const back=JSON.stringify(S.products);let n=0;
+    res.hits.forEach(({p,cost,img})=>{if(cost){const auto=p.cost?Math.round(p.cost*(1+MARKUP)*100)/100:null;p.cost=cost;if(!keep||p.price==null||p.price===auto)p.price=Math.round(cost*(1+MARKUP)*100)/100}if(img)p.img=img;n++});
+    try{await A.send("/products","PUT",S.products);d.close();render();toast(`עודכנו ${n} מוצרים, יופיעו באתר תוך דקה`)}
+    catch(err){S.products=JSON.parse(back);b.disabled=false;b.textContent="עדכון המוצרים";d.querySelector("#ipv").textContent=err.message}};
+}
 function editProduct(id){
   const p=id?{...S.products.find(x=>x.id===id)}:{cat:S.cat||"cam",brand:S.brand||"",name:"",desc:"",desc_en:"",price:null,cost:null,img:""};
   const d=openDlg(`<h3>${id?"עריכת מוצר":"מוצר חדש"}</h3>
