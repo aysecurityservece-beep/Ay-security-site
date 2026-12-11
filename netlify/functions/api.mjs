@@ -369,7 +369,8 @@ async function handle(req) {
         const tickets = await readList("tickets");
         const j = tickets.find((x) => x.id === id && x.tech === t.id);
         if (!j) return fail("not found", 404);
-        for (const k of ["status", "work", "photos", "installStatus"]) if (k in b) j[k] = b[k];
+        for (const k of ["status", "work", "photos", "installStatus", "signature", "signedBy"]) if (k in b) j[k] = b[k];
+        if (b.signature) j.signedAt = now();
         if (Array.isArray(b.checksDone)) j.checksDone = b.checksDone.map((x) => x === true || x === "true");
         if (b.arrived && !b.event) b.event = "arrived";
         // time clock: on the way -> arrived -> started -> finished (time + location each)

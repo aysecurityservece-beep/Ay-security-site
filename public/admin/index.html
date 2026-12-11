@@ -58,11 +58,12 @@ function render(){
   if(!A.token)return loginView();
   const newLeads=S.leads.filter(l=>l.status==="new").length,openT=S.tickets.filter(t=>t.status==="open").length;
   const tabOf=S.tab==="client"?"clients":MORE.some(m=>m[0]===S.tab)||S.tab==="more"?"more":S.tab;
-  $("#app").innerHTML=`<div class="top"><img src="/logo.jpg" alt=""><div><b>AY SECURITY</b><small>מערכת ניהול</small></div><span class="sp"></span><button class="btn sm" id="rf" aria-label="רענון" title="רענון">🔄</button><a class="btn sm" href="/" target="_blank">לאתר</a><button class="btn sm" id="out">יציאה</button></div>
+  $("#app").innerHTML=`<div class="top"><img src="/logo.jpg" alt=""><div><b>AY SECURITY</b><small>מערכת ניהול</small></div><span class="sp"></span><button class="btn sm" id="gs" aria-label="חיפוש" title="חיפוש">🔍</button><button class="btn sm" id="rf" aria-label="רענון" title="רענון">🔄</button><a class="btn sm" href="/" target="_blank">לאתר</a><button class="btn sm" id="out">יציאה</button></div>
   <main class="wrap" id="main"></main>
   <nav class="tabs" style="grid-template-columns:repeat(5,1fr)">${TABS.map(([k,t])=>`<button data-tab="${k}" aria-current="${tabOf===k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${ICONS[k]}</svg>${t}${k==="leads"&&newLeads?`<span class="dot">${newLeads}</span>`:""}${k==="tickets"&&openT?`<span class="dot">${openT}</span>`:""}</button>`).join("")}</nav>`;
   document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
   $("#out").onclick=()=>{A.set("");render()};
+  $("#gs")&&($("#gs").onclick=globalSearch);
   $("#rf")&&($("#rf").onclick=()=>loadAll().then(()=>toast("עודכן")));
   VIEWS[S.tab]();
   tapCards();
@@ -241,6 +242,28 @@ function catalogPicker(onPick){
   d.querySelector("#cpq").oninput=draw;d.querySelector("#cpx").onclick=()=>d.close();draw();
 }
 
+/* ---------- search everything ---------- */
+function globalSearch(){
+  const d=openDlg(`<h3>🔍 חיפוש בכל המערכת</h3><input id="gq" placeholder="שם, טלפון, כתובת, דגם, מספר חשבונית…" autocomplete="off"><div id="gr" style="margin-top:10px;max-height:65vh;overflow:auto"></div><div class="row"><button class="btn" id="gx">סגירה</button></div>`);
+  d.querySelector("#gx").onclick=()=>d.close();
+  const norm=x=>String(x||"").toLowerCase();const digits=x=>String(x||"").replace(/\D/g,"");
+  const draw=()=>{const q=norm(v(d,"gq")).trim(),qd=digits(q);if(q.length<2){d.querySelector("#gr").innerHTML='<p class="meta">כתוב לפחות 2 תווים</p>';return}
+    const hit=(...f)=>f.some(x=>norm(x).includes(q))||(qd.length>=4&&f.some(x=>digits(x).includes(qd)));
+    const groups=[
+      ["👤 לקוחות",S.clients.filter(c=>hit(c.name,c.phone,c.address,c.email,c.equipment)).map(c=>({t:c.name,m:[c.phone,c.address].filter(Boolean).join(" · "),go:()=>{S.cid=c.id;go("client")}}))],
+      ["📨 פניות",S.leads.filter(l=>hit(l.name,l.phone,l.area,l.message)).map(l=>({t:l.name||l.phone,m:LEAD_ST[l.status]||"",go:()=>editLead(l.id)}))],
+      ["🔧 עבודות ותקלות",S.tickets.filter(t=>hit(t.title,t.desc,t.work,clientName(t.client))).map(t=>({t:t.title,m:clientName(t.client)+" · "+(TICKET_ST[t.status]||""),go:()=>editTicket(t.id)}))],
+      ["🧾 חשבוניות",S.invoices.filter(i=>hit("#"+i.number,i.number,clientName(i.client))).map(i=>({t:"#"+i.number+" · "+clientName(i.client),m:money(total(i))+" · "+(INV_ST[i.status]||""),go:()=>editInvoice(i.id)}))],
+      ["📝 הצעות מחיר",S.quotes.filter(x=>hit(clientName(x.client),(x.items||[]).map(i=>i.name).join(" "))).map(x=>({t:clientName(x.client)||"הצעה",m:money(total(x))+" · "+(QUOTE_ST[x.status]||""),go:()=>editQuote(x.id)}))],
+      ["📦 מלאי",S.inventory.filter(i=>hit(i.name,i.barcode,i.location)).map(i=>({t:i.name,m:"במלאי "+(+i.qty||0),go:()=>editItem(i.id)}))],
+      ["🛒 מוצרים",S.products.filter(p=>hit(p.brand+" "+p.name,p.code,p.desc)).slice(0,15).map(p=>({t:p.brand+" "+p.name,m:p.desc||"",go:()=>editProduct(p.id)}))],
+      ["👷 טכנאים",S.techs.filter(t=>hit(t.name,t.phone)).map(t=>({t:t.name,m:t.phone,go:()=>editTech(t.id)}))],
+    ].filter(g=>g[1].length);
+    const flat=[];d.querySelector("#gr").innerHTML=groups.map(([h,items])=>`<h3 style="margin:12px 0 6px">${h} (${items.length})</h3>`+items.slice(0,15).map(it=>{flat.push(it);return `<div class="card" data-gi="${flat.length-1}" style="cursor:pointer;padding:10px 12px;margin-bottom:6px"><b dir="auto">${esc(it.t)}</b><div class="meta" dir="auto">${esc(it.m)}</div></div>`}).join("")).join("")||'<p class="empty">לא נמצא</p>';
+    d.querySelectorAll("[data-gi]").forEach(c=>c.onclick=()=>{d.close();flat[+c.dataset.gi].go()})};
+  d.querySelector("#gq").oninput=draw;setTimeout(()=>d.querySelector("#gq").focus(),50);draw();
+}
+
 /* ---------- calls ---------- */
 const CALL_DIR={out:"📤 יוצאת",in:"📥 נכנסת",missed:"❗ לא נענתה"};
 const callRow=x=>`<div class="card" data-call="${x.id}"><div class="row"><b>${CALL_DIR[x.dir]||""}</b><span class="meta">${when(x.created)}</span>${x.follow&&!x.followDone?`<span class="pill new">לחזור ${esc(x.follow)}</span>`:""}</div>${x.summary?`<p style="margin:6px 0" dir="auto">${esc(x.summary)}</p>`:""}</div>`;
@@ -413,9 +436,9 @@ const hmA=x=>x?new Date(x).toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-
 const minsA=(a,b)=>a&&b?Math.max(0,Math.round((new Date(b)-new Date(a))/6e4)):0;
 const durA=m=>m>=60?`${Math.floor(m/60)}:${String(m%60).padStart(2,"0")} ש'`:`${m} דק'`;
 const EVN={travel:"🚗 יצא לדרך",arrived:"📍 הגיע",start:"▶️ התחיל עבודה",pause:"⏸️ הפסקה",finish:"⏹️ סיים"};
-function timelineHtml(t){const log=t.log||[];if(!log.length)return "";
+function timelineHtml(t){const log=t.log||[];const sig=t.signature?`<h3 style="margin:14px 0 4px">✍️ חתימת לקוח</h3><img src="${esc(t.signature)}" alt="" style="background:#fff;border-radius:8px;max-width:100%;height:90px;object-fit:contain"><div class="meta">${esc(t.signedBy||"")}${t.signedAt?" · "+when(t.signedAt):""}</div>`:"";if(!log.length)return sig;
   return `<h3 style="margin:14px 0 4px">⏱️ זמנים ומיקום</h3>${log.map(e=>`<div class="meta">${EVN[e.ev]||e.ev} · ${when(e.at)}${e.by?" · "+esc(techName(e.by)):""}${e.lat?` · <a target="_blank" href="https://maps.google.com/?q=${e.lat},${e.lng}">מיקום</a>`:""}</div>`).join("")}
-  <div class="meta"><b>${t.travelAt&&t.arrivedAt?`נסיעה ${durA(minsA(t.travelAt,t.arrivedAt))} · `:""}${t.finishedAt?`בעבודה ${durA(minsA(t.startedAt||t.arrivedAt,t.finishedAt))}`:t.startedAt?"עדיין בעבודה":""}</b></div>`}
+  <div class="meta"><b>${t.travelAt&&t.arrivedAt?`נסיעה ${durA(minsA(t.travelAt,t.arrivedAt))} · `:""}${t.finishedAt?`בעבודה ${durA(minsA(t.startedAt||t.arrivedAt,t.finishedAt))}`:t.startedAt?"עדיין בעבודה":""}</b></div>${sig}`}
 
 /* ---------- where are the technicians ---------- */
 function loadLeaflet(){return window.L?Promise.resolve():new Promise((ok,no)=>{const c=document.createElement("link");c.rel="stylesheet";c.href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";document.head.appendChild(c);
@@ -548,7 +571,7 @@ function editTicket(id,clientId){
     const msg=[`*AY Security · דוח עבודה*`,`${val.title}`,c.name?`👤 ${c.name}`:"",val.finishedAt?`📅 ${new Date(val.finishedAt).toLocaleDateString("he-IL")}`:"",
       val.arrivedAt?`🕒 הגעה ${hmA(val.arrivedAt)}${val.finishedAt?` · סיום ${hmA(val.finishedAt)} · ${durA(minsA(val.startedAt||val.arrivedAt,val.finishedAt))}`:""}`:"",
       val.work?`\n🔧 *מה נעשה:*\n${val.work}`:"",(val.kit||[]).length?`\n📦 *ציוד שהותקן:*\n${val.kit.map(k=>`• ${k.qty} × ${k.name}`).join("\n")}`:"",
-      (val.photos||[]).length?`\n📷 *תמונות:*\n${val.photos.map(p=>location.origin+p).join("\n")}`:"",`\nתודה! לשירות: 929-392-8260`,`${location.origin}/portal/`].filter(Boolean).join("\n");
+      (val.photos||[]).length?`\n📷 *תמונות:*\n${val.photos.map(p=>location.origin+p).join("\n")}`:"",val.signature?`\n✍️ נחתם ע"י ${val.signedBy||"הלקוח"}: ${location.origin+val.signature}`:"",`\nתודה! לשירות: 929-392-8260`,`${location.origin}/portal/`].filter(Boolean).join("\n");
     window.open(waLink(c.phone||"",msg),"_blank")};
   d.querySelector("#twh").onclick=()=>{const w=S.techs.filter(x=>x.warehouse&&!x.disabled);const val={...t,...collect()};if(!val.kit.length){toast("לא נבחר ציוד לעבודה הזאת");return}
     const msg=`📦 *ציוד להכנה*\n${val.title}\n${clientName(val.client)}${val.visit?"\n🕒 "+val.visit.replace("T"," "):""}${val.tech?"\n👷 "+techName(val.tech):""}\n\n${val.kit.map(k=>`☐ ${k.qty} × ${k.name}`).join("\n")}\n\nלסימון באפליקציה: ${location.origin}/tech/`;

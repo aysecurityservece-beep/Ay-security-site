@@ -120,16 +120,28 @@ function update(id,finish){
   <label>מה נעשה<textarea id="wk">${esc(j.work)}</textarea></label>
   <div class="photos" id="ph">${photos.map(p=>`<img src="${esc(p)}" alt="">`).join("")}</div>
   <label class="btn">📷 הוספת תמונה<input type="file" id="pf" accept="image/*" capture="environment" hidden></label>
+  ${finish?`<div style="margin-top:8px"><b>✍️ חתימת הלקוח</b><canvas id="sig" style="display:block;width:100%;height:150px;background:#fff;border-radius:10px;touch-action:none;margin-top:6px"></canvas>
+  <div class="grid2" style="margin-top:6px"><label>שם החותם<input id="sgn" value="${esc((j.clientInfo||{}).name||"")}"></label><button class="btn sm" type="button" id="sgc" style="align-self:end">ניקוי חתימה</button></div></div>`:""}
   <label class="check"><input type="checkbox" id="loc" checked> לשלוח מיקום</label>
   <div class="info" id="inf"></div>
   <div class="row"><button class="btn gold" id="sv">שמירה</button></div>`);
   d.querySelector("#pf").onchange=async e=>{const f=e.target.files[0];if(!f)return;d.querySelector("#inf").textContent="מעלה תמונה…";
     try{const r=await T.api("/upload",{method:"POST",headers:{"content-type":"image/jpeg"},body:await resizeImage(f)});photos.push(r.url);d.querySelector("#ph").innerHTML=photos.map(p=>`<img src="${esc(p)}" alt="">`).join("");d.querySelector("#inf").textContent="התמונה עלתה"}catch(err){d.querySelector("#inf").textContent=err.message}};
   if(finish){d.querySelector("#st").value="done";d.querySelector("#sv").textContent="⏹️ סיום ושמירה"}
+  let signed=false;const cv=d.querySelector("#sig");
+  if(cv){const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=r.width*dpr;cv.height=150*dpr;const x=cv.getContext("2d");x.scale(dpr,dpr);x.lineWidth=2.5;x.lineCap="round";x.strokeStyle="#0b1a38";
+    let on=false;const pt=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
+    cv.onpointerdown=e=>{on=true;cv.setPointerCapture(e.pointerId);x.beginPath();x.moveTo(...pt(e))};
+    cv.onpointermove=e=>{if(!on)return;x.lineTo(...pt(e));x.stroke();signed=true};
+    cv.onpointerup=()=>on=false;
+    d.querySelector("#sgc").onclick=()=>{x.clearRect(0,0,cv.width,cv.height);signed=false}}
   d.querySelector("#sv").onclick=async()=>{
     if(finish&&!d.querySelector("#wk").value.trim()){d.querySelector("#inf").textContent="צריך לכתוב מה נעשה";return}
     if(finish&&!photos.length&&!confirm("לא צולמה אף תמונה. לסיים בלי תמונות?"))return;
-    const u=await T.send("/jobs/"+id,"PATCH",{status:d.querySelector("#st").value,installStatus:finish?"הושלם":d.querySelector("#is").value,work:d.querySelector("#wk").value,photos});Object.assign(j,u);
+    let signature="";
+    if(cv&&signed){try{const blob=await new Promise(r=>cv.toBlob(r,"image/png"));const up=await T.api("/upload",{method:"POST",headers:{"content-type":"image/png"},body:blob});signature=up.url}catch(e){}}
+    if(finish&&!signature&&!confirm("הלקוח לא חתם. לסיים בלי חתימה?"))return;
+    const u=await T.send("/jobs/"+id,"PATCH",{status:d.querySelector("#st").value,installStatus:finish?"הושלם":d.querySelector("#is").value,work:d.querySelector("#wk").value,photos,...(signature?{signature,signedBy:d.querySelector("#sgn").value}:{})});Object.assign(j,u);
     if(finish){d.close();return clockEvent(id,"finish")}
     if(d.querySelector("#loc").checked&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>T.send("/me/checkin","POST",{lat:p.coords.latitude,lng:p.coords.longitude,job:id}).catch(()=>{}),()=>{},{timeout:8000});
     d.close();render();toast("נשמר")};
