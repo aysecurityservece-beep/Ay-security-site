@@ -44,7 +44,7 @@ function loginView(){
 /* ---------- shell ---------- */
 const ICONS={home:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',leads:'<path d="M4 4h16v12H7l-3 3z"/>',clients:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',tickets:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
 const TABS=[["home","ראשי"],["leads","פניות"],["clients","לקוחות"],["tickets","תקלות"],["more","עוד"]];
-const MORE=[["quotes","הצעות מחיר","בונים הצעה ושולחים ב-WhatsApp"],["invoices","חשבוניות ותשלום","קישור תשלום בכרטיס אשראי"],["products","מוצרים","מחירים, תמונות ומה מוצג באתר"],["inventory","מלאי וברקודים","סריקה, כניסה ויציאה מהמחסן"],["monitor","ניטור מצלמות","מי מחובר ומי נפל"],["schedule","סידור עבודה יומי","מי נוסע לאן ומתי, מסלול ושליחה לעובד"],["warehouse","הכנת ציוד במחסן","מה להכין לכל עבודה ומה נמסר"],["techs","טכנאים","קוד כניסה ומיקום אחרון"],["reviews","ביקורות","אישור ביקורות לאתר"],["settings","הגדרות","תשלומים וכתובות חשובות"]];
+const MORE=[["quotes","הצעות מחיר","בונים הצעה ושולחים ב-WhatsApp"],["invoices","חשבוניות ותשלום","קישור תשלום בכרטיס אשראי"],["products","מוצרים","מחירים, תמונות ומה מוצג באתר"],["inventory","מלאי וברקודים","סריקה, כניסה ויציאה מהמחסן"],["monitor","ניטור מצלמות","מי מחובר ומי נפל"],["schedule","סידור עבודה יומי","מי נוסע לאן ומתי, מסלול ושליחה לעובד"],["fleet","איפה הטכנאים עכשיו","מפה, מי בדרך, מי בעבודה ומאיזו שעה"],["timesheet","שעות עבודה","נסיעה וזמן בעבודה לכל טכנאי"],["warehouse","הכנת ציוד במחסן","מה להכין לכל עבודה ומה נמסר"],["techs","טכנאים","קוד כניסה ומיקום אחרון"],["reviews","ביקורות","אישור ביקורות לאתר"],["settings","הגדרות","תשלומים וכתובות חשובות"]];
 const VIEWS={};
 function render(){
   if(!A.token)return loginView();
@@ -206,6 +206,49 @@ function jobBrief(t){const c=S.clients.find(x=>x.id===t.client)||{};
     t.desc?`\n${t.desc}`:"",t.brief?`\n📋 *הוראות:*\n${t.brief}`:"",(t.checklist||[]).length?`\n✅ *שלבים:*\n${t.checklist.map((x,i)=>`${i+1}. ${x}`).join("\n")}`:"",
     (t.kit||[]).length?`\n📦 *ציוד מהמחסן:*\n${t.kit.map(k=>`• ${k.qty} × ${k.name}`).join("\n")}`:"",c.address?`\n🧭 Waze: ${wazeLink(c.address)}`:"",`📱 אפליקציה: ${location.origin}/tech/`].filter(Boolean).join("\n")}
 
+/* ---------- time clock helpers ---------- */
+const hmA=x=>x?new Date(x).toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"}):"";
+const minsA=(a,b)=>a&&b?Math.max(0,Math.round((new Date(b)-new Date(a))/6e4)):0;
+const durA=m=>m>=60?`${Math.floor(m/60)}:${String(m%60).padStart(2,"0")} ש'`:`${m} דק'`;
+const EVN={travel:"🚗 יצא לדרך",arrived:"📍 הגיע",start:"▶️ התחיל עבודה",pause:"⏸️ הפסקה",finish:"⏹️ סיים"};
+function timelineHtml(t){const log=t.log||[];if(!log.length)return "";
+  return `<h3 style="margin:14px 0 4px">⏱️ זמנים ומיקום</h3>${log.map(e=>`<div class="meta">${EVN[e.ev]||e.ev} · ${when(e.at)}${e.by?" · "+esc(techName(e.by)):""}${e.lat?` · <a target="_blank" href="https://maps.google.com/?q=${e.lat},${e.lng}">מיקום</a>`:""}</div>`).join("")}
+  <div class="meta"><b>${t.travelAt&&t.arrivedAt?`נסיעה ${durA(minsA(t.travelAt,t.arrivedAt))} · `:""}${t.finishedAt?`בעבודה ${durA(minsA(t.startedAt||t.arrivedAt,t.finishedAt))}`:t.startedAt?"עדיין בעבודה":""}</b></div>`}
+
+/* ---------- where are the technicians ---------- */
+function loadLeaflet(){return window.L?Promise.resolve():new Promise((ok,no)=>{const c=document.createElement("link");c.rel="stylesheet";c.href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";document.head.appendChild(c);
+  const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+VIEWS.fleet=()=>{
+  const techs=S.techs.filter(t=>!t.disabled);
+  const stateTxt=t=>{const st=t.state;if(!st)return "אין דיווח היום";const j=S.tickets.find(x=>x.id===st.job);const today=String(st.at).slice(0,10)===new Date().toISOString().slice(0,10);
+    return `${EVN[st.ev]||""} ${hmA(st.at)}${today?"":" ("+when(st.at)+")"}${j?" · "+esc(j.title)+" · "+esc(clientName(j.client)):""}${st.ev==="start"?` · ⏱️ ${durA(minsA(st.at,new Date().toISOString()))}`:""}`};
+  $("#main").innerHTML=head("איפה הטכנאים","")+`<div id="map" style="height:320px;border-radius:14px;overflow:hidden;margin-bottom:14px;background:#0f2552"></div>
+  ${techs.map(t=>`<div class="card"><div class="row"><h3>${esc(t.name)}</h3><span class="pill ${t.state?.ev==="start"?"open":t.state?.ev==="travel"?"new":t.state?.ev==="finish"?"done":""}">${t.state?({travel:"בדרך",arrived:"באתר",start:"בעבודה",finish:"פנוי",pause:"בהפסקה"}[t.state.ev]||""):"—"}</span></div>
+    <div class="meta">${stateTxt(t)}</div><div class="row" style="margin-top:6px">${t.last?.lat?`<a class="btn sm" target="_blank" href="https://maps.google.com/?q=${t.last.lat},${t.last.lng}">📍 מיקום אחרון · ${when(t.last.at)}</a>`:""}<a class="btn sm" href="tel:${esc(t.phone)}">📞</a></div></div>`).join("")||'<p class="empty">עוד אין טכנאים</p>'}
+  <p class="meta">המיקום נשלח כשהטכנאי לוחץ "יצאתי לדרך", "הגעתי", "התחלתי" או "סיימתי".</p>`;
+  const pts=techs.filter(t=>t.last?.lat);
+  loadLeaflet().then(()=>{const m=L.map("map");L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap"}).addTo(m);
+    if(!pts.length){m.setView([40.635,-73.98],12);return}
+    const b=[];pts.forEach(t=>{const ll=[t.last.lat,t.last.lng];b.push(ll);L.marker(ll).addTo(m).bindPopup(`<b>${esc(t.name)}</b><br>${when(t.last.at)}`)});
+    S.tickets.filter(x=>x.status!=="done"&&x.tech).forEach(()=>{});m.fitBounds(b,{maxZoom:14,padding:[30,30]})}).catch(()=>{$("#map").innerHTML='<p class="empty">לא הצלחתי לטעון מפה</p>'});
+};
+
+/* ---------- timesheet ---------- */
+VIEWS.timesheet=()=>{
+  const today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  const from=S.tsFrom||today,to=S.tsTo||today;
+  const inRange=x=>{const d=new Date(new Date(x)-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);return d>=from&&d<=to};
+  const rows=S.techs.map(k=>{const jobs=S.tickets.filter(t=>t.tech===k.id&&(t.arrivedAt||t.startedAt)&&inRange(t.arrivedAt||t.startedAt));
+    const travel=jobs.reduce((a,t)=>a+minsA(t.travelAt,t.arrivedAt),0),work=jobs.reduce((a,t)=>a+minsA(t.startedAt||t.arrivedAt,t.finishedAt),0);return {k,jobs,travel,work}}).filter(r=>r.jobs.length);
+  $("#main").innerHTML=head("שעות עבודה","")+`<div class="grid2" style="margin-bottom:12px"><label>מתאריך<input type="date" id="tf" value="${from}"></label><label>עד<input type="date" id="tt2" value="${to}"></label></div>
+  <div class="row" style="margin-bottom:12px"><button class="btn sm" data-rng="0">היום</button><button class="btn sm" data-rng="7">7 ימים</button><button class="btn sm" data-rng="30">30 יום</button></div>
+  ${rows.map(r=>`<div class="card"><div class="row"><h3>${esc(r.k.name)}</h3><span class="sp" style="flex:1"></span><span class="tot">${durA(r.travel+r.work)}</span></div>
+    <div class="meta">${r.jobs.length} עבודות · נסיעה ${durA(r.travel)} · בעבודה ${durA(r.work)}</div>
+    ${r.jobs.map(t=>`<div class="meta" style="margin-top:4px">• ${when(t.arrivedAt||t.startedAt)} · ${esc(t.title)} · ${esc(clientName(t.client))} · ${t.finishedAt?durA(minsA(t.startedAt||t.arrivedAt,t.finishedAt)):"לא הסתיים"}</div>`).join("")}</div>`).join("")||'<p class="empty">אין דיווחי זמנים בתאריכים האלה</p>'}`;
+  $("#tf").onchange=e=>{S.tsFrom=e.target.value;render()};$("#tt2").onchange=e=>{S.tsTo=e.target.value;render()};
+  document.querySelectorAll("[data-rng]").forEach(b=>b.onclick=()=>{const n=+b.dataset.rng;const x=new Date(Date.now()-new Date().getTimezoneOffset()*6e4-n*864e5);S.tsFrom=x.toISOString().slice(0,10);S.tsTo=today;render()});
+};
+
 /* ---------- daily schedule ---------- */
 VIEWS.schedule=()=>{
   const today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
@@ -275,9 +318,10 @@ function editTicket(id,clientId){
   <label>הוספה מהמלאי או מהקטלוג<input id="ks" placeholder="חפש דגם, שם או ברקוד"></label><div class="sug" id="ksg" hidden></div>
   <div id="kl"></div><button class="btn sm" id="kadd">+ פריט חופשי</button>
   ${t.kitStatus?`<div class="meta" style="margin-top:6px">מצב במחסן: <b>${KIT_ST[t.kitStatus]}</b>${t.kitNote?" · "+esc(t.kitNote):""}</div>`:""}
+  ${timelineHtml(t)}
   <h3 style="margin:14px 0 4px">בסיום</h3>
   <label>מה נעשה<textarea id="tw">${esc(t.work)}</textarea></label>
-  <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?'<button class="btn" id="tn">📲 תדריך לטכנאי</button><button class="btn" id="twh">📲 למחסנאי</button><button class="btn red" id="dl">מחיקה</button>':""}</div>`);
+  <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?'<button class="btn" id="tn">📲 תדריך לטכנאי</button><button class="btn" id="twh">📲 למחסנאי</button><button class="btn" id="trep">📲 דוח ללקוח</button><button class="btn red" id="dl">מחיקה</button>':""}</div>`);
   const kit=(t.kit||[]).map(x=>({...x}));
   const drawKit=()=>{d.querySelector("#kl").innerHTML=kit.map((it,i)=>`<div class="it"><input value="${esc(it.name)}" data-k="name" data-i="${i}" dir="ltr"><input value="${esc(it.qty)}" data-k="qty" data-i="${i}" type="number" inputmode="numeric"><span class="meta">${it.inv?"במלאי: "+(+(S.inventory.find(x=>x.id===it.inv)||{}).qty||0):"לא במלאי"}</span><button class="btn sm red" data-kx="${i}">×</button></div>`).join("")||'<p class="meta">עוד לא נבחר ציוד</p>';
     d.querySelectorAll("#kl input").forEach(inp=>inp.oninput=()=>{kit[inp.dataset.i][inp.dataset.k]=inp.value});
@@ -298,6 +342,12 @@ function editTicket(id,clientId){
     if(!val.title){toast("צריך לכתוב מה צריך לעשות");return}if((t.checklist||[]).join("\n")!==val.checklist.join("\n"))val.checksDone=[];await save("tickets",id,val);d.close();go(S.tab==="schedule"||S.tab==="warehouse"?S.tab:"tickets");toast("נשמר")};
   if(!id)return;
   d.querySelector("#tn").onclick=()=>{const k=S.techs.find(x=>x.id===v(d,"tk"));if(!k){toast("קודם בחר טכנאי ושמור");return}window.open(waLink(k.phone,jobBrief({...t,...collect()})),"_blank")};
+  d.querySelector("#trep").onclick=()=>{const c=S.clients.find(x=>x.id===t.client)||{};const val={...t,...collect()};
+    const msg=[`*AY Security · דוח עבודה*`,`${val.title}`,c.name?`👤 ${c.name}`:"",val.finishedAt?`📅 ${new Date(val.finishedAt).toLocaleDateString("he-IL")}`:"",
+      val.arrivedAt?`🕒 הגעה ${hmA(val.arrivedAt)}${val.finishedAt?` · סיום ${hmA(val.finishedAt)} · ${durA(minsA(val.startedAt||val.arrivedAt,val.finishedAt))}`:""}`:"",
+      val.work?`\n🔧 *מה נעשה:*\n${val.work}`:"",(val.kit||[]).length?`\n📦 *ציוד שהותקן:*\n${val.kit.map(k=>`• ${k.qty} × ${k.name}`).join("\n")}`:"",
+      (val.photos||[]).length?`\n📷 *תמונות:*\n${val.photos.map(p=>location.origin+p).join("\n")}`:"",`\nתודה! לשירות: 929-392-8260`,`${location.origin}/portal/`].filter(Boolean).join("\n");
+    window.open(waLink(c.phone||"",msg),"_blank")};
   d.querySelector("#twh").onclick=()=>{const w=S.techs.filter(x=>x.warehouse&&!x.disabled);const val={...t,...collect()};if(!val.kit.length){toast("לא נבחר ציוד לעבודה הזאת");return}
     const msg=`📦 *ציוד להכנה*\n${val.title}\n${clientName(val.client)}${val.visit?"\n🕒 "+val.visit.replace("T"," "):""}${val.tech?"\n👷 "+techName(val.tech):""}\n\n${val.kit.map(k=>`☐ ${k.qty} × ${k.name}`).join("\n")}\n\nלסימון באפליקציה: ${location.origin}/tech/`;
     window.open(waLink(w[0]?.phone||"",msg),"_blank")};
@@ -533,17 +583,20 @@ function editProduct(id){
 VIEWS.inventory=()=>{
   const low=i=>(+i.min||0)>0&&(+i.qty||0)<=+i.min;
   $("#main").innerHTML=head("מלאי","+ פריט")+`<button class="btn gold" id="scan" style="width:100%;margin-bottom:12px">📷 סריקת ברקוד</button>
-  <input id="iq" placeholder="חיפוש פריט או ברקוד" value="${esc(S.iq||"")}" style="margin-bottom:12px"><div id="il"></div>
+  <div class="grid2" style="margin-bottom:12px"><input id="iq" placeholder="חיפוש פריט או ברקוד" value="${esc(S.iq||"")}"><select id="iloc"><option value="">📦 כל המיקומים</option><option value="main" ${S.iloc==="main"?"selected":""}>🏬 מחסן ראשי</option>${S.techs.map(t=>`<option value="${t.id}" ${S.iloc===t.id?"selected":""}>🚚 רכב: ${esc(t.name)}</option>`).join("")}</select></div><div id="il"></div>
   <h2 style="margin-top:24px">מי לקח מה מהמחסן</h2><select id="itech" style="margin-bottom:8px"><option value="">כל הטכנאים</option>${S.techs.map(t=>`<option value="${t.id}" ${S.itech===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select><div id="itk"></div>
   <h2 style="margin-top:24px">תנועות אחרונות</h2>${S.moves.slice(0,15).map(m=>`<div class="meta">${when(m.created)} · <b dir="ltr">${esc(m.name)}</b> <span class="${m.delta>0?"ok":"bad"}">${m.delta>0?"+":""}${m.delta}</span> ${m.reason?"· "+esc(m.reason):""} ${m.client?"· "+esc(clientName(m.client)):""} ${m.by&&m.by!=="admin"?"· "+esc(techName(m.by)):""}</div>`).join("")||'<p class="meta">עוד אין תנועות</p>'}`;
-  const draw=()=>{const s=(S.iq||"").toLowerCase();const list=S.inventory.filter(i=>!s||[i.name,i.barcode,i.sku,i.location].join(" ").toLowerCase().includes(s));
-    $("#il").innerHTML=list.map(i=>`<div class="card" data-iv="${i.id}"><div class="row"><h3 dir="ltr">${esc(i.name)}</h3>${low(i)?'<span class="pill new">מלאי נמוך</span>':""}<span style="flex:1"></span><span class="tot">${+i.qty||0}</span></div><div class="meta" dir="ltr" style="text-align:right">${esc(i.barcode||"")} ${i.location?"· "+esc(i.location):""}</div></div>`).join("")||'<p class="empty">עוד אין פריטים. סרוק ברקוד כדי להוסיף.</p>';
+  const vanTot=i=>Object.values(i.vans||{}).reduce((a,n)=>a+(+n||0),0);
+  const qtyAt=i=>!S.iloc?(+i.qty||0)+vanTot(i):S.iloc==="main"?(+i.qty||0):(+(i.vans||{})[S.iloc]||0);
+  const draw=()=>{const s=(S.iq||"").toLowerCase();const list=S.inventory.filter(i=>(!s||[i.name,i.barcode,i.sku,i.location].join(" ").toLowerCase().includes(s))&&(!S.iloc||qtyAt(i)>0));
+    $("#il").innerHTML=list.map(i=>{const vans=Object.entries(i.vans||{}).filter(([,n])=>+n>0);return `<div class="card" data-iv="${i.id}"><div class="row"><h3 dir="ltr">${esc(i.name)}</h3>${low(i)?'<span class="pill new">מלאי נמוך</span>':""}<span style="flex:1"></span><span class="tot">${qtyAt(i)}</span></div><div class="meta" dir="ltr" style="text-align:right">${esc(i.barcode||"")} ${i.location?"· "+esc(i.location):""}</div>
+    ${!S.iloc&&vans.length?`<div class="meta">🏬 מחסן ${+i.qty||0} · ${vans.map(([k,n])=>`🚚 ${esc(techName(k)||"רכב")} ${n}`).join(" · ")}</div>`:""}</div>`}).join("")||'<p class="empty">'+(S.iloc?"אין ציוד במיקום הזה":"עוד אין פריטים. סרוק ברקוד כדי להוסיף.")+'</p>';
     document.querySelectorAll("[data-iv]").forEach(c=>c.onclick=()=>editItem(c.dataset.iv))};
   const drawTk=()=>{const out=S.moves.filter(m=>m.delta<0&&m.by&&m.by!=="admin"&&(!S.itech||m.by===S.itech));const by=new Map();
     out.forEach(m=>{const k=m.by+"|"+m.name;const r=by.get(k)||{by:m.by,name:m.name,n:0,last:m.created,clients:new Set()};r.n+=-m.delta;if(m.client)r.clients.add(clientName(m.client));by.set(k,r)});
     $("#itk").innerHTML=[...by.values()].sort((a,b)=>String(b.last).localeCompare(String(a.last))).slice(0,60).map(r=>`<div class="meta"><b>${esc(techName(r.by)||"טכנאי")}</b> · <span dir="ltr">${esc(r.name)}</span> × ${r.n}${r.clients.size?" · ל: "+esc([...r.clients].join(", ")):""}</div>`).join("")||'<p class="meta">עוד לא נרשם ציוד שטכנאים לקחו</p>'};
   $("#itech").onchange=e=>{S.itech=e.target.value;drawTk()};drawTk();
-  $("#iq").oninput=e=>{S.iq=e.target.value;draw()};$("#add").onclick=()=>editItem(null);$("#scan").onclick=()=>scanDialog();draw();
+  $("#iloc").onchange=e=>{S.iloc=e.target.value;draw()};  $("#iq").oninput=e=>{S.iq=e.target.value;draw()};$("#add").onclick=()=>editItem(null);$("#scan").onclick=()=>scanDialog();draw();
 };
 function editItem(id,barcode){
   const i=id?S.inventory.find(x=>x.id===id):{barcode:barcode||"",qty:0};
@@ -551,8 +604,11 @@ function editItem(id,barcode){
   <label>שם / דגם<input id="in" dir="ltr" value="${esc(i.name)}" list="plist"></label><datalist id="plist">${S.products.slice(0,600).map(p=>`<option value="${esc(p.brand+" "+p.name)}">`).join("")}</datalist>
   <div class="grid2"><label>ברקוד<input id="ib" dir="ltr" value="${esc(i.barcode)}"></label><label>מיקום במחסן<input id="il2" value="${esc(i.location)}"></label></div>
   <div class="grid2"><label>כמות<input id="iqt" type="number" inputmode="numeric" value="${esc(i.qty)}"></label><label>התראה מתחת ל-<input id="imin" type="number" inputmode="numeric" value="${esc(i.min)}"></label></div>
+  ${Object.entries(i.vans||{}).filter(([,n])=>+n>0).map(([k,n])=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span>🚚 ברכב של ${esc(techName(k)||"טכנאי")}: <b>${n}</b></span><button class="btn sm" data-ret="${k}">↩️ החזרה למחסן</button></div>`).join("")}
   <div class="err" id="ierr"></div>
   <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?'<button class="btn red" id="dl">מחיקה</button>':""}</div>`);
+  d.querySelectorAll("[data-ret]").forEach(b=>b.onclick=async()=>{const k=b.dataset.ret,n=+(i.vans||{})[k]||0;const q=parseInt(prompt(`כמה להחזיר מהרכב של ${techName(k)} למחסן?`,n));if(!q||q<1)return;const m=Math.min(q,n);
+    try{await save("inventory",id,{vans:{...i.vans,[k]:n-m},qty:(+i.qty||0)+m});await A.send("/moves","POST",{item:i.id,name:i.name,delta:m,reason:"החזרה מרכב למחסן",by:k}).then(r=>S.moves.unshift(r)).catch(()=>{});d.close();go("inventory");toast("הוחזר למחסן")}catch(e){toast(e.message)}});
   d.querySelector("#sv").onclick=async()=>{const val={name:v(d,"in"),barcode:v(d,"ib"),location:v(d,"il2"),qty:+v(d,"iqt")||0,min:+v(d,"imin")||0};if(!val.name){d.querySelector("#ierr").textContent="צריך שם";return}
     try{await save("inventory",id,val);d.close();go("inventory");toast("נשמר")}catch(e){d.querySelector("#ierr").textContent=e.message==="barcode already used"?"הברקוד הזה כבר קיים":e.message}};
   id&&(d.querySelector("#dl").onclick=async()=>{if(await del("inventory",id)){d.close();render()}});
@@ -561,15 +617,17 @@ function scanDialog(){
   let stop=null;
   const d=openDlg(`<h3>סריקת ברקוד</h3><video class="scan" id="sv2" playsinline muted hidden></video>
   <label>ברקוד (נסרק אוטומטית, או הקלד / השתמש בסורק)<input id="bc" dir="ltr" autocomplete="off"></label>
-  <div class="grid2"><label>פעולה<select id="act"><option value="1">כניסה למלאי (+)</option><option value="-1">יציאה להתקנה (−)</option><option value="0">רק לבדוק</option></select></label><label>כמות<input id="qty" type="number" inputmode="numeric" value="1"></label></div>
+  <div class="grid2"><label>פעולה<select id="act"><option value="1">כניסה למלאי (+)</option><option value="-1">יציאה להתקנה (−)</option><option value="van">העמסה לרכב טכנאי (🚚)</option><option value="0">רק לבדוק</option></select></label><label>כמות<input id="qty" type="number" inputmode="numeric" value="1"></label></div>
   <label>לקוח (ביציאה)<select id="scl">${clientOpts("")}</select></label>
+  <label id="vanl" hidden>לרכב של<select id="svan"><option value="">— בחר טכנאי —</option>${S.techs.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select></label>
   <div class="info" id="res"></div>
   <div class="row"><button class="btn gold" id="go">אישור</button><button class="btn" id="cl">סגירה</button></div>`);
   const close=()=>{stop&&stop();d.close()};d.addEventListener("close",()=>stop&&stop(),{once:true});
   UI.scanner(d.querySelector("#sv2"),code=>{d.querySelector("#bc").value=code;navigator.vibrate&&navigator.vibrate(80)}).then(s=>{if(s){stop=s;d.querySelector("#sv2").hidden=false}else d.querySelector("#res").textContent="בטלפון הזה אין סריקה אוטומטית. הקלד את המספר שמתחת לברקוד."}).catch(()=>{d.querySelector("#res").textContent="אין גישה למצלמה. הקלד את הברקוד."});
   d.querySelector("#cl").onclick=close;
-  d.querySelector("#go").onclick=async()=>{const code=v(d,"bc").trim();if(!code)return;const delta=(+v(d,"act"))*(+v(d,"qty")||1);
-    try{const it=await A.send("/scan","POST",{barcode:code,delta,client:v(d,"scl"),reason:delta>0?"כניסה":delta<0?"יציאה":""});
+  d.querySelector("#act").onchange=()=>{d.querySelector("#vanl").hidden=v(d,"act")!=="van"};
+  d.querySelector("#go").onclick=async()=>{const code=v(d,"bc").trim();if(!code)return;const toVan=v(d,"act")==="van";if(toVan&&!v(d,"svan")){d.querySelector("#res").textContent="בחר לאיזה רכב";return}const delta=(toVan?-1:+v(d,"act"))*(+v(d,"qty")||1);
+    try{const it=await A.send("/scan","POST",{barcode:code,delta,client:v(d,"scl"),van:toVan?v(d,"svan"):"",toVan,reason:toVan?"העמסה לרכב":delta>0?"כניסה":delta<0?"יציאה":""});
       const local=S.inventory.find(x=>x.id===it.id);local?Object.assign(local,it):S.inventory.unshift(it);
       if(delta){S.moves.unshift({created:new Date().toISOString(),name:it.name,delta,client:v(d,"scl")})}
       d.querySelector("#res").innerHTML=`<b dir="ltr">${esc(it.name)}</b> · במלאי: <b>${it.qty}</b>`;d.querySelector("#bc").value="";toast(delta?"עודכן":"נמצא")}

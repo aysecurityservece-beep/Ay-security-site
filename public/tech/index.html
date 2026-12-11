@@ -43,7 +43,7 @@ function render(){
   const route=routeLink(todays.map(j=>(j.clientInfo||{}).address));
   $("#app").innerHTML=`<div class="top"><img src="/logo.jpg" alt=""><div><b>AY SECURITY</b><small>${esc(D.me.name)}</small></div><span class="sp"></span><button class="btn sm" id="ref">רענון</button><button class="btn sm" id="out">יציאה</button></div>
   <main class="wrap">${D.me.warehouse?`<div class="row" style="margin-bottom:10px"><button class="btn sm ${VIEW==="jobs"?"gold":""}" data-v="jobs">🔧 העבודות שלי</button><button class="btn sm ${VIEW==="kits"?"gold":""}" data-v="kits">📦 הכנת ציוד (${D.kits.length})</button></div>`:""}
-  ${VIEW==="kits"?kitsHtml():`<div class="row" style="justify-content:space-between"><h2>העבודות שלי (${jobs.filter(j=>j.status!=="done").length})</h2><button class="btn sm" id="scan">📦 מלאי</button></div>
+  ${VIEW==="kits"?kitsHtml():`<div class="row" style="justify-content:space-between"><h2>העבודות שלי (${jobs.filter(j=>j.status!=="done").length})</h2><div class="row"><button class="btn sm" id="van">🚚 הרכב שלי (${(D.van||[]).reduce((a,x)=>a+x.qty,0)})</button><button class="btn sm" id="scan">📦 הוצאת ציוד</button></div></div>
   ${todays.length?`<div class="card"><div class="row"><h3>☀️ היום: ${todays.length} עבודות</h3><span class="sp"></span>${route?`<a class="btn sm gold" target="_blank" href="${route}">🗺️ מסלול היום</a>`:""}</div>${todays.map((j,i)=>`<div class="meta">${i+1}. <b class="num">${esc(String(j.visit).slice(11,16))}</b> ${esc(j.title)} · ${esc((j.clientInfo||{}).name||"")}</div>`).join("")}</div>`:""}
   ${jobs.map(jobCard).join("")||'<p class="empty">אין עבודות כרגע</p>'}`}
   </main>`;
@@ -52,7 +52,9 @@ function render(){
   if(VIEW==="kits")return bindKits();
   $("#scan").onclick=stock;
   document.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>update(b.closest("[data-j]").dataset.j));
-  document.querySelectorAll("[data-arr]").forEach(b=>b.onclick=()=>arrived(b.closest("[data-j]").dataset.j));
+  document.querySelectorAll("[data-ev]").forEach(b=>b.onclick=()=>clockEvent(b.closest("[data-j]").dataset.j,b.dataset.ev));
+  document.querySelectorAll("[data-fin]").forEach(b=>b.onclick=()=>update(b.closest("[data-j]").dataset.j,true));
+  $("#van")&&($("#van").onclick=vanView);
   document.querySelectorAll("[data-ck]").forEach(cb=>cb.onchange=async()=>{const j=D.jobs.find(x=>x.id===cb.closest("[data-j]").dataset.j);const done=(j.checklist||[]).map((_,i)=>!!(j.checksDone||[])[i]);done[+cb.dataset.ck]=cb.checked;
     try{const u=await T.send("/jobs/"+j.id,"PATCH",{checksDone:done});j.checksDone=u.checksDone;render()}catch(e){toast(e.message);cb.checked=!cb.checked}});
 }
@@ -64,10 +66,25 @@ function jobCard(j){const c=j.clientInfo||{},cl=j.checklist||[],dn=j.checksDone|
   ${kit.length?`<div style="margin:8px 0"><b>📦 ציוד</b>${j.kitStatus?` <span class="pill ${j.kitStatus==="ready"||j.kitStatus==="taken"?"done":"open"}">${KIT_ST[j.kitStatus]}</span>`:""}${kit.map(k=>`<div class="meta">• ${esc(k.qty)} × <span dir="ltr">${esc(k.name)}</span></div>`).join("")}</div>`:""}
   ${j.installStatus?`<div class="meta">שלב: ${esc(j.installStatus)}</div>`:""}
   ${(j.photos||[]).length?`<div class="photos">${j.photos.map(p=>`<img src="${esc(p)}" alt="">`).join("")}</div>`:""}
-  <div class="row" style="margin-top:8px">${c.address?`<a class="btn sm" target="_blank" href="${wazeLink(c.address)}">🚗 Waze</a><a class="btn sm" target="_blank" href="${mapLink(c.address)}">🧭 Google</a>`:""}${c.phone?`<a class="btn sm" href="tel:${esc(c.phone)}">📞</a>`:""}${j.status!=="done"&&!j.arrivedAt?'<button class="btn sm" data-arr>📍 הגעתי</button>':""}<button class="btn sm gold" data-u>עדכון</button></div></div>`}
-function arrived(id){const j=D.jobs.find(x=>x.id===id);
-  const go=async(pos)=>{try{const u=await T.send("/jobs/"+id,"PATCH",{arrived:true,status:j.status==="open"?"progress":j.status});Object.assign(j,u);if(pos)T.send("/me/checkin","POST",{lat:pos.coords.latitude,lng:pos.coords.longitude,job:id}).catch(()=>{});render();toast("נרשם שהגעת")}catch(e){toast(e.message)}};
-  navigator.geolocation?navigator.geolocation.getCurrentPosition(go,()=>go(null),{timeout:8000}):go(null)}
+  <div class="row" style="margin-top:8px">${c.address?`<a class="btn sm" target="_blank" href="${wazeLink(c.address)}">🚗 Waze</a><a class="btn sm" target="_blank" href="${mapLink(c.address)}">🧭 Google</a>`:""}${c.phone?`<a class="btn sm" href="tel:${esc(c.phone)}">📞</a>`:""}<button class="btn sm" data-u>📷 עדכון</button></div>${clockHtml(j)}</div>`}
+const hm=x=>x?new Date(x).toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"}):"";
+const mins=(a,b)=>a&&b?Math.max(0,Math.round((new Date(b)-new Date(a))/6e4)):0;
+const dur=m=>m>=60?`${Math.floor(m/60)} ש' ${m%60} דק'`:`${m} דק'`;
+function clockHtml(j){if(j.status==="done"&&!j.startedAt)return "";
+  const line=[j.travelAt&&`🚗 יצא ${hm(j.travelAt)}`,j.arrivedAt&&`📍 הגיע ${hm(j.arrivedAt)}${j.travelAt?` (נסיעה ${dur(mins(j.travelAt,j.arrivedAt))})`:""}`,j.startedAt&&`▶️ התחיל ${hm(j.startedAt)}`,j.finishedAt&&`⏹️ סיים ${hm(j.finishedAt)} · בעבודה ${dur(mins(j.startedAt||j.arrivedAt,j.finishedAt))}`].filter(Boolean).join(" · ");
+  let btn="";if(j.status!=="done"){
+    if(!j.arrivedAt)btn=`${j.travelAt?"":'<button class="btn sm" data-ev="travel">🚗 יצאתי לדרך</button>'}<button class="btn sm gold" data-ev="arrived">📍 הגעתי</button>`;
+    else if(!j.startedAt)btn='<button class="btn sm gold" data-ev="start">▶️ התחלתי עבודה</button>';
+    else btn=`<span class="meta">⏱️ בעבודה ${dur(mins(j.startedAt,new Date().toISOString()))}</span><button class="btn sm gold" data-fin>⏹️ סיימתי</button>`}
+  return `<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12)">${line?`<div class="meta">${line}</div>`:""}<div class="row" style="margin-top:6px">${btn}</div></div>`}
+function clockEvent(id,ev,extra){const j=D.jobs.find(x=>x.id===id);
+  const go=async pos=>{try{const u=await T.send("/jobs/"+id,"PATCH",{event:ev,lat:pos?.coords.latitude,lng:pos?.coords.longitude,...(extra||{})});Object.assign(j,u);render();toast({travel:"בהצלחה בדרך",arrived:"נרשם שהגעת",start:"השעון התחיל",finish:"העבודה הסתיימה ✓"}[ev])}catch(e){toast(e.message)}};
+  navigator.geolocation?navigator.geolocation.getCurrentPosition(go,()=>go(null),{timeout:8000,enableHighAccuracy:true}):go(null)}
+function vanView(){
+  const v=D.van||[];
+  openDlg(`<h3>🚚 הציוד ברכב שלי</h3><p class="meta">ציוד שקיבלת מהמחסן. כשמשתמשים בו בעבודה ("הוצאת ציוד"), הוא יורד מהרכב.</p>
+  ${v.map(x=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span dir="ltr">${esc(x.name)}</span><b>${x.qty}</b></div>`).join("")||'<p class="empty">אין ציוד ברכב</p>'}
+  <div class="row"><button class="btn" onclick="this.closest('dialog').close()">סגירה</button></div>`)}
 function kitsHtml(){
   return `<h2>הכנת ציוד לעבודות</h2>`+(D.kits.map(k=>`<div class="card" data-k="${k.id}"><div class="row"><h3>${esc(k.title)}</h3>${k.urgent?'<span class="pill new">דחוף</span>':""}<span class="pill ${k.kitStatus==="ready"?"done":"open"}">${KIT_ST[k.kitStatus]||"להכין"}</span></div>
     <div class="meta">${esc(k.client)}${k.visit?" · 🕒 "+esc(k.visit.replace("T"," ")):""}${k.tech?" · 👷 "+esc(k.tech):""}</div>
@@ -88,9 +105,9 @@ function bindKits(){
       if(st==="ready")card.querySelectorAll("[data-pk]").forEach(c=>c.checked=true);
       send({kitStatus:st}).then(()=>toast(st==="taken"?"נמסר והמלאי עודכן":"סומן מוכן"))})});
 }
-function update(id){
+function update(id,finish){
   const j=D.jobs.find(x=>x.id===id),photos=[...(j.photos||[])];
-  const d=openDlg(`<h3>${esc(j.title)}</h3>
+  const d=openDlg(`<h3>${finish?"⏹️ סיום עבודה · ":""}${esc(j.title)}</h3>${finish?'<p class="meta">לפני הסיום: לכתוב מה נעשה ולצלם את העבודה (מצלמות, מקליט, ארון, חיווט). הדוח נשלח ללקוח מהמשרד.</p>':""}
   <div class="grid2"><label>סטטוס<select id="st">${Object.entries(ST).map(([k,x])=>`<option value="${k}" ${j.status===k?"selected":""}>${x}</option>`).join("")}</select></label>
   <label>שלב התקנה<select id="is"><option value="">—</option>${INSTALL.map(x=>`<option ${j.installStatus===x?"selected":""}>${x}</option>`).join("")}</select></label></div>
   <label>מה נעשה<textarea id="wk">${esc(j.work)}</textarea></label>
@@ -101,8 +118,12 @@ function update(id){
   <div class="row"><button class="btn gold" id="sv">שמירה</button></div>`);
   d.querySelector("#pf").onchange=async e=>{const f=e.target.files[0];if(!f)return;d.querySelector("#inf").textContent="מעלה תמונה…";
     try{const r=await T.api("/upload",{method:"POST",headers:{"content-type":"image/jpeg"},body:await resizeImage(f)});photos.push(r.url);d.querySelector("#ph").innerHTML=photos.map(p=>`<img src="${esc(p)}" alt="">`).join("");d.querySelector("#inf").textContent="התמונה עלתה"}catch(err){d.querySelector("#inf").textContent=err.message}};
+  if(finish){d.querySelector("#st").value="done";d.querySelector("#sv").textContent="⏹️ סיום ושמירה"}
   d.querySelector("#sv").onclick=async()=>{
-    const u=await T.send("/jobs/"+id,"PATCH",{status:d.querySelector("#st").value,installStatus:d.querySelector("#is").value,work:d.querySelector("#wk").value,photos});Object.assign(j,u);
+    if(finish&&!d.querySelector("#wk").value.trim()){d.querySelector("#inf").textContent="צריך לכתוב מה נעשה";return}
+    if(finish&&!photos.length&&!confirm("לא צולמה אף תמונה. לסיים בלי תמונות?"))return;
+    const u=await T.send("/jobs/"+id,"PATCH",{status:d.querySelector("#st").value,installStatus:finish?"הושלם":d.querySelector("#is").value,work:d.querySelector("#wk").value,photos});Object.assign(j,u);
+    if(finish){d.close();return clockEvent(id,"finish")}
     if(d.querySelector("#loc").checked&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>T.send("/me/checkin","POST",{lat:p.coords.latitude,lng:p.coords.longitude,job:id}).catch(()=>{}),()=>{},{timeout:8000});
     d.close();render();toast("נשמר")};
 }

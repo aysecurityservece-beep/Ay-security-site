@@ -218,9 +218,20 @@ export default async (req) => {
       if (!item) return fail("not found", 404);
       const delta = parseInt(b.delta) || 0;
       if (delta) {
-        item.qty = (+item.qty || 0) + delta;
+        let from = "main";
+        const van = me.r === "tech" ? me.id : clean(b.van, 80);
+        if (van && delta < 0 && (+(item.vans || {})[van] || 0) > 0) {
+          const use = Math.min(-delta, +item.vans[van]);
+          item.vans[van] = +item.vans[van] - use;
+          item.qty = (+item.qty || 0) + delta + use;
+          from = use === -delta ? "van" : "van+main";
+        } else if (van && b.toVan && delta < 0) {
+          item.qty = (+item.qty || 0) + delta;
+          item.vans = item.vans || {}; item.vans[van] = (+item.vans[van] || 0) - delta;
+          from = "to-van";
+        } else item.qty = (+item.qty || 0) + delta;
         const moves = await readList("moves");
-        moves.unshift({ id: uid(), created: now(), item: item.id, name: item.name, delta, reason: clean(b.reason, 300), ticket: clean(b.ticket, 80), client: clean(b.client, 80), by: me.r === "tech" ? me.id : "admin" });
+        moves.unshift({ id: uid(), created: now(), item: item.id, name: item.name, delta, from, reason: clean(b.reason, 300), ticket: clean(b.ticket, 80), client: clean(b.client, 80), by: me.r === "tech" ? me.id : (van || "admin") });
         await writeList("moves", moves.slice(0, 20000));
         await writeList("inventory", inv);
       }
@@ -236,7 +247,8 @@ export default async (req) => {
         const [tickets, clients] = await Promise.all([readList("tickets"), readList("clients")]);
         const jobs = tickets.filter((x) => x.tech === t.id && (x.status !== "done" || Date.now() - new Date(x.updated || x.created) < 3 * 864e5));
         return json({
-          me: { name: t.name, warehouse: !!t.warehouse },
+          me: { name: t.name, warehouse: !!t.warehouse, state: t.state || null },
+          van: (await readList("inventory")).filter((i) => +(i.vans || {})[t.id] > 0).map((i) => ({ id: i.id, name: i.name, barcode: i.barcode, qty: +i.vans[t.id] })),
           jobs: jobs.map((j) => {
             const c = clients.find((x) => x.id === j.client) || {};
             return { ...j, clientInfo: { name: c.name, phone: c.phone, address: c.address, equipment: c.equipment } };
@@ -270,7 +282,9 @@ export default async (req) => {
             const n = Math.max(1, parseInt(it.qty) || 1);
             if (!item) continue;
             item.qty = (+item.qty || 0) - n;
-            moves.unshift({ id: uid(), created: now(), item: item.id, name: item.name, delta: -n, reason: "ציוד לעבודה: " + clean(j.title, 200), ticket: j.id, client: j.client || "", by: j.tech || t.id });
+            const dest = j.tech || "";
+            if (dest) { item.vans = item.vans || {}; item.vans[dest] = (+item.vans[dest] || 0) + n; }
+            moves.unshift({ id: uid(), created: now(), item: item.id, name: item.name, delta: -n, reason: "ציוד לעבודה: " + clean(j.title, 200), ticket: j.id, client: j.client || "", by: dest || t.id, to: dest ? "van" : "" });
           }
           await writeList("inventory", inv);
           await writeList("moves", moves.slice(0, 20000));
@@ -295,7 +309,20 @@ export default async (req) => {
         if (!j) return fail("not found", 404);
         for (const k of ["status", "work", "photos", "installStatus"]) if (k in b) j[k] = b[k];
         if (Array.isArray(b.checksDone)) j.checksDone = b.checksDone.map((x) => x === true || x === "true");
-        if (b.arrived) j.arrivedAt = now();
+        if (b.arrived && !b.event) b.event = "arrived";
+        // time clock: on the way -> arrived -> started -> finished (time + location each)
+        const EV = { travel: "travelAt", arrived: "arrivedAt", start: "startedAt", pause: "pausedAt", finish: "finishedAt" };
+        if (EV[b.event]) {
+          const at = now();
+          j.log = (j.log || []).slice(-200);
+          j.log.push({ ev: b.event, at, lat: +b.lat || null, lng: +b.lng || null, by: t.id });
+          j[EV[b.event]] = at;
+          if (b.event === "start" || b.event === "travel" || b.event === "arrived") { if (j.status === "open") j.status = "progress"; }
+          if (b.event === "finish") j.status = "done";
+          if (b.lat && b.lng) t.last = { lat: +b.lat, lng: +b.lng, at, job: j.id, ev: b.event };
+          t.state = { ev: b.event, at, job: j.id };
+          await writeList("techs", techs);
+        }
         if (j.status && !["open", "progress", "done"].includes(j.status)) j.status = "progress";
         j.updated = now();
         await writeList("tickets", tickets);

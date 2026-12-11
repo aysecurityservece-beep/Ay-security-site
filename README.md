@@ -2,7 +2,8 @@
 
 - `public/` – the public site (aysecurityny.com)
   - `/admin` – office: leads, clients, tickets, quotes, invoices, products, inventory, camera monitoring, technicians, reviews,
-    job briefing (instructions, step checklist, equipment list), daily schedule per technician (route + WhatsApp), warehouse prep
+    job briefing (instructions, step checklist, equipment list), daily schedule per technician (route + WhatsApp), warehouse prep,
+    technician map + live status, timesheet (travel / on-site time), stock per location (warehouse + each technician vehicle), client job report
   - `/tech` – technician app (jobs, instructions, checklist, Waze/Google navigation, today's route, "arrived", photos, install stage, stock out);
     technicians marked as storekeeper also get the equipment-prep screen (hand-over takes items out of stock)
   - `/portal` – client area (system status, service requests, quotes, invoices, reviews)
