@@ -232,7 +232,7 @@ function editClient(id){
 
 /* ---------- catalog <-> stock link ---------- */
 const prodOf=i=>i&&(S.products.find(p=>p.id===i.pid)||S.products.find(p=>(p.brand+" "+p.name)===i.name||p.code&&p.code===i.name||p.name===i.name));
-const invThumb=i=>{const p=prodOf(i);return p&&p.img?`<img class="thumb" src="${esc(imgSrc(p))}" alt="" loading="lazy">`:`<span class="thumb">${esc(String(i.name||"").slice(0,10))}</span>`};
+const invThumb=i=>{const p=prodOf(i);if(i&&i.img)return `<img class="thumb" src="${esc(i.img)}" alt="" loading="lazy">`;return p&&p.img?`<img class="thumb" src="${esc(imgSrc(p))}" alt="" loading="lazy">`:`<span class="thumb">${esc(String(i.name||"").slice(0,10))}</span>`};
 function catalogPicker(onPick){
   const d=openDlg(`<h3>📚 הוספה מהקטלוג (${S.products.length})</h3><input id="cpq" placeholder="חפש דגם, חברה או סוג"><div class="plist" id="cpl" style="margin-top:10px;max-height:60vh;overflow:auto"></div><div class="row"><button class="btn" id="cpx">סגירה</button></div>`);
   const draw=()=>{const s=v(d,"cpq").toLowerCase().trim();const list=S.products.filter(p=>!s||(p.brand+" "+p.name+" "+p.code+" "+p.desc).toLowerCase().includes(s)).slice(0,60);
@@ -806,7 +806,7 @@ function editItem(id,barcode,prod){
   const i=id?S.inventory.find(x=>x.id===id):{barcode:barcode||"",qty:0,...(prod?{name:prod.brand+" "+prod.name,pid:prod.id,cost:prod.cost??""}:{})};
   let pid=i.pid||(prodOf(i)||{}).id||"";
   const d=openDlg(`<h3>${id?"פריט במלאי":"פריט חדש"}</h3>
-  <div class="row" style="align-items:center;gap:12px"><span id="iph">${invThumb(i)}</span><button class="btn sm" id="ipick" type="button">📚 בחירה מהקטלוג</button></div>
+  <div class="row" style="align-items:center;gap:12px"><span id="iph">${invThumb(i)}</span><button class="btn sm" id="ipick" type="button">📚 בחירה מהקטלוג</button><label class="btn sm">📷 צילום תמונה<input type="file" id="iimg" accept="image/*" capture="environment" hidden></label></div><div class="meta" id="iimgr"></div>
   <label>שם / דגם<input id="in" dir="ltr" value="${esc(i.name)}" list="plist"></label>
   <label>מחיר קנייה ($)<input id="icost" type="number" inputmode="decimal" dir="ltr" value="${esc(i.cost)}"></label><datalist id="plist">${S.products.slice(0,600).map(p=>`<option value="${esc(p.brand+" "+p.name)}">`).join("")}</datalist>
   <div class="grid2"><label>ברקוד<input id="ib" dir="ltr" value="${esc(i.barcode)}"></label><label>מיקום במחסן<input id="il2" value="${esc(i.location)}"></label></div>
@@ -818,9 +818,14 @@ function editItem(id,barcode,prod){
     try{await save("inventory",id,{vans:{...i.vans,[k]:n-m},qty:(+i.qty||0)+m});await A.send("/moves","POST",{item:i.id,name:i.name,delta:m,reason:"החזרה מרכב למחסן",by:k}).then(r=>S.moves.unshift(r)).catch(()=>{});d.close();go("inventory");toast("הוחזר למחסן")}catch(e){toast(e.message)}});
   const relink=()=>{const p=S.products.find(x=>(x.brand+" "+x.name)===v(d,"in").trim());if(p){pid=p.id;if(!v(d,"icost")&&p.cost!=null)d.querySelector("#icost").value=p.cost}d.querySelector("#iph").innerHTML=invThumb({name:v(d,"in"),pid})};
   d.querySelector("#in").onchange=()=>{pid="";relink()};
+  let ownImg=i.img||"";
+  d.querySelector("#iimg").onchange=async e=>{const f=e.target.files[0];if(!f)return;const r0=d.querySelector("#iimgr");r0.textContent="מעלה תמונה…";
+    try{const r=await A.api("/upload",{method:"POST",headers:{"content-type":"image/jpeg"},body:await resizeImage(f)});const p=S.products.find(x=>x.id===pid);
+      if(p){await A.send("/products/"+p.id,"PATCH",{img:r.url});p.img=r.url;ownImg="";r0.textContent="✓ התמונה נשמרה למוצר, ותופיע גם באתר"}else{ownImg=r.url;r0.textContent="✓ התמונה נשמרה"}
+      d.querySelector("#iph").innerHTML=`<img class="thumb" src="${esc(r.url)}" alt="">`}catch(err){r0.textContent=err.message}};
   d.querySelector("#ipick").onclick=()=>{d.close();catalogPicker(p=>editItem(id,v(d,"ib"),p))};
   if(prod&&id){d.querySelector("#in").value=prod.brand+" "+prod.name;pid=prod.id;relink()}
-  d.querySelector("#sv").onclick=async()=>{const val={name:v(d,"in"),barcode:v(d,"ib"),location:v(d,"il2"),qty:+v(d,"iqt")||0,min:+v(d,"imin")||0,cost:v(d,"icost")===""?"":+v(d,"icost"),pid};if(!val.name){d.querySelector("#ierr").textContent="צריך שם";return}
+  d.querySelector("#sv").onclick=async()=>{const val={name:v(d,"in"),barcode:v(d,"ib"),location:v(d,"il2"),qty:+v(d,"iqt")||0,min:+v(d,"imin")||0,cost:v(d,"icost")===""?"":+v(d,"icost"),pid,img:ownImg};if(!val.name){d.querySelector("#ierr").textContent="צריך שם";return}
     try{await save("inventory",id,val);d.close();go("inventory");toast("נשמר")}catch(e){d.querySelector("#ierr").textContent=e.message==="barcode already used"?"הברקוד הזה כבר קיים":e.message}};
   id&&(d.querySelector("#dl").onclick=async()=>{if(await del("inventory",id)){d.close();render()}});
 }
