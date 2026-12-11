@@ -1,6 +1,7 @@
 // AY Security API: catalog, photos, leads, CRM, invoices & payments,
 // camera monitoring, inventory, reviews, client portal and technician app.
 import seed from "./seed-products.json" with { type: "json" };
+import photoMap from "./photo-map.json" with { type: "json" };
 import {
   store, images, json, fail, uid, randKey, now, readList, writeList, nextNumber,
   makeToken, who, safeEq, pinHash, normPhone, clean, cleanObj, strip, r2, docTotal,
@@ -25,7 +26,9 @@ function cleanProduct(p) {
   o.featured = !!o.featured;
   return o;
 }
-const catalog = async () => (await readList("products", null)) || seed.map(cleanProduct);
+// official product photos found on supplier sites fill in any product that has no photo yet
+const withPhotos = (list) => list.map((p) => (p.img || !photoMap[p.id] ? p : { ...p, img: photoMap[p.id] }));
+const catalog = async () => withPhotos((await readList("products", null)) || seed.map(cleanProduct));
 const origin = (req) => process.env.URL || new URL(req.url).origin;
 const body = (req) => req.json().catch(() => ({}));
 const pause = () => new Promise((r) => setTimeout(r, 700));
