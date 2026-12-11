@@ -14,7 +14,16 @@
 <meta name="apple-mobile-web-app-title" content="AY Security">
 <link rel="apple-touch-icon" href="/icons/apple-180.png">
 <link rel="stylesheet" href="/assets/ui.css">
-<style>body{padding-bottom:30px}</style>
+<style>body{padding-bottom:30px;font-size:17px}
+.hero{background:linear-gradient(160deg,#14306e,#0b1a38);border:1px solid rgba(212,176,106,.5);border-radius:18px;padding:16px;margin-top:6px}
+.big{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:54px;margin-top:10px;font:inherit;font-size:17px;font-weight:700;color:#e9eefb;background:rgba(255,255,255,.07);border:1px solid rgba(140,170,230,.35);border-radius:14px;text-decoration:none;cursor:pointer}
+.big.gold{background:linear-gradient(100deg,#b38a42,#e9d08f 50%,#c39a50);color:#071430;border:0;min-height:64px;font-size:20px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g3 .big{margin-top:10px;font-size:15px}
+.jrow{display:flex;gap:10px;align-items:center;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(140,170,230,.2);margin-bottom:8px;cursor:pointer}.jrow .jt{font-weight:700}
+.tbar{position:fixed;inset:auto 0 0 0;z-index:30;display:flex;background:#071430;border-top:1px solid rgba(212,176,106,.35);padding-bottom:env(safe-area-inset-bottom)}
+.tbar button{flex:1;font:inherit;font-size:22px;color:#9fb0d4;background:none;border:0;padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}.tbar button span{font-size:12px}.tbar button.on{color:#e0c27e}
+.card .btn.sm{min-height:42px;font-size:15px}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -41,27 +50,46 @@ const routeLink=addrs=>{const a=addrs.filter(Boolean);if(!a.length)return "";con
 const KIT_ST={"":"",preparing:"המחסן מכין",ready:"מוכן לאיסוף במחסן",taken:"נלקח"};
 let VIEW="jobs";
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+let JOB="";
+const nextAction=j=>{if(j.status==="done")return null;if(!j.arrivedAt)return j.travelAt?{ev:"arrived",t:"📍 הגעתי"}:{ev:"travel",t:"🚗 יצאתי לדרך"};if(!j.startedAt)return {ev:"start",t:"▶️ התחלתי עבודה"};return {ev:"fin",t:"⏹️ סיימתי עבודה"}};
+const ST_COLOR={open:"new",progress:"open",done:"done"};
 function render(){
   if(!T.token)return loginView();
   if(!D){$("#app").innerHTML='<p class="empty">טוען…</p>';return}
-  if(!D.me.warehouse)VIEW="jobs";
-  const jobs=[...D.jobs].sort((a,b)=>(a.status==="done")-(b.status==="done")||(b.urgent?1:0)-(a.urgent?1:0)||String(a.visit||"z").localeCompare(String(b.visit||"z")));
-  const todays=jobs.filter(j=>j.status!=="done"&&String(j.visit||"").slice(0,10)===today()).sort((a,b)=>String(a.visit).localeCompare(String(b.visit)));
+  if(!D.me.warehouse&&VIEW==="kits")VIEW="jobs";
+  const jobs=[...D.jobs].sort((a,b)=>(a.status==="done")-(b.status==="done")||(b.status==="progress")-(a.status==="progress")||(b.urgent?1:0)-(a.urgent?1:0)||String(a.visit||"z").localeCompare(String(b.visit||"z")));
+  const open=jobs.filter(j=>j.status!=="done"),done=jobs.filter(j=>j.status==="done");
+  const todays=open.filter(j=>String(j.visit||"").slice(0,10)===today()).sort((a,b)=>String(a.visit).localeCompare(String(b.visit)));
   const route=routeLink(todays.map(j=>(j.clientInfo||{}).address));
-  $("#app").innerHTML=`<div class="top"><img src="/logo.jpg" alt=""><div><b>AY SECURITY</b><small>${esc(D.me.name)}</small></div><span class="sp"></span><button class="btn sm" id="ref">רענון</button><button class="btn sm" id="out">יציאה</button></div>
-  <main class="wrap">${D.me.warehouse?`<div class="row" style="margin-bottom:10px"><button class="btn sm ${VIEW==="jobs"?"gold":""}" data-v="jobs">🔧 העבודות שלי</button><button class="btn sm ${VIEW==="kits"?"gold":""}" data-v="kits">📦 הכנת ציוד (${D.kits.length})</button></div>`:""}
-  ${VIEW==="kits"?kitsHtml():`<div class="row" style="justify-content:space-between"><h2>העבודות שלי (${jobs.filter(j=>j.status!=="done").length})</h2><div class="row"><button class="btn sm" id="van">🚚 הרכב שלי (${(D.van||[]).reduce((a,x)=>a+x.qty,0)})</button><button class="btn sm" id="scan">📦 הוצאת ציוד</button></div></div>
-  ${todays.length?`<div class="card"><div class="row"><h3>☀️ היום: ${todays.length} עבודות</h3><span class="sp"></span>${route?`<a class="btn sm gold" target="_blank" href="${route}">🗺️ מסלול היום</a>`:""}</div>${todays.map((j,i)=>`<div class="meta">${i+1}. <b class="num">${esc(String(j.visit).slice(11,16))}</b> ${esc(j.title)} · ${esc((j.clientInfo||{}).name||"")}</div>`).join("")}</div>`:""}
-  ${jobs.map(jobCard).join("")||'<p class="empty">אין עבודות כרגע</p>'}`}
-  </main>`;
-  $("#out").onclick=()=>{T.set("");D=null;render()};$("#ref").onclick=load;
-  document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;render()});
+  const vanN=(D.van||[]).reduce((a,x)=>a+x.qty,0);
+  const row=j=>{const c=j.clientInfo||{};return `<div class="jrow" data-open="${j.id}"><b class="num">${j.visit?esc(String(j.visit).slice(11,16)):"—"}</b><div style="flex:1;min-width:0"><div class="jt">${j.urgent?"‼️ ":""}${esc(j.title)}</div><div class="meta">${esc(c.name||"")}${c.address?" · "+esc(c.address):""}</div></div><span class="pill ${ST_COLOR[j.status]||""}">${ST[j.status]||""}</span></div>`};
+  let body="";
+  if(VIEW==="job"){const j=D.jobs.find(x=>x.id===JOB);if(!j){VIEW="jobs";return render()}
+    body=`<button class="btn" id="bk" style="margin-bottom:10px">→ כל העבודות</button>${jobCard(j)}`;
+  }else if(VIEW==="kits"){body=kitsHtml();
+  }else{
+    const nx=open[0];
+    body=`${nx?(()=>{const c=nx.clientInfo||{},a=nextAction(nx);return `<div class="hero" data-j="${nx.id}"><div class="meta" style="color:#e0c27e;font-weight:700">${nx.status==="progress"?"⏱️ העבודה הנוכחית":"➡️ העבודה הבאה"}${nx.visit?" · "+esc(nx.visit.replace("T"," ")):""}</div>
+      <h2 style="margin:6px 0 2px">${nx.urgent?"‼️ ":""}${esc(nx.title)}</h2><div style="font-size:17px">${esc(c.name||"")}</div>${c.address?`<div class="meta" style="font-size:15px"><bdi>${esc(c.address)}</bdi></div>`:""}
+      ${a?`<button class="big gold" data-act="${a.ev}">${a.t}</button>`:""}
+      <div class="g3">${c.address?`<a class="big" target="_blank" href="${wazeLink(c.address)}">🚗 Waze</a>`:""}${c.phone?`<a class="big" href="tel:${esc(c.phone)}">📞 לקוח</a>`:""}<button class="big" data-open="${nx.id}">📋 פתיחה</button></div></div>`})():`<div class="hero"><h2>אין עבודות פתוחות 👍</h2><p class="meta">כשהמשרד ישבץ לך עבודה, היא תופיע כאן.</p></div>`}
+    ${todays.length>1&&route?`<a class="btn gold" style="display:block;text-align:center;margin:12px 0" target="_blank" href="${route}">🗺️ מסלול כל היום (${todays.length} עבודות)</a>`:""}
+    ${open.length>1?`<h3 style="margin:16px 0 8px">עבודות פתוחות (${open.length})</h3>${open.slice(1).map(row).join("")}`:""}
+    ${done.length?`<h3 style="margin:16px 0 8px;color:var(--muted)">הסתיימו לאחרונה</h3>${done.map(row).join("")}`:""}`;
+  }
+  $("#app").innerHTML=`<div class="top"><img src="/logo.jpg" alt=""><div><b>AY SECURITY</b><small>${esc(D.me.name)}</small></div><span class="sp"></span><button class="btn sm" id="ref" aria-label="רענון">🔄</button><button class="btn sm" id="out">יציאה</button></div>
+  <main class="wrap" style="padding-bottom:150px">${body}</main>
+  <nav class="tbar"><button data-v="jobs" class="${VIEW==="jobs"||VIEW==="job"?"on":""}">🔧<span>עבודות (${open.length})</span></button><button id="van">🚚<span>הרכב שלי (${vanN})</span></button><button id="scan">📦<span>הוצאת ציוד</span></button>${D.me.warehouse?`<button data-v="kits" class="${VIEW==="kits"?"on":""}">🏬<span>מחסן (${D.kits.length})</span></button>`:""}</nav>`;
+  $("#out").onclick=()=>{T.set("");D=null;render()};$("#ref").onclick=()=>load().then(()=>toast("עודכן"));
+  document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;render();scrollTo(0,0)});
+  $("#scan").onclick=stock;$("#van").onclick=vanView;
+  document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{JOB=b.dataset.open;VIEW="job";render();scrollTo(0,0)});
+  document.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{const id=b.closest("[data-j]").dataset.j;b.dataset.act==="fin"?update(id,true):clockEvent(id,b.dataset.act)});
+  $("#bk")&&($("#bk").onclick=()=>{VIEW="jobs";render()});
   if(VIEW==="kits")return bindKits();
-  $("#scan").onclick=stock;
   document.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>update(b.closest("[data-j]").dataset.j));
   document.querySelectorAll("[data-ev]").forEach(b=>b.onclick=()=>clockEvent(b.closest("[data-j]").dataset.j,b.dataset.ev));
   document.querySelectorAll("[data-fin]").forEach(b=>b.onclick=()=>update(b.closest("[data-j]").dataset.j,true));
-  $("#van")&&($("#van").onclick=vanView);
   document.querySelectorAll("[data-dv]").forEach(b=>b.onclick=()=>siteDevices(D.jobs.find(x=>x.id===b.closest("[data-j]").dataset.j)));
   document.querySelectorAll("[data-ck]").forEach(cb=>cb.onchange=async()=>{const j=D.jobs.find(x=>x.id===cb.closest("[data-j]").dataset.j);const done=(j.checklist||[]).map((_,i)=>!!(j.checksDone||[])[i]);done[+cb.dataset.ck]=cb.checked;
     try{const u=await T.send("/jobs/"+j.id,"PATCH",{checksDone:done});j.checksDone=u.checksDone;render()}catch(e){toast(e.message);cb.checked=!cb.checked}});
@@ -177,13 +205,13 @@ if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWor
 let INSTALL_EV=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();INSTALL_EV=e;showInstall()});
 const isApp=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 function showInstall(){if(isApp()||document.getElementById("instBtn"))return;let n=0;try{n=+localStorage.getItem("ay-inst")||0;localStorage.setItem("ay-inst",n+1)}catch(e){}if(n>=4&&!INSTALL_EV)return;const b=document.createElement("button");b.id="instBtn";b.className="btn gold";b.textContent="📲 התקנת האפליקציה";
-  b.style.cssText="position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px) + var(--instOff,0px));inset-inline-end:16px;z-index:39;box-shadow:0 8px 24px rgba(0,0,0,.4)";
+  b.style.cssText="position:fixed;bottom:calc(80px + env(safe-area-inset-bottom,0px) + var(--instOff,0px));inset-inline-end:16px;z-index:39;box-shadow:0 8px 24px rgba(0,0,0,.4)";
   b.onclick=async()=>{if(INSTALL_EV){INSTALL_EV.prompt();const r=await INSTALL_EV.userChoice;if(r.outcome==="accepted")b.remove();INSTALL_EV=null;return}
     const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
     UI.openDlg(`<h3>📲 התקנת AY Security בטלפון</h3>${ios?`<ol style="line-height:2"><li>לפתוח את הדף הזה ב-<b>Safari</b></li><li>ללחוץ על כפתור השיתוף <b>⬆️</b> למטה</li><li>לבחור <b>"הוספה למסך הבית"</b></li><li>ללחוץ <b>"הוספה"</b></li></ol>`:`<ol style="line-height:2"><li>לפתוח את הדף הזה ב-<b>Chrome</b></li><li>ללחוץ על <b>⋮</b> למעלה</li><li>לבחור <b>"התקנת אפליקציה"</b> או <b>"הוספה למסך הבית"</b></li></ol>`}<p class="meta">האייקון של AY Security יופיע במסך הבית ויפתח כמו אפליקציה רגילה.</p><div class="row"><button class="btn" onclick="this.closest('dialog').close()">הבנתי</button></div>`)};
   document.body.appendChild(b);setTimeout(()=>b.remove(),10000)}
 addEventListener("load",()=>setTimeout(showInstall,1500));
 </script>
-<script>window.AY_ASSIST={tokenKey:"ay-tech",tech:true,lang:()=>"he",job:()=>{try{const j=(D&&D.jobs||[]).find(x=>x.status==="progress")||(D&&D.jobs||[]).find(x=>x.status!=="done");return j?j.id:""}catch(e){return ""}}};</script><script src="/assets/assist.js" defer></script>
+<script>window.AY_ASSIST={tokenKey:"ay-tech",tech:true,bottom:80,lang:()=>"he",job:()=>{try{const j=(D&&D.jobs||[]).find(x=>x.status==="progress")||(D&&D.jobs||[]).find(x=>x.status!=="done");return j?j.id:""}catch(e){return ""}}};</script><script src="/assets/assist.js" defer></script>
 </body>
 </html>
