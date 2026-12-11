@@ -44,7 +44,7 @@ function loginView(){
 /* ---------- shell ---------- */
 const ICONS={home:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',leads:'<path d="M4 4h16v12H7l-3 3z"/>',clients:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',tickets:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
 const TABS=[["home","ראשי"],["leads","פניות"],["clients","לקוחות"],["tickets","תקלות"],["more","עוד"]];
-const MORE=[["quotes","הצעות מחיר","בונים הצעה ושולחים ב-WhatsApp"],["invoices","חשבוניות ותשלום","קישור תשלום בכרטיס אשראי"],["products","מוצרים","מחירים, תמונות ומה מוצג באתר"],["inventory","מלאי וברקודים","סריקה, כניסה ויציאה מהמחסן"],["monitor","ניטור מצלמות","מי מחובר ומי נפל"],["techs","טכנאים","קוד כניסה ומיקום אחרון"],["reviews","ביקורות","אישור ביקורות לאתר"],["settings","הגדרות","תשלומים וכתובות חשובות"]];
+const MORE=[["quotes","הצעות מחיר","בונים הצעה ושולחים ב-WhatsApp"],["invoices","חשבוניות ותשלום","קישור תשלום בכרטיס אשראי"],["products","מוצרים","מחירים, תמונות ומה מוצג באתר"],["inventory","מלאי וברקודים","סריקה, כניסה ויציאה מהמחסן"],["monitor","ניטור מצלמות","מי מחובר ומי נפל"],["schedule","סידור עבודה יומי","מי נוסע לאן ומתי, מסלול ושליחה לעובד"],["warehouse","הכנת ציוד במחסן","מה להכין לכל עבודה ומה נמסר"],["techs","טכנאים","קוד כניסה ומיקום אחרון"],["reviews","ביקורות","אישור ביקורות לאתר"],["settings","הגדרות","תשלומים וכתובות חשובות"]];
 const VIEWS={};
 function render(){
   if(!A.token)return loginView();
@@ -173,6 +173,68 @@ function editClient(id){
   d.querySelector("#dl").onclick=async()=>{if(await del("clients",id,"למחוק את הלקוח?")){d.close();render()}};
 }
 
+/* ---------- job briefing helpers ---------- */
+const KIT_ST={"":"—",preparing:"בהכנה",ready:"מוכן לאיסוף",taken:"נמסר לטכנאי"};
+const JOB_TPL={
+ "התקנת מצלמות":["לאסוף ציוד מהמחסן ולבדוק שהכל בתיק","להגיע ולדבר עם הלקוח על מיקום כל מצלמה","להעביר כבלים ולסדר בתעלות","להתקין מצלמות ולכוון זוויות","לחבר מקליט + דיסק ולהגדיר הקלטה","להגדיר צפייה בטלפון של הלקוח","לצלם כל מצלמה ואת המקליט","להסביר ללקוח ולקבל אישור"],
+ "תיקון מצלמה / מקליט":["לבדוק מה לא עובד (מסך, חשמל, רשת)","לבדוק ספק כוח ו-PoE","לבדוק כבל ומחברים","להחליף חלק אם צריך ולרשום מה הוחלף","לוודא שמקליט מקליט ושיש צפייה מרחוק","לצלם לפני ואחרי"],
+ "התקנת אינטרקום":["לאסוף ציוד מהמחסן","לבדוק חיווט קיים","להתקין פאנל כניסה ומסכים","לחבר מנעול / קודן","להגדיר אפליקציה ללקוח","לבדוק שיחה ופתיחת דלת מכל מסך","לצלם ולהסביר ללקוח"],
+ "התקנת אזעקה":["לאסוף ציוד מהמחסן","להתקין רכזת וסוללה","להתקין גלאים, מגנטים וצופר","להגדיר קודים ואזורים","לחבר מוקד / אפליקציה","לבדוק כל גלאי ולהסביר ללקוח"],
+ "גילוי אש":["לאסוף ציוד מהמחסן","להתקין רכזת וגלאים לפי תוכנית","לבדוק כל גלאי עם ספריי בדיקה","לבדוק צופרים ונצנצים","לרשום תוצאות בדיקה ולצלם"],
+ "Wi-Fi ורשת":["לאסוף ציוד מהמחסן","למקם ראוטר / אקסס פוינטים","לחווט ולחבר סוויץ'","להגדיר רשת וסיסמה","לבדוק מהירות בכל חדר","למסור ללקוח את שם הרשת והסיסמה"],
+ "ביקור שירות תקופתי":["לבדוק שכל המצלמות מקליטות","לנקות עדשות","לבדוק דיסק ותאריך שעה","לבדוק גישה מרחוק","לדווח ללקוח"]
+};
+const wazeLink=a=>"https://waze.com/ul?q="+encodeURIComponent(a||"")+"&navigate=yes";
+const gmapLink=a=>"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(a||"");
+const routeLink=addrs=>{const a=addrs.filter(Boolean);if(!a.length)return "";const last=a[a.length-1],mid=a.slice(0,-1);return "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(last)+(mid.length?"&waypoints="+encodeURIComponent(mid.join("|")):"")};
+function jobBrief(t){const c=S.clients.find(x=>x.id===t.client)||{};
+  return [`🔧 *${t.title}*${t.urgent?" ‼️ דחוף":""}`,`👤 ${c.name||""}${c.phone?" · "+c.phone:""}`,c.address?`📍 ${c.address}`:"",t.visit?`🕒 ${t.visit.replace("T"," ")}`:"",
+    t.desc?`\n${t.desc}`:"",t.brief?`\n📋 *הוראות:*\n${t.brief}`:"",(t.checklist||[]).length?`\n✅ *שלבים:*\n${t.checklist.map((x,i)=>`${i+1}. ${x}`).join("\n")}`:"",
+    (t.kit||[]).length?`\n📦 *ציוד מהמחסן:*\n${t.kit.map(k=>`• ${k.qty} × ${k.name}`).join("\n")}`:"",c.address?`\n🧭 Waze: ${wazeLink(c.address)}`:"",`📱 אפליקציה: ${location.origin}/tech/`].filter(Boolean).join("\n")}
+
+/* ---------- daily schedule ---------- */
+VIEWS.schedule=()=>{
+  const today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  const day0=S.sday||today;
+  const jobs=S.tickets.filter(t=>t.status!=="done"&&String(t.visit||"").slice(0,10)===day0).sort((a,b)=>String(a.visit).localeCompare(String(b.visit)));
+  const unsched=S.tickets.filter(t=>t.status!=="done"&&!t.visit);
+  const groups=[...S.techs.filter(k=>!k.disabled).map(k=>({k,list:jobs.filter(j=>j.tech===k.id)})),{k:null,list:jobs.filter(j=>!j.tech)}].filter(g=>g.list.length);
+  const addr=j=>(S.clients.find(c=>c.id===j.client)||{}).address||"";
+  const row=j=>`<div class="card" data-sj="${j.id}"><div class="row"><b class="num">${esc(String(j.visit||"").slice(11,16))}</b><h3>${esc(j.title)}</h3>${j.urgent?'<span class="pill new">דחוף</span>':""}${(j.kit||[]).length?`<span class="pill ${j.kitStatus==="taken"||j.kitStatus==="ready"?"done":"open"}">📦 ${KIT_ST[j.kitStatus||"preparing"]}</span>`:""}${j.arrivedAt?'<span class="pill done">הגיע</span>':""}</div>
+    <div class="meta">${esc(clientName(j.client))}${addr(j)?" · <bdi>"+esc(addr(j))+"</bdi>":""}</div>
+    ${(j.checklist||[]).length?`<div class="meta">שלבים: ${(j.checksDone||[]).filter(Boolean).length}/${j.checklist.length}</div>`:""}
+    <div class="row" style="margin-top:6px">${addr(j)?`<a class="btn sm" target="_blank" href="${wazeLink(addr(j))}">Waze</a>`:""}<button class="btn sm" data-se>תדריך ועריכה</button></div></div>`;
+  $("#main").innerHTML=head("סידור עבודה יומי","+ עבודה")+`<div class="row" style="margin-bottom:12px"><button class="btn sm" data-dd="-1">›</button><input type="date" id="sd" value="${day0}" style="flex:1"><button class="btn sm" data-dd="1">‹</button>${day0!==today?'<button class="btn sm" id="tdy">היום</button>':""}</div>
+  ${groups.map(g=>`<h2 style="margin-top:16px">${g.k?"👷 "+esc(g.k.name):"⚠️ לא שובץ טכנאי"} (${g.list.length})</h2>
+    ${g.k?`<div class="row" style="margin-bottom:8px">${g.list.some(addr)?`<a class="btn sm" target="_blank" href="${routeLink(g.list.map(addr))}">🗺️ מסלול היום</a>`:""}<button class="btn sm gold" data-sendday="${g.k.id}">📲 שליחת היום לטכנאי</button></div>`:""}
+    ${g.list.map(row).join("")}`).join("")||'<p class="empty">אין עבודות ביום הזה</p>'}
+  ${unsched.length?`<h2 style="margin-top:20px">עבודות בלי תאריך (${unsched.length})</h2>${unsched.map(row).join("")}`:""}`;
+  $("#sd").onchange=e=>{S.sday=e.target.value;render()};
+  document.querySelectorAll("[data-dd]").forEach(b=>b.onclick=()=>{const x=new Date(day0+"T12:00");x.setDate(x.getDate()+ +b.dataset.dd);S.sday=x.toISOString().slice(0,10);render()});
+  $("#tdy")&&($("#tdy").onclick=()=>{S.sday="";render()});
+  $("#add").onclick=()=>editTicket(null);
+  document.querySelectorAll("[data-se]").forEach(b=>b.onclick=()=>editTicket(b.closest("[data-sj]").dataset.sj));
+  document.querySelectorAll("[data-sendday]").forEach(b=>b.onclick=()=>{const k=S.techs.find(x=>x.id===b.dataset.sendday),list=jobs.filter(j=>j.tech===k.id);
+    const msg=`☀️ *סידור עבודה ${day0}*\n${k.name}\n\n`+list.map((j,i)=>`*${i+1}. ${String(j.visit).slice(11,16)}* ${j.title}\n   ${clientName(j.client)} · ${addr(j)}${(j.kit||[]).length?"\n   📦 "+j.kit.map(x=>x.qty+"×"+x.name).join(", "):""}`).join("\n\n")+
+      (list.some(addr)?`\n\n🗺️ מסלול: ${routeLink(list.map(addr))}`:"")+`\n\n📱 כל ההוראות באפליקציה: ${location.origin}/tech/`;
+    window.open(waLink(k.phone,msg),"_blank")});
+};
+
+/* ---------- warehouse ---------- */
+VIEWS.warehouse=()=>{
+  const list=S.tickets.filter(t=>t.status!=="done"&&(t.kit||[]).length).sort((a,b)=>(a.kitStatus==="taken")-(b.kitStatus==="taken")||String(a.visit||"z").localeCompare(String(b.visit||"z")));
+  const keepers=S.techs.filter(k=>k.warehouse&&!k.disabled);
+  const need=new Map();list.filter(t=>t.kitStatus!=="taken").forEach(t=>t.kit.forEach(k=>{const r=need.get(k.name)||{name:k.name,inv:k.inv,n:0};r.n+=+k.qty||1;need.set(k.name,r)}));
+  const short=[...need.values()].filter(r=>{const i=S.inventory.find(x=>x.id===r.inv);return !i||(+i.qty||0)<r.n});
+  $("#main").innerHTML=head("הכנת ציוד במחסן","")+`<div class="note" style="margin-bottom:12px">כל עבודה שבחרת לה ציוד מופיעה כאן. המחסנאי מסמן באפליקציה מה הוכן, וכשהטכנאי לוקח, הציוד יורד מהמלאי ונרשם על שם הטכנאי.${keepers.length?" מחסנאי: "+keepers.map(k=>esc(k.name)).join(", "):" כדי להגדיר מחסנאי: עוד ← טכנאים ← סמן \"מחסנאי\"."}</div>
+  ${short.length?`<div class="card"><h3>⚠️ חסר במלאי</h3>${short.map(r=>{const i=S.inventory.find(x=>x.id===r.inv);return `<div class="meta"><span dir="ltr">${esc(r.name)}</span> · צריך ${r.n}, יש ${i?+i.qty||0:0}</div>`}).join("")}</div>`:""}
+  ${list.map(t=>`<div class="card" data-wj="${t.id}"><div class="row"><h3>${esc(t.title)}</h3><span class="pill ${t.kitStatus==="taken"||t.kitStatus==="ready"?"done":"open"}">${KIT_ST[t.kitStatus||"preparing"]}</span>${t.urgent?'<span class="pill new">דחוף</span>':""}</div>
+    <div class="meta">${esc(clientName(t.client))}${t.visit?" · "+esc(t.visit.replace("T"," ")):""}${t.tech?" · 👷 "+esc(techName(t.tech)):""}</div>
+    ${t.kit.map(k=>`<div class="meta">${k.picked||t.kitStatus==="taken"?"✅":"☐"} ${esc(k.qty)} × <span dir="ltr">${esc(k.name)}</span></div>`).join("")}${t.kitNote?`<div class="meta">📝 ${esc(t.kitNote)}</div>`:""}
+    <button class="btn sm" data-we style="margin-top:6px">פתיחה</button></div>`).join("")||'<p class="empty">אין ציוד להכין כרגע</p>'}`;
+  document.querySelectorAll("[data-we]").forEach(b=>b.onclick=()=>editTicket(b.closest("[data-wj]").dataset.wj));
+};
+
 /* ---------- tickets ---------- */
 VIEWS.tickets=()=>{
   const list=[...S.tickets].sort((a,b)=>(a.status==="done")-(b.status==="done")||(b.urgent?1:0)-(a.urgent?1:0));
@@ -191,13 +253,40 @@ function editTicket(id,clientId){
   <label>פירוט<textarea id="td">${esc(t.desc)}</textarea></label>
   <div class="grid2"><label>סטטוס<select id="ts">${Object.entries(TICKET_ST).map(([k,x])=>`<option value="${k}" ${t.status===k?"selected":""}>${x}</option>`).join("")}</select></label><label>טכנאי<select id="tk"><option value="">— לא שובץ —</option>${S.techs.map(x=>`<option value="${x.id}" ${t.tech===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label></div>
   <div class="grid2"><label>תאריך ביקור<input id="tv" type="datetime-local" value="${esc(t.visit)}"></label><label class="check" style="align-self:end"><input type="checkbox" id="tu" ${t.urgent?"checked":""}> דחוף</label></div>
+  <h3 style="margin:14px 0 4px">📋 תדריך לעובד</h3>
+  <label>סוג עבודה (ממלא רשימת שלבים מוכנה)<select id="tpl"><option value="">— בחר —</option>${Object.keys(JOB_TPL).map(k=>`<option>${k}</option>`).join("")}</select></label>
+  <label>הוראות לעובד: מה לעשות, עם מי לדבר, קוד כניסה, חניה<textarea id="tb" rows="3">${esc(t.brief)}</textarea></label>
+  <label>שלבי עבודה (שורה לכל שלב, העובד מסמן ✓ באפליקציה)<textarea id="tcl" rows="5">${esc((t.checklist||[]).join("\n"))}</textarea></label>
+  <h3 style="margin:14px 0 4px">📦 ציוד לעבודה (למחסנאי)</h3>
+  <label>הוספה מהמלאי או מהקטלוג<input id="ks" placeholder="חפש דגם, שם או ברקוד"></label><div class="sug" id="ksg" hidden></div>
+  <div id="kl"></div><button class="btn sm" id="kadd">+ פריט חופשי</button>
+  ${t.kitStatus?`<div class="meta" style="margin-top:6px">מצב במחסן: <b>${KIT_ST[t.kitStatus]}</b>${t.kitNote?" · "+esc(t.kitNote):""}</div>`:""}
+  <h3 style="margin:14px 0 4px">בסיום</h3>
   <label>מה נעשה<textarea id="tw">${esc(t.work)}</textarea></label>
-  <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?'<button class="btn" id="tn">שליחה לטכנאי</button><button class="btn red" id="dl">מחיקה</button>':""}</div>`);
-  d.querySelector("#sv").onclick=async()=>{const val={client:v(d,"tc"),title:v(d,"tt"),desc:v(d,"td"),status:v(d,"ts"),tech:v(d,"tk"),visit:v(d,"tv"),urgent:d.querySelector("#tu").checked,work:v(d,"tw")};
-    if(!val.title){toast("צריך לכתוב מה צריך לעשות");return}await save("tickets",id,val);d.close();go("tickets");toast("נשמר")};
+  <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?'<button class="btn" id="tn">📲 תדריך לטכנאי</button><button class="btn" id="twh">📲 למחסנאי</button><button class="btn red" id="dl">מחיקה</button>':""}</div>`);
+  const kit=(t.kit||[]).map(x=>({...x}));
+  const drawKit=()=>{d.querySelector("#kl").innerHTML=kit.map((it,i)=>`<div class="it"><input value="${esc(it.name)}" data-k="name" data-i="${i}" dir="ltr"><input value="${esc(it.qty)}" data-k="qty" data-i="${i}" type="number" inputmode="numeric"><span class="meta">${it.inv?"במלאי: "+(+(S.inventory.find(x=>x.id===it.inv)||{}).qty||0):"לא במלאי"}</span><button class="btn sm red" data-kx="${i}">×</button></div>`).join("")||'<p class="meta">עוד לא נבחר ציוד</p>';
+    d.querySelectorAll("#kl input").forEach(inp=>inp.oninput=()=>{kit[inp.dataset.i][inp.dataset.k]=inp.value});
+    d.querySelectorAll("[data-kx]").forEach(b=>b.onclick=()=>{kit.splice(+b.dataset.kx,1);drawKit()})};
+  drawKit();
+  d.querySelector("#ks").oninput=e=>{const s=e.target.value.toLowerCase().trim(),box=d.querySelector("#ksg");if(s.length<2){box.hidden=true;return}
+    const inv=S.inventory.filter(i=>[i.name,i.barcode,i.sku].join(" ").toLowerCase().includes(s)).slice(0,12).map(i=>({inv:i.id,name:i.name,lab:`📦 ${i.name} · במלאי ${+i.qty||0}`}));
+    const pr=S.products.filter(p=>(p.brand+" "+p.name).toLowerCase().includes(s)).slice(0,10).map(p=>{const n=p.brand+" "+p.name,i=S.inventory.find(x=>x.name===n);return {inv:i?.id||"",name:n,lab:(i?"📦 ":"🛒 ")+n+(i?` · במלאי ${+i.qty||0}`:" · לא במלאי")}});
+    const m=[...inv,...pr.filter(p=>!inv.some(x=>x.name===p.name))];
+    box.hidden=!m.length;box.innerHTML=m.map((x,i)=>`<button type="button" data-ki="${i}" dir="ltr">${esc(x.lab)}</button>`).join("");
+    box.querySelectorAll("[data-ki]").forEach(b=>b.onclick=()=>{const x=m[+b.dataset.ki];const ex=kit.find(k=>k.name===x.name);ex?ex.qty=(+ex.qty||1)+1:kit.push({inv:x.inv,name:x.name,qty:1});e.target.value="";box.hidden=true;drawKit()})};
+  d.querySelector("#kadd").onclick=()=>{kit.push({inv:"",name:"",qty:1});drawKit()};
+  d.querySelector("#tpl").onchange=e=>{const s=JOB_TPL[e.target.value];if(!s)return;const ta=d.querySelector("#tcl");if(ta.value.trim()&&!confirm("להחליף את השלבים שכבר כתובים?"))return;ta.value=s.join("\n");if(!v(d,"tt"))d.querySelector("#tt").value=e.target.value};
+  const collect=()=>({client:v(d,"tc"),title:v(d,"tt"),desc:v(d,"td"),status:v(d,"ts"),tech:v(d,"tk"),visit:v(d,"tv"),urgent:d.querySelector("#tu").checked,work:v(d,"tw"),brief:v(d,"tb"),
+    checklist:v(d,"tcl").split("\n").map(x=>x.trim()).filter(Boolean),kit:kit.filter(k=>String(k.name).trim()).map(k=>({inv:k.inv||"",name:String(k.name).trim(),qty:Math.max(1,parseInt(k.qty)||1),picked:!!k.picked})),
+    kitStatus:t.kitStatus==="taken"?"taken":kit.some(k=>String(k.name).trim())?(t.kitStatus||"preparing"):""});
+  d.querySelector("#sv").onclick=async()=>{const val=collect();
+    if(!val.title){toast("צריך לכתוב מה צריך לעשות");return}if((t.checklist||[]).join("\n")!==val.checklist.join("\n"))val.checksDone=[];await save("tickets",id,val);d.close();go(S.tab==="schedule"||S.tab==="warehouse"?S.tab:"tickets");toast("נשמר")};
   if(!id)return;
-  d.querySelector("#tn").onclick=()=>{const k=S.techs.find(x=>x.id===v(d,"tk"));if(!k){toast("קודם בחר טכנאי ושמור");return}const c=S.clients.find(x=>x.id===t.client)||{};
-    window.open(waLink(k.phone,`New job: ${t.title}\n${c.name||""} · ${c.address||""}\n${t.visit?"Visit: "+t.visit.replace("T"," "):""}\nOpen in the tech app: ${location.origin}/tech/`),"_blank")};
+  d.querySelector("#tn").onclick=()=>{const k=S.techs.find(x=>x.id===v(d,"tk"));if(!k){toast("קודם בחר טכנאי ושמור");return}window.open(waLink(k.phone,jobBrief({...t,...collect()})),"_blank")};
+  d.querySelector("#twh").onclick=()=>{const w=S.techs.filter(x=>x.warehouse&&!x.disabled);const val={...t,...collect()};if(!val.kit.length){toast("לא נבחר ציוד לעבודה הזאת");return}
+    const msg=`📦 *ציוד להכנה*\n${val.title}\n${clientName(val.client)}${val.visit?"\n🕒 "+val.visit.replace("T"," "):""}${val.tech?"\n👷 "+techName(val.tech):""}\n\n${val.kit.map(k=>`☐ ${k.qty} × ${k.name}`).join("\n")}\n\nלסימון באפליקציה: ${location.origin}/tech/`;
+    window.open(waLink(w[0]?.phone||"",msg),"_blank")};
   d.querySelector("#dl").onclick=async()=>{if(await del("tickets",id)){d.close();render()}};
 }
 
@@ -501,7 +590,7 @@ function editCam(id){
 /* ---------- technicians ---------- */
 VIEWS.techs=()=>{
   $("#main").innerHTML=head("טכנאים","+ טכנאי")+(S.techs.map(t=>{const jobs=S.tickets.filter(x=>x.tech===t.id&&x.status!=="done").length;
-    return `<div class="card" data-k="${t.id}"><div class="row"><h3>${esc(t.name)}</h3><span class="pill">${jobs} עבודות פתוחות</span>${t.disabled?'<span class="pill new">חסום</span>':""}</div><div class="meta">${esc(t.phone)}${t.last?` · דיווח אחרון ${when(t.last.at)}`:""}</div>
+    return `<div class="card" data-k="${t.id}"><div class="row"><h3>${esc(t.name)}</h3><span class="pill">${jobs} עבודות פתוחות</span>${t.warehouse?'<span class="pill">מחסנאי</span>':""}${t.disabled?'<span class="pill new">חסום</span>':""}</div><div class="meta">${esc(t.phone)}${t.last?` · דיווח אחרון ${when(t.last.at)}`:""}</div>
     <div class="row" style="margin-top:8px">${t.last?.lat?`<a class="btn sm" target="_blank" href="https://maps.google.com/?q=${t.last.lat},${t.last.lng}">📍 מיקום אחרון</a>`:""}<button class="btn sm" data-ke>עריכה</button></div></div>`}).join("")||'<p class="empty">עוד אין טכנאים</p>');
   $("#add").onclick=()=>editTech(null);
   document.querySelectorAll("[data-ke]").forEach(b=>b.onclick=()=>editTech(b.closest("[data-k]").dataset.k));
@@ -511,10 +600,11 @@ function editTech(id){
   const d=openDlg(`<h3>${id?"עריכת טכנאי":"טכנאי חדש"}</h3>
   <div class="grid2"><label>שם<input id="kn" value="${esc(t.name)}"></label><label>טלפון<input id="kp" type="tel" dir="ltr" value="${esc(t.phone)}"></label></div>
   <label>קוד כניסה (4-8 ספרות)${t.hasPin?" · כבר מוגדר":""}<input id="kpin" inputmode="numeric" dir="ltr" autocomplete="off"></label>
+  <label class="check"><input type="checkbox" id="kw" ${t.warehouse?"checked":""}> מחסנאי (רואה את הכנת הציוד באפליקציה)</label>
   <label class="check"><input type="checkbox" id="kd" ${t.disabled?"checked":""}> לחסום כניסה</label>
   <div class="err" id="kerr"></div>
   <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?'<button class="btn" id="ks">שליחת פרטי כניסה</button><button class="btn red" id="dl">מחיקה</button>':""}</div>`);
-  d.querySelector("#sv").onclick=async()=>{const val={name:v(d,"kn"),phone:v(d,"kp"),pin:v(d,"kpin"),disabled:d.querySelector("#kd").checked};if(!val.name||!val.phone){d.querySelector("#kerr").textContent="צריך שם וטלפון";return}
+  d.querySelector("#sv").onclick=async()=>{const val={name:v(d,"kn"),phone:v(d,"kp"),pin:v(d,"kpin"),disabled:d.querySelector("#kd").checked,warehouse:d.querySelector("#kw").checked};if(!val.name||!val.phone){d.querySelector("#kerr").textContent="צריך שם וטלפון";return}
     if(!id&&!val.pin){d.querySelector("#kerr").textContent="צריך קוד כניסה";return}
     try{await save("techs",id,val);d.close();render();toast("נשמר")}catch(e){d.querySelector("#kerr").textContent=e.message==="code must be 4-8 digits"?"הקוד צריך להיות 4 עד 8 ספרות":e.message}};
   if(!id)return;

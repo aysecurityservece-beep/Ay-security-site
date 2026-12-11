@@ -236,12 +236,51 @@ export default async (req) => {
         const [tickets, clients] = await Promise.all([readList("tickets"), readList("clients")]);
         const jobs = tickets.filter((x) => x.tech === t.id && (x.status !== "done" || Date.now() - new Date(x.updated || x.created) < 3 * 864e5));
         return json({
-          me: { name: t.name },
+          me: { name: t.name, warehouse: !!t.warehouse },
           jobs: jobs.map((j) => {
             const c = clients.find((x) => x.id === j.client) || {};
             return { ...j, clientInfo: { name: c.name, phone: c.phone, address: c.address, equipment: c.equipment } };
           }),
+          kits: t.warehouse
+            ? tickets.filter((x) => x.status !== "done" && (x.kit || []).length && x.kitStatus !== "taken").map((j) => {
+                const c = clients.find((x) => x.id === j.client) || {};
+                const k = techs.find((x) => x.id === j.tech) || {};
+                return { id: j.id, title: j.title, visit: j.visit, urgent: j.urgent, kit: j.kit, kitStatus: j.kitStatus || "", kitNote: j.kitNote || "", client: c.name || "", address: c.address || "", tech: k.name || "" };
+              })
+            : [],
         });
+      }
+      // storekeeper: tick items, mark ready, hand over (hand-over takes the items out of stock)
+      if (route === "kit" && id && method === "PATCH") {
+        if (!t.warehouse) return fail("not allowed", 403);
+        const b = await body(req);
+        const tickets = await readList("tickets");
+        const j = tickets.find((x) => x.id === id);
+        if (!j) return fail("not found", 404);
+        if (j.kitStatus === "taken") return fail("already handed over");
+        const kit = j.kit || [];
+        if (Array.isArray(b.picked)) kit.forEach((it, i) => (it.picked = !!b.picked[i]));
+        if ("kitNote" in b) j.kitNote = clean(b.kitNote, 1000);
+        const st = ["", "preparing", "ready", "taken"].includes(b.kitStatus) ? b.kitStatus : j.kitStatus || "";
+        if (st === "taken") {
+          const inv = await readList("inventory");
+          const moves = await readList("moves");
+          for (const it of kit) {
+            const item = it.inv && inv.find((x) => x.id === it.inv);
+            const n = Math.max(1, parseInt(it.qty) || 1);
+            if (!item) continue;
+            item.qty = (+item.qty || 0) - n;
+            moves.unshift({ id: uid(), created: now(), item: item.id, name: item.name, delta: -n, reason: "ציוד לעבודה: " + clean(j.title, 200), ticket: j.id, client: j.client || "", by: j.tech || t.id });
+          }
+          await writeList("inventory", inv);
+          await writeList("moves", moves.slice(0, 20000));
+          j.kitTakenAt = now();
+        }
+        j.kitStatus = st;
+        j.kitBy = t.id;
+        j.updated = now();
+        await writeList("tickets", tickets);
+        return json(j);
       }
       if (route === "me" && id === "checkin" && method === "POST") {
         const b = await body(req);
@@ -255,6 +294,8 @@ export default async (req) => {
         const j = tickets.find((x) => x.id === id && x.tech === t.id);
         if (!j) return fail("not found", 404);
         for (const k of ["status", "work", "photos", "installStatus"]) if (k in b) j[k] = b[k];
+        if (Array.isArray(b.checksDone)) j.checksDone = b.checksDone.map((x) => x === true || x === "true");
+        if (b.arrived) j.arrivedAt = now();
         if (j.status && !["open", "progress", "done"].includes(j.status)) j.status = "progress";
         j.updated = now();
         await writeList("tickets", tickets);

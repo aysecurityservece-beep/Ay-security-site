@@ -1,8 +1,10 @@
 # AY Security website + management system
 
 - `public/` – the public site (aysecurityny.com)
-  - `/admin` – office: leads, clients, tickets, quotes, invoices, products, inventory, camera monitoring, technicians, reviews
-  - `/tech` – technician app (jobs, photos, install stage, location, stock out)
+  - `/admin` – office: leads, clients, tickets, quotes, invoices, products, inventory, camera monitoring, technicians, reviews,
+    job briefing (instructions, step checklist, equipment list), daily schedule per technician (route + WhatsApp), warehouse prep
+  - `/tech` – technician app (jobs, instructions, checklist, Waze/Google navigation, today's route, "arrived", photos, install stage, stock out);
+    technicians marked as storekeeper also get the equipment-prep screen (hand-over takes items out of stock)
   - `/portal` – client area (system status, service requests, quotes, invoices, reviews)
   - `/pay` – invoice page with card payment
 - `netlify/functions/api.mjs` – the API (data in Netlify Blobs)
