@@ -827,13 +827,13 @@ function renderShop(){
   document.getElementById("shop").classList.toggle("searching",qs.length>0);
   const base=qs.length?P.filter(p=>{const h=[p.brand,p.name,p.code,p.desc,p.desc_en,d["cat_"+p.cat]].join(" ").toLowerCase();return qs.every(w=>h.includes(w))}):inBrand.filter(p=>sub==="all"||p.sub===sub);
   const list=base.sort((x,y)=>((y.featured?2:0)+(y.img?1:0))-((x.featured?2:0)+(x.img?1:0)));
-  document.getElementById("products").innerHTML=list.length?list.map(p=>`<article class="prod" data-pid="${p.id}"><div class="pic">${pic(p)}</div><div class="brandtag">${p.brand}</div><h3 dir="ltr">${p.name}</h3><div class="type">${pd(p)}</div><div class="pcode">${T[lang].sku}: <span class="num">${p.code}</span></div><div class="row"><span class="price num${" ask"}">${money(p.price)}</span><button class="add" data-id="${p.id}" type="button">${d.add}</button></div></article>`).join(""):`<div class="soon"><b>${d.soon_h}</b><p>${d.soon_p}</p><a class="btn primary" href="#contact">${d.call_us}</a></div>`;
+  document.getElementById("products").innerHTML=list.length?list.map(p=>`<article class="prod" data-pid="${p.id}"><div class="pic">${pic(p)}</div><div class="brandtag">${p.brand}</div><h3 dir="ltr">${p.name}</h3><div class="type">${pd(p)}</div><div class="pcode">${T[lang].sku}: <span class="num">${p.code}</span></div><div class="row"><span class="price num${" ask"}">${money(p.price)}</span><button class="add" data-id="${p.id}" type="button">${d.add}</button></div></article>`).join(""):`<div class="soon"><b>${qs.length?d.no_results:d.soon_h}</b><p>${qs.length?"":d.soon_p}</p><a class="btn primary" href="#contact">${d.call_us}</a></div>`;
 }
 function renderCart(){
   const d=T[lang];const ids=Object.keys(cart).filter(id=>cart[id]>0&&P.find(p=>p.id===id));
   let n=0,tot=0;
   document.getElementById("cartItems").innerHTML=ids.length?ids.map(id=>{const p=P.find(x=>x.id===id),q=cart[id];n+=q;tot+=q*(p.price||0);
-    return `<div class="ci"><div><b>${p.brand} ${p.name}</b><br><small>${pd(p)} · ${money(p.price)} ${d.each}</small></div><div class="qty"><button data-dec="${id}" type="button" aria-label="−">−</button><span class="num">${q}</span><button data-inc="${id}" type="button" aria-label="+">+</button></div></div>`}).join(""):`<p class="empty">${qs.length?d.no_results:d.empty}</p>`;
+    return `<div class="ci"><div><b>${p.brand} ${p.name}</b><br><small>${pd(p)} · ${money(p.price)} ${d.each}</small></div><div class="qty"><button data-dec="${id}" type="button" aria-label="−">−</button><span class="num">${q}</span><button data-inc="${id}" type="button" aria-label="+">+</button></div></div>`}).join(""):`<p class="empty">${d.empty}</p>`;
   document.getElementById("cartCount").textContent=n;document.getElementById("cartTotal").textContent=money(tot);
   try{localStorage.setItem("ay-cart",JSON.stringify(cart))}catch(e){}
   return {ids,tot};
