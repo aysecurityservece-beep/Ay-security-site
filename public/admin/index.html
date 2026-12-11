@@ -75,8 +75,22 @@ const v=(d,id)=>d.querySelector("#"+id).value;
 /* ---------- home ---------- */
 VIEWS.home=()=>{
   const nl=S.leads.filter(l=>l.status==="new").length,ot=S.tickets.filter(t=>t.status!=="done").length,unpaid=S.invoices.filter(i=>i.status==="unpaid"),down=S.cameras.filter(c=>c.status==="down").length,low=S.inventory.filter(i=>(+i.min||0)>0&&(+i.qty||0)<=+i.min).length,pr=S.reviews.filter(r=>r.status==="pending").length;
+  const td=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),todayJobs=S.tickets.filter(t=>t.status!=="done"&&String(t.visit||"").slice(0,10)===td).length;
+  const techs=S.techs.filter(t=>!t.disabled);
+  const steps=[
+    [techs.some(t=>!t.warehouse&&t.hasPin),"להוסיף טכנאי עם טלפון וקוד כניסה","techs","+ טכנאי"],
+    [techs.some(t=>t.warehouse&&t.hasPin),"להוסיף מחסנאי (טכנאי שמסומן \"מחסנאי\")","techs","+ מחסנאי"],
+    [S.inventory.length>0,"להכניס ציוד למלאי: סריקת ברקוד ← כניסה למלאי","inventory","למלאי"],
+    [S.clients.length>0,"להוסיף לקוח עם כתובת וטלפון","clients","ללקוחות"],
+    [S.tickets.some(t=>t.tech&&t.visit&&(t.brief||(t.checklist||[]).length)),"ליצור עבודה: לקוח, טכנאי, תאריך, תדריך וציוד","schedule","לסידור העבודה"],
+  ];
+  const left=steps.filter(x=>!x[0]).length;
   $("#main").innerHTML=`<h2>שלום 👋</h2>
+  ${left?`<div class="card" style="margin-bottom:16px"><h3>🚀 צעדים ראשונים (${steps.length-left}/${steps.length})</h3><p class="meta">כשכל השלבים מסומנים, הכרטיס הזה ייעלם.</p>
+    ${steps.map(([ok,t,g,b],i)=>`<div class="row" style="margin-top:8px;align-items:center"><span>${ok?"✅":"⬜"}</span><span style="flex:1;${ok?"opacity:.6;text-decoration:line-through":""}">${i+1}. ${t}</span>${ok?"":`<button class="btn sm gold" data-go="${g}">${b}</button>`}</div>`).join("")}
+    <p class="meta" style="margin-top:10px">אחרי שמוסיפים טכנאי: עריכה ← "שליחת פרטי כניסה" שולח לו בוואטסאפ את הקישור לאפליקציה ואת הקוד.</p></div>`:""}
   <div class="stats">
+    <div class="stat" data-go="schedule"><b>${todayJobs}</b><span>עבודות היום</span></div>
     <div class="stat" data-go="leads"><b>${nl}</b><span>פניות חדשות</span></div>
     <div class="stat" data-go="tickets"><b>${ot}</b><span>תקלות פתוחות</span></div>
     <div class="stat" data-go="monitor"><b>${down}</b><span>מערכות שלא מגיבות</span></div>
