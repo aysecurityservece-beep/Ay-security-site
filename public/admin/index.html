@@ -58,7 +58,7 @@ function render(){
   if(!A.token)return loginView();
   const newLeads=S.leads.filter(l=>l.status==="new").length,openT=S.tickets.filter(t=>t.status==="open").length;
   const tabOf=S.tab==="client"?"clients":MORE.some(m=>m[0]===S.tab)||S.tab==="more"?"more":S.tab;
-  $("#app").innerHTML=`<div class="top"><img src="/logo.jpg" alt=""><div><b>AY SECURITY</b><small>מערכת ניהול</small></div><span class="sp"></span><button class="btn sm" id="gs" aria-label="חיפוש" title="חיפוש">🔍</button><button class="btn sm" id="rf" aria-label="רענון" title="רענון">🔄</button><a class="btn sm" href="/" target="_blank">לאתר</a><button class="btn sm" id="out">יציאה</button></div>
+  $("#app").innerHTML=`<div class="top"><img src="/logo.jpg" alt=""><div><b>AY SECURITY</b><small>מערכת ניהול</small></div><span class="sp"></span><button class="btn sm" id="gs" aria-label="חיפוש" title="חיפוש">🔍</button><button class="btn sm" id="rf" aria-label="רענון" title="רענון">🔄</button><a class="btn sm" href="/" target="_blank" aria-label="לאתר" title="לאתר">🌐</a><button class="btn sm" id="out">יציאה</button></div>
   <main class="wrap" id="main"></main>
   <nav class="tabs" style="grid-template-columns:repeat(5,1fr)">${TABS.map(([k,t])=>`<button data-tab="${k}" aria-current="${tabOf===k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${ICONS[k]}</svg>${t}${k==="leads"&&newLeads?`<span class="dot">${newLeads}</span>`:""}${k==="tickets"&&openT?`<span class="dot">${openT}</span>`:""}</button>`).join("")}</nav>`;
   document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
@@ -193,7 +193,7 @@ VIEWS.client=()=>{
   <div class="card" style="margin-top:10px"><div class="row"><h2 style="margin:0">${esc(c.name)}</h2>${c.subActive?'<span class="pill done">מנוי פעיל</span>':""}${owed?`<span class="pill new">חוב ${money(owed)}</span>`:""}</div>
   <div class="meta"><bdi>${esc(c.phone)}</bdi>${c.email?` · <bdi>${esc(c.email)}</bdi>`:""}</div><div class="meta"><bdi>${esc(c.address||c.area||"")}</bdi>${c.kind?" · "+esc(c.kind):""}${c.installed?" · הותקן "+esc(c.installed):""}</div>
   ${c.equipment?`<div class="meta">ציוד: ${esc(c.equipment)}</div>`:""}${c.notes?`<div class="meta">הערות: ${esc(c.notes)}</div>`:""}
-  <div class="row" style="margin-top:8px"><a class="btn sm" href="tel:${esc(c.phone)}">📞 חיוג</a><a class="btn sm" href="${waLink(c.phone,"")}" target="_blank">WhatsApp</a>${c.address?`<a class="btn sm" target="_blank" href="https://maps.google.com/?q=${encodeURIComponent(c.address)}">ניווט</a>`:""}<button class="btn sm" id="fe">עריכה</button></div></div>
+  <div class="row" style="margin-top:8px"><a class="btn sm" href="tel:${esc(c.phone)}">📞 חיוג</a><button class="btn sm gold" id="fmsg">✉️ הודעה</button>${c.address?`<a class="btn sm" target="_blank" href="https://maps.google.com/?q=${encodeURIComponent(c.address)}">ניווט</a>`:""}<button class="btn sm" id="fe">עריכה</button></div></div>
   ${(()=>{const cl=S.calls.filter(x=>x.client===c.id).sort((a,b)=>String(b.created).localeCompare(String(a.created)));return sec("📞 שיחות",cl.length,cl.slice(0,20).map(callRow).join("")||'<p class="meta">עוד לא תועדו שיחות</p>',`<button class="btn sm gold" id="fcall">📞 חיוג ותיעוד</button>`)})()}
   ${(()=>{const dv=S.devices.filter(x=>x.client===c.id);return sec("📍 ציוד באתר",dv.length,dv.map(UI.devRow).join("")||'<p class="meta">עוד לא נרשם ציוד. הטכנאי יכול להוסיף מהאפליקציה, או כאן.</p>',`<button class="btn sm gold" id="fdev">+ ציוד</button>`)})()}
   ${sec("מצלמות ומקליטים",cams.length,cams.map(m=>`<div class="card camrow"><span class="sdot ${m.status||""}"></span><div><h3>${esc(m.name||m.host)}</h3><div class="meta"><span dir="ltr">${esc(m.host)}:${esc(m.port)}</span> · ${m.status==="up"?"מחובר":m.status==="down"?(m.lastSeen?"לא מגיב מאז "+when(m.lastSeen):"לא מגיב"):"עוד לא נבדק"}${m.paused?" · מושהה":""}</div></div></div>`).join("")||'<p class="meta">אין מערכות בניטור</p>',`<button class="btn sm" id="fm">ניהול ניטור</button>`)}
@@ -202,6 +202,7 @@ VIEWS.client=()=>{
   ${sec("ציוד שיצא מהמחסן ללקוח",mv.length,mv.map(m=>`<div class="meta">${when(m.created)} · <b dir="ltr">${esc(m.name)}</b> <span class="${m.delta>0?"ok":"bad"}">${m.delta>0?"+":""}${m.delta}</span>${m.by&&m.by!=="admin"?" · "+esc(techName(m.by)):""}${m.reason?" · "+esc(m.reason):""}</div>`).join("")||'<p class="meta">לא נרשם ציוד</p>')}
   ${sec("הצעות מחיר",qs.length,qs.map(q=>`<div class="card" data-q="${q.id}"><div class="row"><h3>${when(q.created)}</h3><span class="pill ${q.status==="approved"?"done":q.status==="sent"?"open":""}">${QUOTE_ST[q.status]||""}</span><span style="flex:1"></span><span class="tot">${money(total(q))}</span></div><button class="btn sm" data-qe>פתיחה</button></div>`).join("")||'<p class="meta">אין הצעות</p>',`<button class="btn sm gold" id="fq">+ הצעה</button>`)}
   ${sec("חשבוניות",inv.length,inv.map(i=>`<div class="card" data-i="${i.id}"><div class="row"><h3>#${esc(i.number)}</h3><span class="pill ${i.status==="paid"?"done":i.status==="void"?"":"new"}">${INV_ST[i.status]||""}</span><span style="flex:1"></span><span class="tot">${money(total(i))}</span></div><div class="meta">${day(i.created)}${i.paidAt?" · שולם "+day(i.paidAt):""}</div><button class="btn sm" data-ie>פתיחה</button></div>`).join("")||'<p class="meta">אין חשבוניות</p>')}`;
+  $("#fmsg").onclick=()=>sendMsg(c.id);
   $("#fdev").onclick=()=>UI.devEditor(A,{client:c.id},r=>{S.devices.unshift(r);render()});
   document.querySelectorAll("[data-dev]").forEach(e=>e.onclick=()=>UI.devEditor(A,S.devices.find(x=>x.id===e.dataset.dev),r=>{Object.assign(S.devices.find(x=>x.id===r.id),r);render()}));
   $("#fcall").onclick=()=>{location.href="tel:"+c.phone;setTimeout(()=>logCall(c.id,"out"),600)};
@@ -265,6 +266,35 @@ function globalSearch(){
     const flat=[];d.querySelector("#gr").innerHTML=groups.map(([h,items])=>`<h3 style="margin:12px 0 6px">${h} (${items.length})</h3>`+items.slice(0,15).map(it=>{flat.push(it);return `<div class="card" data-gi="${flat.length-1}" style="cursor:pointer;padding:10px 12px;margin-bottom:6px"><b dir="auto">${esc(it.t)}</b><div class="meta" dir="auto">${esc(it.m)}</div></div>`}).join("")).join("")||'<p class="empty">לא נמצא</p>';
     d.querySelectorAll("[data-gi]").forEach(c=>c.onclick=()=>{d.close();flat[+c.dataset.gi].go()})};
   d.querySelector("#gq").oninput=draw;setTimeout(()=>d.querySelector("#gq").focus(),50);draw();
+}
+
+/* ---------- send a message: WhatsApp / SMS / email with ready templates ---------- */
+const MSG_TPL={
+  "תזכורת לביקור":(c,t)=>`Hello ${c.name||""},\nThis is AY Security. Reminder: our technician will visit you${t&&t.visit?" on "+t.visit.replace("T"," at "):" soon"}.\nAddress: ${c.address||""}\nQuestions? 929-392-8260`,
+  "הטכנאי בדרך":(c,t)=>`Hello ${c.name||""},\nAY Security: our technician${t&&t.tech?" "+techName(t.tech):""} is on the way to you now.\n929-392-8260`,
+  "העבודה הסתיימה":(c,t)=>`Hello ${c.name||""},\nAY Security: the work${t?` "${t.title}"`:""} is complete. Thank you!\nYour client area: ${location.origin}/portal/\nWe'd love a review: ${location.origin}/portal/`,
+  "חשבונית לתשלום":(c)=>{const i=S.invoices.find(x=>x.client===c.id&&x.status==="unpaid");return `Hello ${c.name||""},\nAY Security invoice${i?" #"+i.number+" ("+money(total(i))+")":""}.\n${i?`Pay securely: ${location.origin}/pay/?i=${i.id}&k=${i.payKey||""}`:""}\nThank you! 929-392-8260`},
+  "הצעת מחיר":(c)=>`Hello ${c.name||""},\nThis is AY Security. Your price quote is ready in your client area: ${location.origin}/portal/\nQuestions? 929-392-8260`,
+  "מצלמה לא מגיבה":(c)=>`Hello ${c.name||""},\nAY Security monitoring: one of your cameras/recorders is not responding. Please check that it has power and internet. We can send a technician – reply here or call 929-392-8260.`,
+  "הודעה חופשית":(c)=>`Hello ${c.name||""},\n\nAY Security · 929-392-8260`,
+};
+function sendMsg(clientId,ticketId){
+  const c=S.clients.find(x=>x.id===clientId)||{},t=ticketId?S.tickets.find(x=>x.id===ticketId):null;
+  const d=openDlg(`<h3>✉️ הודעה ל${esc(c.name||"לקוח")}</h3>
+  <label>תבנית<select id="mt">${Object.keys(MSG_TPL).map(k=>`<option>${k}</option>`).join("")}</select></label>
+  <label>ההודעה (אפשר לערוך)<textarea id="mb" rows="7" dir="auto"></textarea></label>
+  <div class="row"><a class="btn gold" id="mw" target="_blank">WhatsApp</a><a class="btn" id="ms">SMS</a><a class="btn" id="me">אימייל</a><button class="btn" id="mx">סגירה</button></div>
+  <p class="meta">נשלח מהטלפון שלך. כל הודעה נרשמת ביומן השיחות של הלקוח.</p>`);
+  const fill=()=>{d.querySelector("#mb").value=UI.brandText?UI.brandText(MSG_TPL[v(d,"mt")](c,t)):MSG_TPL[v(d,"mt")](c,t);links()};
+  const links=()=>{const body=v(d,"mb"),ph=String(c.phone||"").replace(/[^\d+]/g,"");
+    d.querySelector("#mw").href=waLink(c.phone,body);d.querySelector("#ms").href=`sms:${ph}?&body=${encodeURIComponent(body)}`;
+    d.querySelector("#me").href=`mailto:${c.email||""}?subject=${encodeURIComponent("AY Security – "+v(d,"mt"))}&body=${encodeURIComponent(body)}`;
+    d.querySelector("#me").style.opacity=c.email?1:.5};
+  d.querySelector("#mt").onchange=fill;d.querySelector("#mb").oninput=links;d.querySelector("#mx").onclick=()=>d.close();
+  const logIt=ch=>save("calls",null,{client:c.id,dir:"out",summary:`[${ch}] ${v(d,"mt")}: ${v(d,"mb").slice(0,300)}`}).catch(()=>{});
+  d.querySelector("#mw").addEventListener("click",()=>logIt("WhatsApp"));d.querySelector("#ms").addEventListener("click",()=>logIt("SMS"));d.querySelector("#me").addEventListener("click",()=>{if(c.email)logIt("Email")});
+  if(t)d.querySelector("#mt").value=t.status==="done"?"העבודה הסתיימה":"תזכורת לביקור";
+  fill();
 }
 
 /* ---------- calls ---------- */
@@ -549,7 +579,7 @@ function editTicket(id,clientId){
   ${timelineHtml(t)}
   <h3 style="margin:14px 0 4px">בסיום</h3>
   <label>מה נעשה<textarea id="tw">${esc(t.work)}</textarea></label>
-  <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?'<button class="btn" id="tn">📲 תדריך לטכנאי</button><button class="btn" id="twh">📲 למחסנאי</button><button class="btn" id="trep">📲 דוח ללקוח</button><button class="btn red" id="dl">מחיקה</button>':""}</div>`);
+  <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?'<button class="btn" id="tn">📲 תדריך לטכנאי</button><button class="btn" id="twh">📲 למחסנאי</button><button class="btn" id="trep">📲 דוח ללקוח</button><button class="btn" id="tmsg">✉️ הודעה ללקוח</button><button class="btn red" id="dl">מחיקה</button>':""}</div>`);
   const kit=(t.kit||[]).map(x=>({...x}));
   const drawKit=()=>{d.querySelector("#kl").innerHTML=kit.map((it,i)=>`<div class="it"><input value="${esc(it.name)}" data-k="name" data-i="${i}" dir="ltr"><input value="${esc(it.qty)}" data-k="qty" data-i="${i}" type="number" inputmode="numeric"><span class="meta">${it.inv?"במלאי: "+(+(S.inventory.find(x=>x.id===it.inv)||{}).qty||0):"לא במלאי"}</span><button class="btn sm red" data-kx="${i}">×</button></div>`).join("")||'<p class="meta">עוד לא נבחר ציוד</p>';
     d.querySelectorAll("#kl input").forEach(inp=>inp.oninput=()=>{kit[inp.dataset.i][inp.dataset.k]=inp.value});
@@ -570,6 +600,7 @@ function editTicket(id,clientId){
     if(!val.title){toast("צריך לכתוב מה צריך לעשות");return}if((t.checklist||[]).join("\n")!==val.checklist.join("\n"))val.checksDone=[];await save("tickets",id,val);d.close();go(S.tab==="schedule"||S.tab==="warehouse"?S.tab:"tickets");toast("נשמר")};
   if(!id)return;
   d.querySelector("#tn").onclick=()=>{const k=S.techs.find(x=>x.id===v(d,"tk"));if(!k){toast("קודם בחר טכנאי ושמור");return}window.open(waLink(k.phone,jobBrief({...t,...collect()})),"_blank")};
+  d.querySelector("#tmsg").onclick=()=>{d.close();sendMsg(t.client,t.id)};
   d.querySelector("#trep").onclick=()=>{const c=S.clients.find(x=>x.id===t.client)||{};const val={...t,...collect()};
     const msg=[`*AY Security · דוח עבודה*`,`${val.title}`,c.name?`👤 ${c.name}`:"",val.finishedAt?`📅 ${new Date(val.finishedAt).toLocaleDateString("he-IL")}`:"",
       val.arrivedAt?`🕒 הגעה ${hmA(val.arrivedAt)}${val.finishedAt?` · סיום ${hmA(val.finishedAt)} · ${durA(minsA(val.startedAt||val.arrivedAt,val.finishedAt))}`:""}`:"",

@@ -66,5 +66,5 @@ const UI=(()=>{
       if(!val.location){dlg.querySelector("#dvr").textContent="כתוב איפה זה נמצא";return}
       try{const r=d.id?await S.send("/devices/"+d.id,"PATCH",val):await S.send("/devices","POST",val);dlg.close();toast("נשמר");onSave&&onSave(r)}catch(err){dlg.querySelector("#dvr").textContent=err.message}};
   }
-  return{DEV_KINDS,devRow,devEditor,$,esc,money,when,day,toast,session,openDlg,resizeImage,total,waLink,scanner,TEN,BASE,get BRAND(){return BRAND}};
+  return{brandText,DEV_KINDS,devRow,devEditor,$,esc,money,when,day,toast,session,openDlg,resizeImage,total,waLink,scanner,TEN,BASE,get BRAND(){return BRAND}};
 })();
