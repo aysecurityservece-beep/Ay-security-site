@@ -51,7 +51,7 @@ const t=()=>L[lang]||L.en;
 const KIND={"מצלמה":["Camera","קאמערע"],"מקליט NVR/DVR":["Recorder (NVR/DVR)","רעקארדער (NVR/DVR)"],"פאנל אינטרקום":["Intercom door panel","אינטערקאם פאנעל ביי דער טיר"],"מסך אינטרקום":["Intercom screen","אינטערקאם סקרין"],"קודן / קורא כרטיסים":["Keypad / card reader","קאוד-פאנעל / קארטל-לייענער"],"מנעול / לחצן יציאה":["Lock / exit button","שלאס / ארויסגיין קנעפל"],"רכזת אזעקה":["Alarm panel","אלארם פאנעל"],"גלאי / מגנט":["Sensor / door contact","סענסאר / טיר קאנטאקט"],"גלאי עשן / אש":["Smoke / fire detector","רויך / פייער דעטעקטאר"],"ראוטר / Wi-Fi":["Router / Wi-Fi","ראוטער / Wi-Fi"],"מתג PoE":["PoE switch","PoE סוויטש"],"רמקול / מגבר":["Speaker / amplifier","רעדנער / אמפליפייער"],"אחר":["Other","אנדערש"]};
 const kindT=k=>lang==="he"||!KIND[k]?k:KIND[k][lang==="yi"?1:0];
 function setLang(l){lang=l;try{localStorage.setItem("ay-lang",l)}catch(e){}document.documentElement.lang=l;document.documentElement.dir=l==="en"?"ltr":"rtl";render();window.AYAssist&&AYAssist.redraw()}
-const langBar=()=>`<div class="row" style="gap:6px">${[["en","EN"],["yi","יידיש"],["he","עברית"]].map(([k,n])=>`<button type="button" class="btn sm ${lang===k?"gold":""}" data-lang="${k}">${n}</button>`).join("")}</div>`;
+const langBar=()=>`<div class="row" style="gap:6px">${[["en","EN"],["yi","ייִדיש"],["he","עברית"]].map(([k,n])=>`<button type="button" class="btn sm ${lang===k?"gold":""}" data-lang="${k}">${n}</button>`).join("")}</div>`;
 const bindLang=()=>document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
 let D=null,VIEW="home";
 function loginView(){const x=t();
