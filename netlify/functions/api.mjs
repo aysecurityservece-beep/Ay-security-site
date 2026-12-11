@@ -357,6 +357,38 @@ export default async (req) => {
       await images().set(key, buf, { metadata: { type, from: "luminyscorp.com/products/" + model } });
       return json({ url: "/api/img/" + key });
     }
+    // manufacturer sites (Provision-ISR, Napco): find the product photo for one model and keep a copy
+    if (route === "brand-img" && method === "POST") {
+      const b = await body(req);
+      const model = String(b.model || "").trim();
+      if (!/^[A-Za-z0-9][A-Za-z0-9\-\/]{1,40}$/.test(model)) return fail("bad model");
+      const SITES = {
+        "Provision-ISR": { page: (m) => "https://provision-isr.com/products/" + m.toLowerCase().replace(/\//g, "-") + "/",
+          pick: [/https:\/\/provision-isr\.com\/wp-content\/uploads\/Range_File_Images\/Product(?:%20| )Image\/[^"'<>\s)]+?\.(?:png|jpe?g|webp)/i] },
+        "Napco": { page: (m) => "https://napcosecurity.com/products/" + m.toLowerCase().replace(/[^a-z0-9]/g, ""),
+          pick: [/(?:https:\/\/napcosecurity\.com)?\/assets\/images\/h_[^"'<>\s)]+?\.(?:png|jpe?g|webp)/i,
+            /(?:https:\/\/napcosecurity\.com)?\/assets\/images\/(?!logo|placeholder|icon)[^"'<>\s)]+?\.(?:png|jpe?g|webp)/i],
+          base: "https://napcosecurity.com" },
+      };
+      const site = SITES[b.brand];
+      if (!site) return fail("brand not supported");
+      const pr = await fetch(site.page(model), { headers: { "user-agent": "Mozilla/5.0 (AY Security catalog)" } });
+      if (!pr.ok) return fail("product page not found", 404);
+      const html = (await pr.text()).replace(/&amp;/g, "&");
+      const m = site.pick.map((re) => html.match(re)).find(Boolean);
+      if (!m) return fail("no photo on product page", 404);
+      let src = m[0].replace(/ /g, "%20");
+      if (src.startsWith("/")) src = site.base + src;
+      const r = await fetch(src, { redirect: "follow" });
+      if (!r.ok) return fail("photo not found", 404);
+      const type = (r.headers.get("content-type") || "").split(";")[0];
+      if (!/^image\/(jpeg|png|webp)$/.test(type)) return fail("not an image");
+      const buf = await r.arrayBuffer();
+      if (buf.byteLength > 6 * 1024 * 1024) return fail("image too large");
+      const key = uid() + "." + type.split("/")[1].replace("jpeg", "jpg");
+      await images().set(key, buf, { metadata: { type, from: src } });
+      return json({ url: "/api/img/" + key });
+    }
     if (route === "ens-img" && method === "POST") {
       const b = await body(req);
       const src = String(b.src || "");
