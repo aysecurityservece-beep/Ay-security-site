@@ -1,0 +1,19 @@
+{
+  "name": "AY Security – טכנאים",
+  "short_name": "AY Security",
+  "description": "AY Security technician app: jobs, navigation, time clock, photos and stock",
+  "id": "/tech/",
+  "start_url": "/tech/",
+  "scope": "/tech/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#061330",
+  "theme_color": "#061330",
+  "lang": "he",
+  "dir": "rtl",
+  "icons": [
+    {"src": "/icons/app-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icons/app-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/icons/app-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

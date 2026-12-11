@@ -1,0 +1,19 @@
+{
+  "name": "AY Security – ניהול",
+  "short_name": "AY ניהול",
+  "description": "AY Security office: clients, jobs, stock, invoices and camera monitoring",
+  "id": "/admin/",
+  "start_url": "/admin/",
+  "scope": "/admin/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#061330",
+  "theme_color": "#061330",
+  "lang": "he",
+  "dir": "rtl",
+  "icons": [
+    {"src": "/icons/app-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icons/app-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/icons/app-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

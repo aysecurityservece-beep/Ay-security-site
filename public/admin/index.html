@@ -6,7 +6,15 @@
 <meta name="robots" content="noindex">
 <title>AY Security ניהול</title>
 <link rel="icon" href="/logo.jpg">
+<link rel="manifest" href="/admin/manifest.webmanifest">
+<meta name="theme-color" content="#061330">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AY ניהול">
+<link rel="apple-touch-icon" href="/icons/apple-180.png">
 <link rel="stylesheet" href="/assets/ui.css">
+<style>body{--instOff:72px}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -680,7 +688,7 @@ function editTech(id){
     if(!id&&!val.pin){d.querySelector("#kerr").textContent="צריך קוד כניסה";return}
     try{await save("techs",id,val);d.close();render();toast("נשמר")}catch(e){d.querySelector("#kerr").textContent=e.message==="code must be 4-8 digits"?"הקוד צריך להיות 4 עד 8 ספרות":e.message}};
   if(!id)return;
-  d.querySelector("#ks").onclick=()=>{const pin=v(d,"kpin");window.open(waLink(t.phone,`AY Security tech app: ${location.origin}/tech/\nLogin with your phone number${pin?` and code ${pin}`:""}.`),"_blank")};
+  d.querySelector("#ks").onclick=()=>{const pin=v(d,"kpin");window.open(waLink(t.phone,`📲 *AY Security* – אפליקציית העובדים\n${location.origin}/tech/\n\nכניסה: מספר הטלפון שלך${pin?` + קוד ${pin}`:""}\n\nלהתקנה על המסך הראשי:\n• אייפון: Safari ← כפתור שיתוף ⬆️ ← "הוספה למסך הבית"\n• אנדרואיד: Chrome ← ⋮ ← "התקנת אפליקציה"`),"_blank")};
   d.querySelector("#dl").onclick=async()=>{if(await del("techs",id)){d.close();render()}};
 }
 
@@ -707,6 +715,18 @@ VIEWS.settings=()=>{
 };
 
 A.token?loadAll():render();
+
+/* installable app */
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/admin/sw.js",{scope:"/admin/"}).catch(()=>{}));
+let INSTALL_EV=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();INSTALL_EV=e;showInstall()});
+const isApp=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+function showInstall(){if(isApp()||document.getElementById("instBtn"))return;const b=document.createElement("button");b.id="instBtn";b.className="btn gold";b.textContent="📲 התקנת האפליקציה";
+  b.style.cssText="position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px) + var(--instOff,0px));inset-inline-start:16px;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.4)";
+  b.onclick=async()=>{if(INSTALL_EV){INSTALL_EV.prompt();const r=await INSTALL_EV.userChoice;if(r.outcome==="accepted")b.remove();INSTALL_EV=null;return}
+    const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+    UI.openDlg(`<h3>📲 התקנת AY Security בטלפון</h3>${ios?`<ol style="line-height:2"><li>לפתוח את הדף הזה ב-<b>Safari</b></li><li>ללחוץ על כפתור השיתוף <b>⬆️</b> למטה</li><li>לבחור <b>"הוספה למסך הבית"</b></li><li>ללחוץ <b>"הוספה"</b></li></ol>`:`<ol style="line-height:2"><li>לפתוח את הדף הזה ב-<b>Chrome</b></li><li>ללחוץ על <b>⋮</b> למעלה</li><li>לבחור <b>"התקנת אפליקציה"</b> או <b>"הוספה למסך הבית"</b></li></ol>`}<p class="meta">האייקון של AY Security יופיע במסך הבית ויפתח כמו אפליקציה רגילה.</p><div class="row"><button class="btn" onclick="this.closest('dialog').close()">הבנתי</button></div>`)};
+  document.body.appendChild(b);setTimeout(()=>b.remove(),20000)}
+addEventListener("load",()=>setTimeout(showInstall,1500));
 </script>
 </body>
 </html>
