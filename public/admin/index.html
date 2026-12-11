@@ -58,19 +58,29 @@ function render(){
   if(!A.token)return loginView();
   const newLeads=S.leads.filter(l=>l.status==="new").length,openT=S.tickets.filter(t=>t.status==="open").length;
   const tabOf=S.tab==="client"?"clients":MORE.some(m=>m[0]===S.tab)||S.tab==="more"?"more":S.tab;
-  $("#app").innerHTML=`<div class="top"><img src="/logo.jpg" alt=""><div><b>AY SECURITY</b><small>מערכת ניהול</small></div><span class="sp"></span><a class="btn sm" href="/" target="_blank">לאתר</a><button class="btn sm" id="out">יציאה</button></div>
+  $("#app").innerHTML=`<div class="top"><img src="/logo.jpg" alt=""><div><b>AY SECURITY</b><small>מערכת ניהול</small></div><span class="sp"></span><button class="btn sm" id="rf">🔄 רענון</button><a class="btn sm" href="/" target="_blank">לאתר</a><button class="btn sm" id="out">יציאה</button></div>
   <main class="wrap" id="main"></main>
   <nav class="tabs" style="grid-template-columns:repeat(5,1fr)">${TABS.map(([k,t])=>`<button data-tab="${k}" aria-current="${tabOf===k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${ICONS[k]}</svg>${t}${k==="leads"&&newLeads?`<span class="dot">${newLeads}</span>`:""}${k==="tickets"&&openT?`<span class="dot">${openT}</span>`:""}</button>`).join("")}</nav>`;
   document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
   $("#out").onclick=()=>{A.set("");render()};
+  $("#rf")&&($("#rf").onclick=()=>loadAll().then(()=>toast("עודכן")));
   VIEWS[S.tab]();
+  tapCards();
 }
+/* every card opens with one tap anywhere on it */
+const OPENERS="[data-cf],[data-lead-edit],[data-te],[data-qe],[data-ie],[data-ke],[data-me],[data-se],[data-we]";
+function tapCards(){document.querySelectorAll("#main .card").forEach(c=>{if(c.onclick||c.dataset.tap)return;const b=c.querySelector(OPENERS);if(!b)return;c.dataset.tap=1;c.style.cursor="pointer";
+  c.addEventListener("click",e=>{if(e.target.closest("button,a,input,select,label,textarea"))return;b.click()})})}
 function go(t){S.tab=t;render();scrollTo(0,0)}
+let LOADING=false;
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&A.token&&!document.querySelector("dialog[open]"))loadAll()});
+setInterval(()=>{if(document.visibilityState==="visible"&&A.token&&!document.querySelector("dialog[open]"))loadAll()},60000);
 async function loadAll(){
-  render();
+  if(LOADING)return;LOADING=true;setTimeout(()=>LOADING=false,8000);
+  if(!S.loadedOnce)render();
   const keys=["products","leads","clients","tickets","quotes","invoices","techs","inventory","moves","reviews","cameras","alerts","expenses","orders"];
-  try{const [h,...res]=await Promise.all([A.api("/health"),...keys.map(k=>A.api("/"+k))]);S.health=h;keys.forEach((k,i)=>S[k]=res[i]);render()}
-  catch(e){if(e.message!=="login")toast(e.message)}
+  try{const [h,...res]=await Promise.all([A.api("/health"),...keys.map(k=>A.api("/"+k))]);S.health=h;keys.forEach((k,i)=>S[k]=res[i]);S.loadedOnce=true;LOADING=false;if(!document.querySelector("dialog[open]")){const y=scrollY;render();scrollTo(0,y)}}
+  catch(e){LOADING=false;if(e.message!=="login")toast(e.message)}
 }
 const clientName=id=>(S.clients.find(c=>c.id===id)||{}).name||"";
 const techName=id=>(S.techs.find(c=>c.id===id)||{}).name||"";
@@ -160,11 +170,12 @@ VIEWS.clients=()=>{
       <div class="row" style="margin-top:8px"><a class="btn sm" href="tel:${esc(c.phone)}">📞</a><button class="btn sm gold" data-cf>📁 תיק לקוח</button><button class="btn sm" data-ce>עריכה</button><button class="btn sm" data-ct>+ תקלה</button><button class="btn sm" data-cq>+ הצעה</button><button class="btn sm" data-cc>מצלמות (${cams.length})</button></div></div>`}).join("")||'<p class="empty">עוד אין לקוחות</p>';
     const cid=b=>b.closest("[data-c]").dataset.c;
     document.querySelectorAll("[data-cf]").forEach(b=>b.onclick=()=>{S.cid=cid(b);go("client")});
+    document.querySelectorAll("#cl [data-c]").forEach(c=>{c.style.cursor="pointer";c.onclick=e=>{if(e.target.closest("button,a"))return;S.cid=c.dataset.c;go("client")}});
     document.querySelectorAll("[data-ce]").forEach(b=>b.onclick=()=>editClient(cid(b)));
     document.querySelectorAll("[data-ct]").forEach(b=>b.onclick=()=>editTicket(null,cid(b)));
     document.querySelectorAll("[data-cq]").forEach(b=>b.onclick=()=>editQuote(null,cid(b)));
     document.querySelectorAll("[data-cc]").forEach(b=>b.onclick=()=>{S.monClient=cid(b);go("monitor")});};
-  $("#cq").oninput=e=>{S.cq=e.target.value;draw()};$("#add").onclick=()=>editClient(null);draw();
+  $("#cq").oninput=e=>{S.cq=e.target.value;draw();tapCards()};$("#add").onclick=()=>editClient(null);draw();
 };
 
 /* ---------- client file: everything about one client on one screen ---------- */
@@ -189,7 +200,7 @@ VIEWS.client=()=>{
   ${sec("חשבוניות",inv.length,inv.map(i=>`<div class="card" data-i="${i.id}"><div class="row"><h3>#${esc(i.number)}</h3><span class="pill ${i.status==="paid"?"done":i.status==="void"?"":"new"}">${INV_ST[i.status]||""}</span><span style="flex:1"></span><span class="tot">${money(total(i))}</span></div><div class="meta">${day(i.created)}${i.paidAt?" · שולם "+day(i.paidAt):""}</div><button class="btn sm" data-ie>פתיחה</button></div>`).join("")||'<p class="meta">אין חשבוניות</p>')}`;
   $("#back").onclick=()=>go("clients");$("#fe").onclick=()=>editClient(c.id);$("#ft").onclick=()=>editTicket(null,c.id);$("#fq").onclick=()=>editQuote(null,c.id);
   $("#fm").onclick=()=>{S.monClient=c.id;go("monitor")};
-  document.querySelectorAll("[data-te]").forEach(b=>b.onclick=()=>editTicket(b.closest("[data-t]").dataset.t));
+  document.querySelectorAll("[data-t]").forEach(c=>{c.style.cursor="pointer";c.onclick=e=>{if(e.target.closest("a"))return;editTicket(c.dataset.t)}});
   document.querySelectorAll("[data-qe]").forEach(b=>b.onclick=()=>editQuote(b.closest("[data-q]").dataset.q));
   document.querySelectorAll("[data-ie]").forEach(b=>b.onclick=()=>editInvoice(b.closest("[data-i]").dataset.i));
 };
@@ -444,7 +455,7 @@ VIEWS.tickets=()=>{
   ${(t.photos||[]).length?`<div class="photos">${t.photos.map(p=>`<a href="${esc(p)}" target="_blank"><img src="${esc(p)}" alt=""></a>`).join("")}</div>`:""}
   <button class="btn sm" data-te style="margin-top:8px">עדכון</button></div>`).join("")||'<p class="empty">אין תקלות 🎉</p>');
   $("#add").onclick=()=>editTicket(null);
-  document.querySelectorAll("[data-te]").forEach(b=>b.onclick=()=>editTicket(b.closest("[data-t]").dataset.t));
+  document.querySelectorAll("[data-t]").forEach(c=>{c.style.cursor="pointer";c.onclick=e=>{if(e.target.closest("a"))return;editTicket(c.dataset.t)}});
 };
 function editTicket(id,clientId){
   const t=id?S.tickets.find(x=>x.id===id):{status:"open",client:clientId||""};
