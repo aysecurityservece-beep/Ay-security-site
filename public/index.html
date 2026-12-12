@@ -9,6 +9,24 @@
   .cats::-webkit-scrollbar,.step::-webkit-scrollbar{display:none}
   .cats button,.step .chip{flex:none}
 }
+
+/* shop drill-down: big tiles → sub-tiles → products */
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 16px;font-size:15px;color:var(--ink-muted)}
+.crumbs:empty{display:none}
+.crumbs .bk{display:inline-flex;align-items:center;gap:6px;font:inherit;font-weight:700;color:#fff;background:var(--ink);border:0;border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer;margin-inline-end:6px}
+.crumbs a{color:var(--ink);font-weight:700;text-decoration:none;padding:8px 2px}.crumbs a:hover{text-decoration:underline}.crumbs .sep{opacity:.5}.crumbs .cur{color:var(--ink-muted)}
+.tiles2{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-bottom:20px}.tiles2:empty{display:none}
+.tile2{position:relative;display:flex;flex-direction:column;text-align:start;font:inherit;color:var(--ink);background:#fff;border:1px solid #dbe2ef;border-radius:16px;overflow:hidden;cursor:pointer;padding:0;box-shadow:0 1px 0 rgba(11,26,56,.05),0 8px 22px rgba(11,26,56,.07);transition:transform .15s,box-shadow .15s}
+.tile2:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(11,26,56,.14)}.tile2:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.tile2 .tp{height:140px;background:linear-gradient(160deg,#0f2552,#061330);display:grid;place-items:center;overflow:hidden}
+.tile2 .tp img{width:100%;height:100%;object-fit:cover}.tile2 .tp img.contain{object-fit:contain;background:#fff;padding:10px}
+.tile2 .tp svg{width:64px;height:64px;color:var(--gold)}
+.tile2 .tb{display:flex;align-items:center;gap:8px;padding:14px 16px}.tile2 b{font-size:18px;line-height:1.25;flex:1}.tile2 small{color:var(--ink-muted);font-size:14px;white-space:nowrap}
+.tile2 .ar{font-size:22px;color:var(--gold);font-weight:800}
+.leafbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:-4px 0 14px}.leafbar:empty{display:none}
+.leafbar select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid #c9d4ea;background:#fff;color:var(--ink);min-height:44px;color-scheme:light}
+.leafbar .allbtn{font:inherit;font-weight:700;color:var(--ink);background:#fff;border:1px solid #c9d4ea;border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
+@media(max-width:600px){.tiles2{grid-template-columns:1fr 1fr;gap:10px}.tile2 .tp{height:110px}.tile2 .tb{padding:10px 12px;flex-wrap:wrap;gap:2px}.tile2 b{font-size:15px;flex-basis:100%}.tile2 .ar{display:none}}
 </style></head><body>
 <title>AY Security</title>
 <meta name="description" content="AY Security Service LLC – security cameras, video intercoms, keypads, speaker systems, Wi-Fi and fire alarms in Brooklyn and Monsey. Installation, repair and 24/7 service. Call 929-392-8260.">
@@ -561,11 +579,11 @@ section[id]{scroll-margin-top:130px}
   <section class="shop page" id="shop" data-view="shop"><div class="wrap">
     <div class="head"><div class="eyebrow" data-t="shop_eyebrow"></div><h2 data-t="shop_h"></h2><p data-t="shop_p"></p></div>
     <div class="shop-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="shopQ" type="search" autocomplete="off" data-tp="search_ph"><button type="button" id="shopQx" hidden aria-label="Clear">×</button></div>
-    <div class="shop-bar">
-      <div class="cats" id="cats" role="tablist"></div>
-      
-    </div>
-    <div class="steps"><div class="step" id="brandStep"></div><div class="step" id="subStep"></div></div>
+    <div class="shop-bar" hidden><div class="cats" id="cats" role="tablist"></div></div>
+    <div class="steps" hidden><div class="step" id="brandStep"></div><div class="step" id="subStep"></div></div>
+    <nav class="crumbs" id="crumbs" aria-label="shop path"></nav>
+    <div class="tiles2" id="tiles"></div>
+    <div class="leafbar" id="leafbar"></div>
     <p class="sample" data-t="sample_note"></p>
     <div class="products" id="products"></div>
   </div></section>
@@ -824,6 +842,72 @@ const SUBL={en:{ptz:"PTZ",fisheye:"Fisheye 360°",pano:"Panoramic",lpr:"License 
 yi:{ptz:"PTZ",fisheye:"פיש-איי 360°",pano:"פאנאראמיש",lpr:"לייסענס פלעיט",thermal:"טערמיש",analog:"אנאלאג HD",dome:"דאום",turret:"טורעט",bullet:"בולעט",kit:"קיטס",dvr:"DVR",nvr:"NVR",fpanel:"פייער פאנעלן",comm:"קאמיוניקעיטארס",detector:"דעטעקטארס",apanel:"אלארם פאנעלן",keypad:"קיפעדס",sensor:"סענסארס און רימאוטס",bldg:"בילדינגס",home:"שטובער",reader:"רידערס און קאודס",ctrl:"קאנטראלערס",other:"אנדערע"},
 he:{ptz:"PTZ ממונעות",fisheye:"עין דג 360°",pano:"פנורמיות",lpr:"זיהוי לוחיות (LPR)",thermal:"תרמיות",analog:"אנלוגיות HD",dome:"כיפה",turret:"טורט",bullet:"צינור",kit:"ערכות",dvr:"DVR",nvr:"NVR",fpanel:"רכזות אש",comm:"מתקשרים",detector:"גלאים",apanel:"רכזות אזעקה",keypad:"לוחות מקשים",sensor:"גלאים ושלטים",bldg:"לבניינים",home:"לבתים פרטיים",reader:"קוראים וקודנים",ctrl:"בקרים",other:"אחר"}};
 function chips(id,label,items,cur,key){document.getElementById(id).innerHTML=items.length>1?`<span class="step-l">${label}</span>`+items.map(([v,t])=>`<button class="chip${v===cur?" on":""}" data-${key}="${v}" type="button">${t}</button>`).join(""):"";}
+
+/* ===== shop drill-down: group → sub-group → brand → type → products ===== */
+const ch=p=>{const m=(p.desc+" "+(p.desc_en||"")).match(/(\d+)\s*(ערוצ|-?channel|ch\b)/i);return m?+m[1]:0};
+const recType=p=>/ערכה|kit/i.test(p.desc+" "+(p.desc_en||""))?"kit":(c=>c?(c>=64?"c64":"c"+c):"other")(ch(p));
+const L3=(en,yi,he)=>({en,yi,he});
+const TREE=[
+ {id:"cams",l:L3("Cameras & recorders","קאמערעס און רעקארדערס","מצלמות ומקליטים"),img:"img/svc-cam.jpg",icon:"cam",kids:[
+   {id:"cam",l:L3("Security cameras","זיכערהייט קאמערעס","מצלמות אבטחה"),img:"img/work-cams.jpg",icon:"cam",test:p=>p.cat==="cam",type:p=>p.sub},
+   {id:"rec",l:L3("Recorders NVR / DVR","רעקארדערס NVR / DVR","מקליטים NVR / DVR"),img:"img/work-monitor.jpg",icon:"cam",test:p=>p.cat==="nvr",type:recType},
+   {id:"poe",l:L3("PoE network switches","PoE נעטווארק סוויטשעס","מתגי רשת PoE"),icon:"net",test:p=>p.cat==="net"}]},
+ {id:"intercom",l:L3("Intercom & door entry","אינטערקאם און טיר","אינטרקום וכניסה"),img:"img/svc-int.jpg",kids:[
+   {id:"panel",l:L3("Door / entry panels","טיר פאנעלן","פנלים לכניסה"),img:"img/work-panel.jpg",icon:"intercom",test:p=>p.cat==="panel",type:p=>p.sub},
+   {id:"monitor",l:L3("Indoor screens","סקרינס אין שטוב","מסכים בבית"),test:p=>p.cat==="monitor"},
+   {id:"phone",l:L3("Phones & adapters","טעלעפאנען","טלפונים ומתאמים"),test:p=>p.cat==="phone"}]},
+ {id:"access",l:L3("Access control & locks","אריינגאנג קאנטראל און שלעסער","בקרת כניסה ומנעולים"),icon:"intercom",kids:[
+   {id:"acc",l:L3("Readers & controllers","רידערס און קאנטראלערס","קוראים ובקרים"),test:p=>p.cat==="access",type:p=>p.sub},
+   {id:"lock",l:L3("Locks & exit buttons","שלעסער און קנעפלעך","מנעולים ולחצני יציאה"),test:p=>p.cat==="lock"},
+   {id:"card",l:L3("Cards & tags","קארטלעך און טעגס","כרטיסים ותגים"),test:p=>p.cat==="card"},
+   {id:"gate",l:L3("Gate control","טויער קאנטראל","שערים ושלטים"),test:p=>p.cat==="gate"}]},
+ {id:"alarm",l:L3("Alarm systems","אלארם סיסטעמען","מערכות אזעקה"),icon:"alarm",test:p=>p.cat==="alarm",type:p=>p.sub},
+ {id:"fire",l:L3("Fire alarm","פייער אלארם","גילוי אש"),icon:"fire",test:p=>p.cat==="fire",type:p=>p.sub},
+ {id:"pa",l:L3("Speakers & PA","רעדנער און PA","רמקולים וכריזה"),img:"img/svc-pa.jpg",icon:"pa",test:p=>p.cat==="pa",type:p=>/מגבר|amplifier/i.test(p.desc+(p.desc_en||""))?"amp":"spk"},
+ {id:"net",l:L3("Internet & Wi-Fi","אינטערנעט און Wi-Fi","אינטרנט ו-WiFi"),img:"img/svc-net.jpg",icon:"net",test:p=>p.cat==="net"},
+ {id:"more",l:L3("Accessories & power","צובאהער","אביזרים וספקי כוח"),icon:"intercom",test:p=>p.cat==="acc"||p.cat==="power"}];
+Object.assign(SUBL.en,{c4:"4 channels",c8:"8 channels",c16:"16 channels",c32:"32 channels",c64:"64+ channels",amp:"Amplifiers",spk:"Speakers"});
+Object.assign(SUBL.yi,{c4:"4 קאנאלן",c8:"8 קאנאלן",c16:"16 קאנאלן",c32:"32 קאנאלן",c64:"64+ קאנאלן",amp:"אמפליפייערס",spk:"רעדנער"});
+Object.assign(SUBL.he,{c4:"4 ערוצים",c8:"8 ערוצים",c16:"16 ערוצים",c32:"32 ערוצים",c64:"64+ ערוצים",amp:"מגברים",spk:"רמקולים"});
+const TYPE_ORDER=["dome","turret","bullet","ptz","fisheye","pano","lpr","thermal","analog","c4","c8","c16","c32","c64","nvr","dvr","kit","home","bldg","apanel","keypad","sensor","fpanel","detector","comm","reader","ctrl","amp","spk","other"];
+const SHOPT={en:{shop:"Shop",back:"Back",brand:"Which brand?",type:"Which type?",all:"Show all",allb:"All brands",items:n=>n+" items",pick:"Choose a category"},
+ yi:{shop:"געשעפט",back:"צוריק",brand:"וועלכע פירמע?",type:"וועלכער סארט?",all:"ווייזן אלעס",allb:"אלע פירמעס",items:n=>n+" פראדוקטן",pick:"קלייבט א קאטעגאריע"},
+ he:{shop:"חנות",back:"חזרה",brand:"איזו חברה?",type:"איזה סוג?",all:"להציג הכול",allb:"כל החברות",items:n=>n+" מוצרים",pick:"בחרו קטגוריה"}};
+let SPATH=[];   // e.g. ["cams","rec","b:ENS","t:c16"]
+const CAT2PATH={cam:"cams.cam",nvr:"cams.rec",net:"net",panel:"intercom.panel",monitor:"intercom.monitor",phone:"intercom.phone",access:"access.acc",lock:"access.lock",card:"access.card",gate:"access.gate",alarm:"alarm",fire:"fire",pa:"pa",acc:"more",power:"more"};
+function walk(path){let nodes=TREE,node=null,brand="",type="",items=P;const trail=[];
+  for(const seg of path){
+    if(seg.startsWith("b:")){brand=seg.slice(2);items=items.filter(p=>p.brand===brand);trail.push({seg,label:brand});continue}
+    if(seg.startsWith("t:")){type=seg.slice(2);items=items.filter(p=>(node.type?node.type(p):"")===type);trail.push({seg,label:(SUBL[lang]||SUBL.en)[type]||type});continue}
+    const n=(nodes||[]).find(x=>x.id===seg);if(!n)break;node=n;nodes=n.kids;items=P.filter(p=>nodeTest(n,p));trail.push({seg,label:n.l[lang]||n.l.en})}
+  return {node,brand,type,items,trail}}
+const nodeTest=(n,p)=>n.test?n.test(p):(n.kids||[]).some(k=>nodeTest(k,p));
+const nodeImg=(n,items)=>{if(n&&n.img)return {src:n.img};const w=items.find(p=>p.img);return w?{src:imgSrc(w),contain:true}:null};
+const tileHtml=(seg,label,count,img,icon)=>`<button type="button" class="tile2" data-go="${esc(seg)}"><span class="tp">${img?`<img src="${esc(img.src)}" alt="" loading="lazy" class="${img.contain?"contain":""}">`:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">${ICON[icon]||ICON.intercom}</svg>`}</span><span class="tb"><b>${esc(label)}</b><small>${SHOPT[lang].items(count)}</small><span class="ar">${lang==="en"?"›":"‹"}</span></span></button>`;
+function shopLevel(){ // returns {tiles:[...]|null, products:[...]}
+  const w=walk(SPATH),n=w.node,last=SPATH[SPATH.length-1]||"";
+  const ic=(()=>{let nodes=TREE,i="intercom";for(const seg of SPATH){const x=(nodes||[]).find(y=>y.id===seg);if(!x)break;if(x.icon)i=x.icon;nodes=x.kids}return i})();
+  if(!n)return {title:SHOPT[lang].pick,tiles:TREE.map(t=>{const it=P.filter(p=>nodeTest(t,p));return it.length?tileHtml(t.id,t.l[lang]||t.l.en,it.length,nodeImg(t,it),t.icon):""}).join("")};
+  if(n.kids&&!last.startsWith("b:")&&!last.startsWith("t:")&&SPATH[SPATH.length-1]===n.id){
+    const kids=n.kids.map(k=>({k,it:P.filter(p=>nodeTest(k,p))})).filter(x=>x.it.length);
+    if(kids.length>1)return {title:SHOPT[lang].pick,tiles:kids.map(({k,it})=>tileHtml(k.id,k.l[lang]||k.l.en,it.length,nodeImg(k,it),k.icon||ic)).join(""),all:w.items};
+    if(kids.length===1){SPATH.push(kids[0].k.id);return shopLevel()}
+  }
+  if(!w.brand){const brands=[...new Set(w.items.map(p=>p.brand))].sort();
+    if(brands.length>1)return {title:SHOPT[lang].brand,tiles:brands.map(b=>{const it=w.items.filter(p=>p.brand===b);return tileHtml("b:"+b,b,it.length,nodeImg(null,it),ic)}).join(""),all:w.items};
+    if(brands.length===1&&!SPATH.some(x=>x.startsWith("b:"))){SPATH.push("b:"+brands[0]);return shopLevel()}}
+  if(!w.type&&n.type){const types=[...new Set(w.items.map(n.type).filter(Boolean))].sort((a,b)=>TYPE_ORDER.indexOf(a)-TYPE_ORDER.indexOf(b));
+    if(types.length>1)return {title:SHOPT[lang].type,tiles:types.map(t=>{const it=w.items.filter(p=>n.type(p)===t);return tileHtml("t:"+t,(SUBL[lang]||SUBL.en)[t]||t,it.length,nodeImg(null,it),ic)}).join(""),all:w.items}}
+  return {products:w.items};
+}
+function crumbsHtml(){const w=walk(SPATH);if(!SPATH.length)return "";
+  const parts=[`<a href="#shop">${SHOPT[lang].shop}</a>`];w.trail.forEach((t,i)=>{parts.push(i===w.trail.length-1?`<span class="cur">${esc(t.label)}</span>`:`<a href="#shop-${esc(SPATH.slice(0,i+1).join("."))}">${esc(t.label)}</a>`)});
+  return `<button type="button" class="bk" id="shopBack">${lang==="en"?"←":"→"} ${SHOPT[lang].back}</button>`+parts.join(`<span class="sep">${lang==="en"?"›":"‹"}</span>`)}
+function shopGo(seg){SPATH.push(seg);location.hash="shop-"+SPATH.join(".")}
+function shopBack(){const p=SPATH.slice(0,-1);
+  // skip levels that were auto-skipped (only one option) when going back
+  while(p.length){const save=SPATH;SPATH=p.slice();const r=shopLevel();const auto=SPATH.length>p.length;SPATH=save;if(!auto)break;p.pop()}
+  location.hash=p.length?"shop-"+p.join("."):"shop"}
 function renderShop(){
   const d=T[lang];
   document.getElementById("cats").innerHTML=CATS.map(c=>`<button role="tab" data-c="${c}" aria-selected="${c===cat}">${d["cat_"+c]}</button>`).join("");
@@ -838,10 +922,21 @@ function renderShop(){
   chips("subStep",d.type_label,subs.length>1?[["all",d.all_types],...subs.map(s=>[s,SUBL[lang][s]])]:[],sub,"s");
   const q=(document.getElementById("shopQ")||{}).value||"",qs=q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   document.getElementById("shop").classList.toggle("searching",qs.length>0);
-  const base=qs.length?P.filter(p=>{const h=[p.brand,p.name,p.code,p.desc,p.desc_en,d["cat_"+p.cat]].join(" ").toLowerCase();return qs.every(w=>h.includes(w))}):inBrand.filter(p=>sub==="all"||p.sub===sub);
+  let lvl={products:[]};
+  if(!qs.length){lvl=shopLevel();if(renderShop.showAll&&lvl.all)lvl={products:lvl.all}}
+  const crumbs=document.getElementById("crumbs"),tiles=document.getElementById("tiles"),lb=document.getElementById("leafbar");
+  crumbs.innerHTML=qs.length?"":crumbsHtml();
+  const hd=document.querySelector("#shop .head");if(hd)hd.hidden=SPATH.length>0&&!qs.length;
+  tiles.innerHTML=!qs.length&&lvl.tiles?`<h3 style="grid-column:1/-1;margin:0;font-size:20px">${lvl.title}</h3>`+lvl.tiles:"";
+  lb.innerHTML=!qs.length&&lvl.tiles&&lvl.all?`<button type="button" class="allbtn" id="showAll">${SHOPT[lang].all} (${lvl.all.length})</button>`:"";
+  const bk=document.getElementById("shopBack");if(bk)bk.onclick=shopBack;
+  const sa=document.getElementById("showAll");if(sa)sa.onclick=()=>{renderShop.showAll=true;renderShop()};
+  tiles.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>shopGo(b.dataset.go));
+  const base=qs.length?P.filter(p=>{const h=[p.brand,p.name,p.code,p.desc,p.desc_en,d["cat_"+p.cat]].join(" ").toLowerCase();return qs.every(w=>h.includes(w))}):(lvl.products||[]);
   const all=base.sort((x,y)=>((y.featured?2:0)+(y.img?1:0))-((x.featured?2:0)+(x.img?1:0))||CATS.indexOf(x.cat)-CATS.indexOf(y.cat));
-  const fkey=[cat,brand,sub,q,lang].join("|");if(renderShop.key!==fkey){renderShop.key=fkey;renderShop.shown=24}
+  const fkey=[SPATH.join("."),renderShop.showAll?1:0,q,lang].join("|");if(renderShop.key!==fkey){renderShop.key=fkey;renderShop.shown=24}
   const list=all.slice(0,renderShop.shown),rest=all.length-list.length;
+  if(!list.length&&!qs.length&&lvl.tiles){document.getElementById("products").innerHTML="";return}
   document.getElementById("products").innerHTML=(list.length?list.map(p=>`<article class="prod" data-pid="${p.id}"><div class="pic">${pic(p)}</div><div class="brandtag">${p.brand}</div><h3 dir="ltr">${p.name}</h3><div class="type">${pd(p)}</div><div class="pcode">${T[lang].sku}: <span class="num">${p.code}</span></div><div class="row"><span class="price num${" ask"}">${money(p.price)}</span><button class="add" data-id="${p.id}" type="button">${d.add}</button></div></article>`).join("")+(rest>0?`<div class="moreb"><button class="btn primary" id="moreBtn" type="button">${d.show_more} (${rest})</button></div>`:""):`<div class="soon"><b>${qs.length?d.no_results:d.soon_h}</b><p>${qs.length?"":d.soon_p}</p><a class="btn primary" href="#contact">${d.call_us}</a></div>`);
   const mb=document.getElementById("moreBtn");if(mb)mb.onclick=()=>{renderShop.shown+=24;renderShop()};
 }
@@ -916,13 +1011,13 @@ function showProduct(p){
   document.getElementById("pdpSpec").innerHTML=`<li>${p.brand}</li>`;
   document.getElementById("pdpAdd").dataset.id=p.id;
   document.getElementById("pdpSku").textContent=p.sku;
-  document.getElementById("backLink").href="#shop-"+p.cat;
+  document.getElementById("backLink").href="#shop-"+(SPATH.length?SPATH.join("."):(CAT2PATH[p.cat]||""));
   try{JsBarcode("#pdpBarcode",p.sku,{format:"CODE128",height:48,width:2,fontSize:14,margin:4,background:"#ffffff",lineColor:"#0b1a38"})}catch(e){document.getElementById("pdpBarcode").hidden=true}
   document.getElementById("related").innerHTML=P.filter(x=>x.cat===p.cat&&x.id!==p.id).slice(0,4).map(x=>cardHTML(x,d)).join("");
 }
 function route(){
   let h=(location.hash||"#home").slice(1),view="home";
-  if(h==="shop"||h.startsWith("shop-")){view="shop";const c=h.slice(5);const nc=CATS.includes(c)?c:"all";if(nc!==cat){cat=nc;brand="all";sub="all";renderShop();}}
+  if(h==="shop"||h.startsWith("shop-")){view="shop";let c=decodeURIComponent(h.slice(5));if(CAT2PATH[c])c=CAT2PATH[c];if(c==="all")c="";SPATH=c?c.split("."):[];renderShop.showAll=false;renderShop();}
   else if(h.startsWith("p-")){const p=P.find(x=>x.id===h.slice(2));if(p){view="product";showProduct(p);}else view="shop";}
   else if(["monitoring","contact","learn","about"].includes(h))view=h;
   document.querySelectorAll("[data-view]").forEach(el=>el.hidden=el.dataset.view!==view||(el.id==="reviews"&&!(window.REVS&&window.REVS.length)));
