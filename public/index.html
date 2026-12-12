@@ -846,30 +846,43 @@ function chips(id,label,items,cur,key){document.getElementById(id).innerHTML=ite
 /* ===== shop drill-down: group → sub-group → brand → type → products ===== */
 const ch=p=>{const m=(p.desc+" "+(p.desc_en||"")).match(/(\d+)\s*(ערוצ|-?channel|ch\b)/i);return m?+m[1]:0};
 const recType=p=>/ערכה|kit/i.test(p.desc+" "+(p.desc_en||""))?"kit":(c=>c?(c>=64?"c64":"c"+c):"other")(ch(p));
+
+const dE=p=>(p.desc_en||"")+" "+p.desc+" "+p.name;
+const T_NET=p=>{const d=p.desc_en||dE(p);return /2-wire/i.test(d)?"w2":/access point/i.test(d)?"wifi":/router|gateway|Dream Machine|Express|5G|Cloud Core/i.test(d)?"router":/splitter|extender|injector/i.test(d)?"poeacc":/switch/i.test(d)?(/PoE/i.test(d)?"poesw":"sw"):"other"};
+const T_FIRE=p=>{const d=p.desc_en||dE(p);return /extinguisher/i.test(d)?"ext":/alarm panel|annunciator/i.test(d)?"fpanel":/detector/i.test(d)?"detector":/communicator|antenna|Wi-Fi module/i.test(d)?"comm":/panel|annunciator/i.test(d)&&!/module|extender/i.test(d)?"fpanel":"fmod"};
+const T_ALARM=p=>{const d=dE(p);return /keypad|touchscreen/i.test(d)&&!/panel with/i.test(d)?"keypad":/panel|system/i.test(d)?"apanel":/detector|transmitter|sensor|fob|panic/i.test(d)?"sensor":"amod"};
+const T_LOCK=p=>{const d=dE(p);return /strike/i.test(d)?"strike":/magnetic|Remote for/i.test(d)?"mag":"exitdev"};
+const T_ACC=p=>{const d=dE(p);return /controller|relay/i.test(d)?"ctrl":/lock|trim/i.test(d)?"keylock":"reader"};
+const T_MON=p=>{const d=p.desc_en||p.desc;return /2-wire/i.test(d)?"w2":/10"/.test(d)?"s10":/8"/.test(d)?"s8":/7"/.test(d)?"s7":"other"};
+const T_MORE=p=>/HDMI|converter/i.test(dE(p))?"video":"other";
 const L3=(en,yi,he)=>({en,yi,he});
 const TREE=[
  {id:"cams",l:L3("Cameras & recorders","קאמערעס און רעקארדערס","מצלמות ומקליטים"),img:"img/svc-cam.jpg",icon:"cam",kids:[
    {id:"cam",l:L3("Security cameras","זיכערהייט קאמערעס","מצלמות אבטחה"),img:"img/work-cams.jpg",icon:"cam",test:p=>p.cat==="cam",type:p=>p.sub},
    {id:"rec",l:L3("Recorders NVR / DVR","רעקארדערס NVR / DVR","מקליטים NVR / DVR"),img:"img/work-monitor.jpg",icon:"cam",test:p=>p.cat==="nvr",type:recType},
-   {id:"poe",l:L3("PoE network switches","PoE נעטווארק סוויטשעס","מתגי רשת PoE"),icon:"net",test:p=>p.cat==="net"}]},
+   {id:"poe",l:L3("PoE network switches","PoE נעטווארק סוויטשעס","מתגי רשת PoE"),icon:"net",test:p=>p.cat==="net"&&["poesw","poeacc"].includes(T_NET(p)),type:T_NET}]},
  {id:"intercom",l:L3("Intercom & door entry","אינטערקאם און טיר","אינטרקום וכניסה"),img:"img/svc-int.jpg",kids:[
    {id:"panel",l:L3("Door / entry panels","טיר פאנעלן","פנלים לכניסה"),img:"img/work-panel.jpg",icon:"intercom",test:p=>p.cat==="panel",type:p=>p.sub},
-   {id:"monitor",l:L3("Indoor screens","סקרינס אין שטוב","מסכים בבית"),test:p=>p.cat==="monitor"},
+   {id:"monitor",l:L3("Indoor screens","סקרינס אין שטוב","מסכים בבית"),test:p=>p.cat==="monitor",type:T_MON},
    {id:"phone",l:L3("Phones & adapters","טעלעפאנען","טלפונים ומתאמים"),test:p=>p.cat==="phone"}]},
  {id:"access",l:L3("Access control & locks","אריינגאנג קאנטראל און שלעסער","בקרת כניסה ומנעולים"),icon:"intercom",kids:[
-   {id:"acc",l:L3("Readers & controllers","רידערס און קאנטראלערס","קוראים ובקרים"),test:p=>p.cat==="access",type:p=>p.sub},
-   {id:"lock",l:L3("Locks & exit buttons","שלעסער און קנעפלעך","מנעולים ולחצני יציאה"),test:p=>p.cat==="lock"},
+   {id:"acc",l:L3("Readers & controllers","רידערס און קאנטראלערס","קוראים ובקרים"),test:p=>p.cat==="access",type:T_ACC},
+   {id:"lock",l:L3("Locks & exit devices","שלעסער און ארויסגאנג","מנעולים ויציאות חירום"),test:p=>p.cat==="lock",type:T_LOCK},
    {id:"card",l:L3("Cards & tags","קארטלעך און טעגס","כרטיסים ותגים"),test:p=>p.cat==="card"},
    {id:"gate",l:L3("Gate control","טויער קאנטראל","שערים ושלטים"),test:p=>p.cat==="gate"}]},
- {id:"alarm",l:L3("Alarm systems","אלארם סיסטעמען","מערכות אזעקה"),icon:"alarm",test:p=>p.cat==="alarm",type:p=>p.sub},
- {id:"fire",l:L3("Fire alarm","פייער אלארם","גילוי אש"),icon:"fire",test:p=>p.cat==="fire",type:p=>p.sub},
+ {id:"alarm",l:L3("Alarm systems","אלארם סיסטעמען","מערכות אזעקה"),icon:"alarm",test:p=>p.cat==="alarm",type:T_ALARM},
+ {id:"fire",l:L3("Fire alarm","פייער אלארם","גילוי אש"),icon:"fire",test:p=>p.cat==="fire",type:T_FIRE},
  {id:"pa",l:L3("Speakers & PA","רעדנער און PA","רמקולים וכריזה"),img:"img/svc-pa.jpg",icon:"pa",test:p=>p.cat==="pa",type:p=>/מגבר|amplifier/i.test(p.desc+(p.desc_en||""))?"amp":"spk"},
- {id:"net",l:L3("Internet & Wi-Fi","אינטערנעט און Wi-Fi","אינטרנט ו-WiFi"),img:"img/svc-net.jpg",icon:"net",test:p=>p.cat==="net"},
- {id:"more",l:L3("Accessories & power","צובאהער","אביזרים וספקי כוח"),icon:"intercom",test:p=>p.cat==="acc"||p.cat==="power"}];
+ {id:"net",l:L3("Internet & Wi-Fi","אינטערנעט און Wi-Fi","אינטרנט ו-WiFi"),img:"img/svc-net.jpg",icon:"net",test:p=>p.cat==="net",type:T_NET},
+ {id:"more",l:L3("Accessories & power","צובאהער","אביזרים וספקי כוח"),icon:"intercom",test:p=>p.cat==="acc"||p.cat==="power",type:T_MORE}];
 Object.assign(SUBL.en,{c4:"4 channels",c8:"8 channels",c16:"16 channels",c32:"32 channels",c64:"64+ channels",amp:"Amplifiers",spk:"Speakers"});
 Object.assign(SUBL.yi,{c4:"4 קאנאלן",c8:"8 קאנאלן",c16:"16 קאנאלן",c32:"32 קאנאלן",c64:"64+ קאנאלן",amp:"אמפליפייערס",spk:"רעדנער"});
 Object.assign(SUBL.he,{c4:"4 ערוצים",c8:"8 ערוצים",c16:"16 ערוצים",c32:"32 ערוצים",c64:"64+ ערוצים",amp:"מגברים",spk:"רמקולים"});
-const TYPE_ORDER=["dome","turret","bullet","ptz","fisheye","pano","lpr","thermal","analog","c4","c8","c16","c32","c64","nvr","dvr","kit","home","bldg","apanel","keypad","sensor","fpanel","detector","comm","reader","ctrl","amp","spk","other"];
+
+Object.assign(SUBL.en,{w2:"2-wire intercom",wifi:"Wi-Fi access points",router:"Routers & gateways",poesw:"PoE switches",sw:"Switches",poeacc:"PoE injectors & extenders",ext:"Fire extinguishers",fmod:"Modules & add-ons",amod:"Modules & add-ons",strike:"Electric strikes",mag:"Magnetic locks",exitdev:"Exit bars & alarms",keylock:"Keypad locks",s7:"7\" screens",s8:"8\" screens",s10:"10\" screens",video:"HDMI & video"});
+Object.assign(SUBL.yi,{w2:"2-דראט אינטערקאם",wifi:"Wi-Fi עקסעס פוינטס",router:"ראוטערס",poesw:"PoE סוויטשעס",sw:"סוויטשעס",poeacc:"PoE אינדזשעקטארס",ext:"פייער עקסטינגווישערס",fmod:"מאדולן",amod:"מאדולן",strike:"עלעקטרישע סטרייקס",mag:"מאגנעט שלעסער",exitdev:"ארויסגאנג בארס",keylock:"קאוד שלעסער",s7:"7\" סקרינס",s8:"8\" סקרינס",s10:"10\" סקרינס",video:"HDMI און ווידעא"});
+Object.assign(SUBL.he,{w2:"אינטרקום 2 גידים",wifi:"נקודות גישה Wi-Fi",router:"ראוטרים ושערים",poesw:"מתגי PoE",sw:"מתגים",poeacc:"מזרקי ומאריכי PoE",ext:"מטפים",fmod:"מודולים ותוספות",amod:"מודולים ותוספות",strike:"מנעולים חשמליים (סטרייק)",mag:"מנעולים מגנטיים",exitdev:"מוטות יציאה ואזעקה",keylock:"מנעולי קוד",s7:"מסכים 7\"",s8:"מסכים 8\"",s10:"מסכים 10\"",video:"HDMI ווידאו"});
+const TYPE_ORDER=["wifi","router","poesw","sw","poeacc","s7","s8","s10","keylock","exitdev","mag","strike","video","dome","turret","bullet","ptz","fisheye","pano","lpr","thermal","analog","c4","c8","c16","c32","c64","nvr","dvr","kit","home","bldg","fpanel","detector","comm","ext","fmod","apanel","keypad","sensor","amod","reader","ctrl","amp","spk","w2","other"];
 const SHOPT={en:{shop:"Shop",back:"Back",brand:"Which brand?",type:"Which type?",all:"Show all",allb:"All brands",items:n=>n+" items",pick:"Choose a category"},
  yi:{shop:"געשעפט",back:"צוריק",brand:"וועלכע פירמע?",type:"וועלכער סארט?",all:"ווייזן אלעס",allb:"אלע פירמעס",items:n=>n+" פראדוקטן",pick:"קלייבט א קאטעגאריע"},
  he:{shop:"חנות",back:"חזרה",brand:"איזו חברה?",type:"איזה סוג?",all:"להציג הכול",allb:"כל החברות",items:n=>n+" מוצרים",pick:"בחרו קטגוריה"}};
