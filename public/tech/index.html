@@ -97,6 +97,8 @@ function render(){
   document.querySelectorAll("[data-fin]").forEach(b=>b.onclick=()=>update(b.closest("[data-j]").dataset.j,true));
   document.querySelectorAll("[data-doc]").forEach(b=>b.onclick=()=>fieldDoc(D.jobs.find(x=>x.id===b.closest("[data-j]").dataset.j),b.dataset.doc));
   document.querySelectorAll("[data-dv]").forEach(b=>b.onclick=()=>siteDevices(D.jobs.find(x=>x.id===b.closest("[data-j]").dataset.j)));
+  document.querySelectorAll("[data-hs]").forEach(b=>b.onclick=()=>clientHistory(D.jobs.find(x=>x.id===b.closest("[data-j]").dataset.j)));
+  document.querySelectorAll("[data-rv]").forEach(b=>b.onclick=()=>askReview(D.jobs.find(x=>x.id===b.closest("[data-j]").dataset.j)));
   document.querySelectorAll("[data-ck]").forEach(cb=>cb.onchange=async()=>{const j=D.jobs.find(x=>x.id===cb.closest("[data-j]").dataset.j);const done=(j.checklist||[]).map((_,i)=>!!(j.checksDone||[])[i]);done[+cb.dataset.ck]=cb.checked;
     try{const u=await T.send("/jobs/"+j.id,"PATCH",{checksDone:done});j.checksDone=u.checksDone;render()}catch(e){toast(e.message);cb.checked=!cb.checked}});
 }
@@ -108,7 +110,7 @@ function jobCard(j){const c=j.clientInfo||{},cl=j.checklist||[],dn=j.checksDone|
   ${kit.length?`<div style="margin:8px 0"><b>📦 ציוד</b>${j.kitStatus?` <span class="pill ${j.kitStatus==="ready"||j.kitStatus==="taken"?"done":"open"}">${KIT_ST[j.kitStatus]}</span>`:""}${kit.map(k=>`<div class="meta" style="display:flex;gap:8px;align-items:center;margin:4px 0">${kimg(k)?`<img src="${esc(kimg(k))}" alt="" style="width:46px;height:46px;object-fit:contain;background:#fff;border-radius:6px;flex:none">`:"•"} <span><b>${esc(k.qty)} ×</b> <span dir="ltr">${esc(k.name)}</span></span></div>`).join("")}</div>`:""}
   ${j.installStatus?`<div class="meta">שלב: ${esc(j.installStatus)}</div>`:""}
   ${(j.photos||[]).length?`<div class="photos">${j.photos.map(p=>`<img src="${esc(p)}" alt="">`).join("")}</div>`:""}
-  <div class="row" style="margin-top:8px">${c.address?`<a class="btn sm" target="_blank" href="${wazeLink(c.address)}">🚗 Waze</a><a class="btn sm" target="_blank" href="${mapLink(c.address)}">🗺️ Google Maps</a>`:""}${c.phone?`<a class="btn sm" href="tel:${esc(c.phone)}">📞 התקשר ללקוח</a>`:""}<button class="btn sm" data-u>📷 תמונות ועדכון</button><button class="btn sm" data-dv>📍 ציוד באתר</button></div>
+  <div class="row" style="margin-top:8px">${c.address?`<a class="btn sm" target="_blank" href="${wazeLink(c.address)}">🚗 Waze</a><a class="btn sm" target="_blank" href="${mapLink(c.address)}">🗺️ Google Maps</a>`:""}${c.phone?`<a class="btn sm" href="tel:${esc(c.phone)}">📞 התקשר ללקוח</a>`:""}<button class="btn sm" data-u>📷 תמונות ועדכון</button><button class="btn sm" data-dv>📍 ציוד באתר</button><button class="btn sm" data-hs>🕘 היסטוריה (${(j.history||[]).length})</button>${j.status==="done"?(j.reviewAsked?'<span class="pill done">⭐ נשלחה בקשת ביקורת</span>':'<button class="btn sm gold" data-rv>⭐ בקשת ביקורת בגוגל</button>'):""}</div>
   <div class="g2"><button class="big" data-doc="quote">📝 הצעת מחיר</button><button class="big" data-doc="invoice">🧾 חשבונית</button></div>${clockHtml(j)}</div>`}
 const hm=x=>x?new Date(x).toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"}):"";
 const mins=(a,b)=>a&&b?Math.max(0,Math.round((new Date(b)-new Date(a))/6e4)):0;
@@ -163,6 +165,30 @@ async function fieldDoc(j,kind){
       d.close();window.open(waLink(d.querySelector("#fph")?.value||c.phone,msg),"_blank");toast(inv?"החשבונית נשמרה ב-CRM":"ההצעה נשמרה ב-CRM")}
     catch(e){d.querySelector("#fe").textContent=e.message==="add at least one line"?"צריך לפחות שורה אחת":e.message;b.disabled=false}};
 }
+const CLOSE=["כל המצלמות מקליטות ורואים תמונה","שעה ותאריך נכונים במקליט","האפליקציה בטלפון של הלקוח עובדת (גם מחוץ לבית)","הלקוח קיבל הסבר איך להשתמש","ציוד, IP וסיסמאות נרשמו ב\"ציוד באתר\"","המקום נקי, בלי שאריות כבלים"];
+/* client history: past jobs + site equipment with logins, ready for the next service call */
+async function clientHistory(j){
+  let dev=[];try{dev=await T.api("/devices?client="+encodeURIComponent(j.client))}catch(e){}
+  const h=j.history||[];
+  openDlg(`<h3>🕘 ${esc((j.clientInfo||{}).name||"")} – היסטוריה</h3>
+  <b>📍 ציוד באתר (${dev.length})</b>${dev.map(UI.devRow).join("")||'<p class="meta">עוד לא נרשם ציוד. אפשר להוסיף ב"ציוד באתר".</p>'}
+  <b style="display:block;margin-top:12px">🛠️ עבודות קודמות (${h.length})</b>
+  ${h.map(x=>`<div class="card" style="margin:6px 0"><b>${esc(x.title)}</b><div class="meta">${esc(new Date(x.at).toLocaleDateString("he-IL"))}${x.tech?" · "+esc(x.tech):""}</div>${x.work?`<p style="margin:4px 0">${esc(x.work)}</p>`:""}${x.photos.length?`<div class="photos">${x.photos.map(p=>`<a href="${esc(p)}" target="_blank"><img src="${esc(p)}" alt=""></a>`).join("")}</div>`:""}</div>`).join("")||'<p class="meta">זו העבודה הראשונה אצל הלקוח הזה.</p>'}
+  <div class="row"><button class="btn" onclick="this.closest('dialog').close()">סגירה</button></div>`);
+}
+/* after a job: ask the customer for a Google review on WhatsApp */
+function askReview(j){
+  if(!j)return;const c=j.clientInfo||{},co=D.co||{},link=co.review||(co.web?"https://"+co.web:"");
+  const msg=`Hi ${c.name||""},\nThank you for choosing ${co.name||"us"}! 🙏\nIf you're happy with the work, a quick Google review would mean a lot to us – it takes 30 seconds:\n${link}\n\nThank you!${co.phone?" "+co.phone:""}`;
+  const d=openDlg(`<h3>⭐ בקשת ביקורת בגוגל</h3><p class="meta">לקוח מרוצה = לקוחות חדשים. שולחים לו עכשיו, כשהוא עוד שמח מהעבודה.</p>
+  ${co.review?"":'<div class="note">המשרד עוד לא הכניס קישור לביקורת בגוגל (הגדרות ← פרטי החברה). בינתיים נשלח קישור לאתר.</div>'}
+  <label>טלפון הלקוח<input id="rvp" type="tel" dir="ltr" value="${esc(c.phone||"")}"></label>
+  <label>ההודעה<textarea id="rvm" rows="6" dir="ltr">${esc(msg)}</textarea></label>
+  <div class="row"><button class="btn gold" id="rvs">📲 שליחה בוואטסאפ</button><button class="btn" id="rvx">אחר כך</button></div>`);
+  d.querySelector("#rvx").onclick=()=>d.close();
+  d.querySelector("#rvs").onclick=async()=>{window.open(waLink(d.querySelector("#rvp").value,d.querySelector("#rvm").value),"_blank");d.close();
+    try{const u=await T.send("/jobs/"+j.id,"PATCH",{reviewAsked:true});Object.assign(j,u);render()}catch(e){}};
+}
 async function siteDevices(j){
   const draw=async()=>{let list=[];try{list=await T.api("/devices?client="+encodeURIComponent(j.client))}catch(e){toast(e.message);return}
     const d=openDlg(`<h3>📍 ציוד באתר · ${esc((j.clientInfo||{}).name||"")}</h3><p class="meta">רשום כל מצלמה ומכשיר: איפה הוא, דגם, IP ותמונה. המשרד רואה את זה מיד.</p>
@@ -199,20 +225,27 @@ function bindKits(){
       send({kitStatus:st}).then(()=>toast(st==="taken"?"נמסר והמלאי עודכן":"סומן מוכן"))})});
 }
 function update(id,finish){
-  const j=D.jobs.find(x=>x.id===id),photos=[...(j.photos||[])];
+  const j=D.jobs.find(x=>x.id===id),photos=[...(j.photos||[])],before=[...(j.photosBefore||[])],cdone=CLOSE.map((_,i)=>!!(j.closeChecks||[])[i]);
   const d=openDlg(`<h3>${finish?"⏹️ סיום עבודה · ":""}${esc(j.title)}</h3>${finish?'<p class="meta">לפני הסיום: לכתוב מה נעשה ולצלם את העבודה (מצלמות, מקליט, ארון, חיווט). הדוח נשלח ללקוח מהמשרד.</p>':""}
   <div class="grid2"><label>סטטוס<select id="st">${Object.entries(ST).map(([k,x])=>`<option value="${k}" ${j.status===k?"selected":""}>${x}</option>`).join("")}</select></label>
   <label>שלב התקנה<select id="is"><option value="">—</option>${INSTALL.map(x=>`<option ${j.installStatus===x?"selected":""}>${x}</option>`).join("")}</select></label></div>
   <label>מה נעשה<textarea id="wk">${esc(j.work)}</textarea></label>
+  <div style="margin-top:8px"><b>📷 לפני העבודה</b> <span class="meta">(איך המקום נראה כשהגעת)</span></div>
+  <div class="photos" id="phb">${before.map(p=>`<img src="${esc(p)}" alt="">`).join("")}</div>
+  <label class="btn">📷 תמונה "לפני"<input type="file" id="pfb" accept="image/*" capture="environment" hidden></label>
+  <div style="margin-top:8px"><b>📷 אחרי העבודה</b> <span class="meta">(מצלמות, מקליט, ארון, חיווט)</span></div>
   <div class="photos" id="ph">${photos.map(p=>`<img src="${esc(p)}" alt="">`).join("")}</div>
-  <label class="btn">📷 הוספת תמונה<input type="file" id="pf" accept="image/*" capture="environment" hidden></label>
+  <label class="btn">📷 תמונה "אחרי"<input type="file" id="pf" accept="image/*" capture="environment" hidden></label>
+  ${finish?`<div style="margin-top:10px"><b>✅ בדיקה לפני סגירה</b>${CLOSE.map((x,i)=>`<label class="check steprow"><input type="checkbox" data-cc="${i}" ${cdone[i]?"checked":""}> ${esc(x)}</label>`).join("")}</div>`:""}
   ${finish?`<div style="margin-top:8px"><b>✍️ חתימת הלקוח</b><canvas id="sig" style="display:block;width:100%;height:150px;background:#fff;border-radius:10px;touch-action:none;margin-top:6px"></canvas>
   <div class="grid2" style="margin-top:6px"><label>שם החותם<input id="sgn" value="${esc((j.clientInfo||{}).name||"")}"></label><button class="btn sm" type="button" id="sgc" style="align-self:end">ניקוי חתימה</button></div></div>`:""}
   <label class="check"><input type="checkbox" id="loc" checked> לשלוח מיקום</label>
   <div class="info" id="inf"></div>
   <div class="row"><button class="btn gold" id="sv">שמירה</button></div>`);
-  d.querySelector("#pf").onchange=async e=>{const f=e.target.files[0];if(!f)return;d.querySelector("#inf").textContent="מעלה תמונה…";
-    try{const r=await T.api("/upload",{method:"POST",headers:{"content-type":"image/jpeg"},body:await resizeImage(f)});photos.push(r.url);d.querySelector("#ph").innerHTML=photos.map(p=>`<img src="${esc(p)}" alt="">`).join("");d.querySelector("#inf").textContent="התמונה עלתה"}catch(err){d.querySelector("#inf").textContent=err.message}};
+  const upl=(inp,arr,box)=>d.querySelector(inp).onchange=async e=>{const f=e.target.files[0];if(!f)return;d.querySelector("#inf").textContent="מעלה תמונה…";
+    try{const r=await T.api("/upload",{method:"POST",headers:{"content-type":"image/jpeg"},body:await resizeImage(f)});arr.push(r.url);d.querySelector(box).innerHTML=arr.map(p=>`<img src="${esc(p)}" alt="">`).join("");d.querySelector("#inf").textContent="התמונה עלתה"}catch(err){d.querySelector("#inf").textContent=err.message}e.target.value=""};
+  upl("#pf",photos,"#ph");upl("#pfb",before,"#phb");
+  d.querySelectorAll("[data-cc]").forEach(cb=>cb.onchange=()=>cdone[+cb.dataset.cc]=cb.checked);
   if(finish){d.querySelector("#st").value="done";d.querySelector("#sv").textContent="⏹️ סיום ושמירה"}
   let signed=false;const cv=d.querySelector("#sig");
   if(cv){const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=r.width*dpr;cv.height=150*dpr;const x=cv.getContext("2d");x.scale(dpr,dpr);x.lineWidth=2.5;x.lineCap="round";x.strokeStyle="#0b1a38";
@@ -224,12 +257,14 @@ function update(id,finish){
   d.querySelector("#sv").onclick=async()=>{
     if(finish&&!d.querySelector("#wk").value.trim()){d.querySelector("#inf").textContent="צריך לכתוב מה נעשה";return}
     if(finish){const cl=j.checklist||[],dn=j.checksDone||[],left=cl.filter((_,i)=>!dn[i]);if(left.length&&!confirm(`נשארו ${left.length} שלבים לא מסומנים:\n• ${left.join("\n• ")}\n\nלסיים בכל זאת?`))return}
-    if(finish&&!photos.length&&!confirm("לא צולמה אף תמונה. לסיים בלי תמונות?"))return;
+    if(finish){const left=CLOSE.filter((_,i)=>!cdone[i]);if(left.length&&!confirm(`לא סומן בבדיקה לפני סגירה:\n• ${left.join("\n• ")}\n\nלסיים בכל זאת?`))return}
+    if(finish&&!photos.length&&!confirm("לא צולמה תמונת \"אחרי\". לסיים בלי תמונות?"))return;
+    if(finish&&!before.length&&!confirm("לא צולמה תמונת \"לפני\". לסיים בכל זאת?"))return;
     let signature="";
     if(cv&&signed){try{const blob=await new Promise(r=>cv.toBlob(r,"image/png"));const up=await T.api("/upload",{method:"POST",headers:{"content-type":"image/png"},body:blob});signature=up.url}catch(e){}}
     if(finish&&!signature&&!confirm("הלקוח לא חתם. לסיים בלי חתימה?"))return;
-    const u=await T.send("/jobs/"+id,"PATCH",{status:d.querySelector("#st").value,installStatus:finish?"הושלם":d.querySelector("#is").value,work:d.querySelector("#wk").value,photos,...(signature?{signature,signedBy:d.querySelector("#sgn").value}:{})});Object.assign(j,u);
-    if(finish){d.close();return clockEvent(id,"finish")}
+    const u=await T.send("/jobs/"+id,"PATCH",{status:d.querySelector("#st").value,installStatus:finish?"הושלם":d.querySelector("#is").value,work:d.querySelector("#wk").value,photos,photosBefore:before,...(finish?{closeChecks:cdone}:{}),...(signature?{signature,signedBy:d.querySelector("#sgn").value}:{})});Object.assign(j,u);
+    if(finish){d.close();clockEvent(id,"finish");return setTimeout(()=>askReview(j),900)}
     if(d.querySelector("#loc").checked&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>T.send("/me/checkin","POST",{lat:p.coords.latitude,lng:p.coords.longitude,job:id}).catch(()=>{}),()=>{},{timeout:8000});
     d.close();render();toast("נשמר")};
 }

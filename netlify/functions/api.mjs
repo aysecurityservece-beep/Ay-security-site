@@ -363,13 +363,18 @@ async function handle(req) {
       if (route === "me" && !id && method === "GET") {
         const [tickets, clients] = await Promise.all([readList("tickets"), readList("clients")]);
         const jobs = tickets.filter((x) => x.tech === t.id && (x.status !== "done" || Date.now() - new Date(x.updated || x.created) < 3 * 864e5));
+        const co = await companyInfo();
+        const tname = (id) => (techs.find((x) => x.id === id) || {}).name || "";
+        const history = (j) => tickets.filter((x) => x.client === j.client && x.id !== j.id && x.status === "done").sort((a, b) => String(b.finishedAt || b.updated || b.created).localeCompare(String(a.finishedAt || a.updated || a.created))).slice(0, 10)
+          .map((x) => ({ title: x.title, at: x.finishedAt || x.updated || x.created, work: x.work || "", tech: tname(x.tech), photos: [...(x.photosBefore || []), ...(x.photos || [])].slice(0, 8) }));
         return json({
+          co: { name: co.name, phone: co.phone, web: co.web, review: co.review || "" },
           me: { name: t.name, warehouse: !!t.warehouse, state: t.state || null },
           rates: { call: 150, hour: 150, ...((await tget("rates")) || {}) },
           van: (await readList("inventory")).filter((i) => +(i.vans || {})[t.id] > 0).map((i) => ({ id: i.id, name: i.name, barcode: i.barcode, qty: +i.vans[t.id] })),
           jobs: jobs.map((j) => {
             const c = clients.find((x) => x.id === j.client) || {};
-            return { ...j, clientInfo: { name: c.name, phone: c.phone, address: c.address, equipment: c.equipment } };
+            return { ...j, history: history(j), clientInfo: { name: c.name, phone: c.phone, address: c.address, equipment: c.equipment } };
           }),
           kits: t.warehouse
             ? tickets.filter((x) => x.status !== "done" && (x.kit || []).length && x.kitStatus !== "taken").map((j) => {
@@ -425,7 +430,9 @@ async function handle(req) {
         const tickets = await readList("tickets");
         const j = tickets.find((x) => x.id === id && x.tech === t.id);
         if (!j) return fail("not found", 404);
-        for (const k of ["status", "work", "photos", "installStatus", "signature", "signedBy"]) if (k in b) j[k] = b[k];
+        for (const k of ["status", "work", "photos", "photosBefore", "installStatus", "signature", "signedBy"]) if (k in b) j[k] = b[k];
+        if (Array.isArray(b.closeChecks)) j.closeChecks = b.closeChecks.slice(0, 20).map((x) => x === true || x === "true");
+        if (b.reviewAsked) j.reviewAsked = now();
         if (b.signature) j.signedAt = now();
         if (Array.isArray(b.checksDone)) j.checksDone = b.checksDone.map((x) => x === true || x === "true");
         if (b.arrived && !b.event) b.event = "arrived";
@@ -473,7 +480,7 @@ async function handle(req) {
         const list = await readList("devices");
         if (method === "GET") { const c = url.searchParams.get("client"); if (!mine.has(c)) return fail("not allowed", 403); return json(list.filter((d) => d.client === c)); }
         const b = cleanObj(await body(req), 3000);
-        const FIELDS = ["kind", "location", "model", "ip", "notes", "photo", "status"];
+        const FIELDS = ["kind", "location", "model", "ip", "user", "pass", "notes", "photo", "status"];
         if (method === "POST") {
           if (!mine.has(b.client)) return fail("not allowed", 403);
           const d = { id: uid(), created: now(), client: b.client, by: t.id };
@@ -746,7 +753,7 @@ async function handle(req) {
       return json({ number: cur.number || "", ready: !!(cur.sid && cur.token && cur.number) });
     }
     if (route === "company") {
-      if (method === "POST") { const b = cleanObj(await body(req), 3000); const keep = {}; for (const k of ["name", "address", "phone", "email", "web", "license", "terms", "logo"]) if (typeof b[k] === "string") keep[k] = clean(b[k], k === "terms" ? 1500 : 200); await tset("company", keep); }
+      if (method === "POST") { const b = cleanObj(await body(req), 3000); const keep = {}; for (const k of ["name", "address", "phone", "email", "web", "license", "terms", "logo", "review"]) if (typeof b[k] === "string") keep[k] = clean(b[k], k === "terms" ? 1500 : 300); await tset("company", keep); }
       return json(await companyInfo());
     }
     if (route === "doc-link" && method === "POST") {

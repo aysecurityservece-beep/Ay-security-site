@@ -111,6 +111,7 @@ VIEWS.home=()=>{
     ${steps.map(([ok,t,g,b],i)=>`<div class="row" style="margin-top:8px;align-items:center"><span>${ok?"✅":"⬜"}</span><span style="flex:1;${ok?"opacity:.6;text-decoration:line-through":""}">${i+1}. ${t}</span>${ok?"":`<button class="btn sm gold" data-go="${g}">${b}</button>`}</div>`).join("")}
     <p class="meta" style="margin-top:10px">אחרי שמוסיפים טכנאי: עריכה ← "שליחת פרטי כניסה" שולח לו בוואטסאפ את הקישור לאפליקציה ואת הקוד.</p></div>`:""}
   ${(()=>{const ap=S.quotes.filter(q=>q.status==="approved"&&!S.invoices.some(i=>i.quote===q.id));return ap.length?`<div class="card" style="margin-bottom:16px;border-color:#2e8b57"><h3>✅ הצעות שהלקוח אישר – לגבות (${ap.length})</h3>${ap.map(q=>`<div class="row" style="margin-top:8px;align-items:center"><span style="flex:1">${esc(clientName(q.client)||"")} · ${money(total(q))}${q.signedBy?` · חתם: ${esc(q.signedBy)}`:""}</span><button class="btn sm gold" data-q2i="${q.id}">🧾 הפוך לחשבונית</button></div>`).join("")}</div>`:""})()}
+  ${(()=>{const tm=new Date(Date.now()+864e5-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),l=S.tickets.filter(t=>t.status!=="done"&&String(t.visit||"").slice(0,10)===tm);return l.length?`<div class="card" style="margin-bottom:16px"><h3>📅 ביקורים מחר – תזכורת ללקוח (${l.filter(t=>!t.reminded).length}/${l.length})</h3><p class="meta">לחיצה אחת פותחת וואטסאפ עם הודעה מוכנה ללקוח.</p>${l.map(t=>{const c=S.clients.find(x=>x.id===t.client)||{};return `<div class="row" style="margin-top:8px;align-items:center"><span style="flex:1">${esc(c.name||"")} · ${esc(fmtVisit(t.visit))}${t.tech?" · "+esc(techName(t.tech)):""}</span>${t.reminded?'<span class="pill done">✓ נשלח</span>':`<button class="btn sm gold" data-rmd="${t.id}">📲 תזכורת</button>`}</div>`}).join("")}</div>`:""})()}
   ${maintDue().length?`<div class="card" style="margin-bottom:16px"><h3>🛠️ ביקורי תחזוקה שמגיעים (${maintDue().length})</h3>${maintDue().map(c=>`<div class="row" style="margin-top:8px;align-items:center"><span style="flex:1">${esc(c.name)} · <span class="${c.maintNext<td?"bad":""}">${esc(dmy(c.maintNext))}</span></span><button class="btn sm gold" data-mnt="${c.id}">יצירת עבודה</button></div>`).join("")}</div>`:""}
   ${(()=>{const due=S.calls.filter(x=>x.follow&&!x.followDone&&x.follow<=td);return due.length?`<div class="card" style="margin-bottom:16px" data-go="calls"><h3>📞 לחזור היום ללקוחות (${due.length})</h3>${due.slice(0,5).map(x=>`<div class="meta">${esc(clientName(x.client)||x.phone||"")}${x.summary?" · "+esc(x.summary.slice(0,60)):""}</div>`).join("")}</div>`:""})()}
   <div class="stats">
@@ -126,6 +127,8 @@ VIEWS.home=()=>{
   <h2>פניות אחרונות</h2>${S.leads.slice(0,5).map(leadCard).join("")||'<p class="empty">עוד אין פניות מהאתר</p>'}`;
   document.querySelectorAll("[data-go]").forEach(e=>e.onclick=ev=>{ev.preventDefault();go(e.dataset.go)});
   bindLeads();
+  document.querySelectorAll("[data-rmd]").forEach(b=>b.onclick=async e=>{e.stopPropagation();const t=S.tickets.find(x=>x.id===b.dataset.rmd),c=S.clients.find(x=>x.id===t.client)||{};
+    window.open(waLink(c.phone||"",MSG_TPL["תזכורת לביקור"](c,t)),"_blank");try{await save("tickets",t.id,{reminded:new Date().toISOString()})}catch(err){}render()});
   document.querySelectorAll("[data-q2i]").forEach(b=>b.onclick=async e=>{e.stopPropagation();const inv=await A.send("/invoices/from-quote","POST",{quote:b.dataset.q2i});S.invoices.unshift(inv);go("invoices");editInvoice(inv.id)});
   document.querySelectorAll("[data-mnt]").forEach(b=>b.onclick=async()=>{const c=S.clients.find(x=>x.id===b.dataset.mnt);
     await save("tickets",null,{client:c.id,title:"ביקור שירות תקופתי",status:"open",checklist:JOB_TPL["ביקור שירות תקופתי"],brief:"ביקור תחזוקה לפי חוזה השירות",maint:true});
@@ -487,7 +490,11 @@ const hmA=x=>x?new Date(x).toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-
 const minsA=(a,b)=>a&&b?Math.max(0,Math.round((new Date(b)-new Date(a))/6e4)):0;
 const durA=m=>m>=60?`${Math.floor(m/60)}:${String(m%60).padStart(2,"0")} ש'`:`${m} דק'`;
 const EVN={travel:"🚗 יצא לדרך",arrived:"📍 הגיע",start:"▶️ התחיל עבודה",pause:"⏸️ הפסקה",finish:"⏹️ סיים"};
-function timelineHtml(t){const log=t.log||[];const sig=t.signature?`<h3 style="margin:14px 0 4px">✍️ חתימת לקוח</h3><img src="${esc(t.signature)}" alt="" style="background:#fff;border-radius:8px;max-width:100%;height:90px;object-fit:contain"><div class="meta">${esc(t.signedBy||"")}${t.signedAt?" · "+when(t.signedAt):""}</div>`:"";if(!log.length)return sig;
+const CLOSE_N=["כל המצלמות מקליטות","שעה ותאריך במקליט","אפליקציה אצל הלקוח","הסבר ללקוח","ציוד וסיסמאות נרשמו","המקום נקי"];
+function closeHtml(t){const b=t.photosBefore||[],cc=t.closeChecks||[];return (b.length?`<h3 style="margin:14px 0 4px">📷 לפני העבודה</h3><div class="photos">${b.map(p=>`<a href="${esc(p)}" target="_blank"><img src="${esc(p)}" alt=""></a>`).join("")}</div>`:"")
+  +(cc.length?`<h3 style="margin:14px 0 4px">✅ בדיקה לפני סגירה (${cc.filter(Boolean).length}/${CLOSE_N.length})</h3><div class="meta">${CLOSE_N.map((x,i)=>(cc[i]?"✅ ":"❌ ")+x).join(" · ")}</div>`:"")
+  +(t.reviewAsked?`<div class="meta" style="margin-top:6px">⭐ נשלחה ללקוח בקשת ביקורת · ${when(t.reviewAsked)}</div>`:"")}
+function timelineHtml(t){const log=t.log||[];const extra=closeHtml(t);const sig=extra+(t.signature?`<h3 style="margin:14px 0 4px">✍️ חתימת לקוח</h3><img src="${esc(t.signature)}" alt="" style="background:#fff;border-radius:8px;max-width:100%;height:90px;object-fit:contain"><div class="meta">${esc(t.signedBy||"")}${t.signedAt?" · "+when(t.signedAt):""}</div>`:"");if(!log.length)return sig;
   return `<h3 style="margin:14px 0 4px">⏱️ זמנים ומיקום</h3>${log.map(e=>`<div class="meta">${EVN[e.ev]||e.ev} · ${when(e.at)}${e.by?" · "+esc(techName(e.by)):""}${e.lat?` · <a target="_blank" href="https://maps.google.com/?q=${e.lat},${e.lng}">מיקום</a>`:""}</div>`).join("")}
   <div class="meta"><b>${t.travelAt&&t.arrivedAt?`נסיעה ${durA(minsA(t.travelAt,t.arrivedAt))} · `:""}${t.finishedAt?`בעבודה ${durA(minsA(t.startedAt||t.arrivedAt,t.finishedAt))}`:t.startedAt?"עדיין בעבודה":""}</b></div>${sig}`}
 
@@ -573,7 +580,7 @@ VIEWS.tickets=()=>{
   const list=[...S.tickets].sort((a,b)=>(a.status==="done")-(b.status==="done")||(b.urgent?1:0)-(a.urgent?1:0));
   $("#main").innerHTML=head("עבודות ושירות","+ עבודה חדשה")+(list.map(t=>`<div class="card" data-t="${t.id}"><div class="row"><h3>${esc(t.title)}</h3><span class="pill ${t.status==="done"?"done":t.status==="progress"?"open":"new"}">${TICKET_ST[t.status]||""}</span>${t.urgent?'<span class="pill new">דחוף</span>':""}${t.source==="monitor"?'<span class="pill">ניטור אוטומטי</span>':t.source==="portal"?'<span class="pill">מהלקוח</span>':""}</div>
   <div class="meta">${esc(clientName(t.client))} · ${when(t.created)}${t.tech?" · טכנאי: "+esc(techName(t.tech)):""}${t.visit?" · ביקור: "+esc(fmtVisit(t.visit)):""}</div>${t.desc?`<p style="margin:6px 0">${esc(t.desc)}</p>`:""}
-  ${(t.photos||[]).length?`<div class="photos">${t.photos.map(p=>`<a href="${esc(p)}" target="_blank"><img src="${esc(p)}" alt=""></a>`).join("")}</div>`:""}
+  ${[...(t.photosBefore||[]),...(t.photos||[])].length?`<div class="photos">${[...(t.photosBefore||[]),...(t.photos||[])].map(p=>`<a href="${esc(p)}" target="_blank"><img src="${esc(p)}" alt=""></a>`).join("")}</div>`:""}${t.reviewAsked?'<span class="pill done">⭐ ביקורת נשלחה</span>':""}
   <button class="btn sm" data-te style="margin-top:8px">עדכון</button></div>`).join("")||'<p class="empty">אין עבודות פתוחות 🎉</p>');
   $("#add").onclick=()=>editTicket(null);
   document.querySelectorAll("[data-t]").forEach(c=>{c.style.cursor="pointer";c.onclick=e=>{if(e.target.closest("a"))return;editTicket(c.dataset.t)}});
@@ -590,6 +597,7 @@ function editTicket(id,clientId){
   <label>סוג עבודה (ממלא רשימת שלבים מוכנה)<select id="tpl"><option value="">— בחר —</option>${Object.keys(JOB_TPL).map(k=>`<option>${k}</option>`).join("")}</select></label>
   <label>הוראות לעובד: מה לעשות, עם מי לדבר, קוד כניסה, חניה<textarea id="tb" rows="3">${esc(t.brief)}</textarea></label>
   <label>שלבי עבודה (שורה לכל שלב, העובד מסמן ✓ באפליקציה)<textarea id="tcl" rows="5">${esc((t.checklist||[]).join("\n"))}</textarea></label>
+  <label>💵 תשלום לטכנאי על העבודה הזו ($) – רק אם שונה מהרגיל<input id="tpay" inputmode="decimal" dir="ltr" value="${esc(t.techPay)}" placeholder="${esc(payHint(t.tech))}"></label>
   <h3 style="margin:14px 0 4px">📦 ציוד לעבודה (למחסנאי)</h3>
   <label>הוספה מהמלאי או מהקטלוג<input id="ks" placeholder="כתוב: מצלמה, מקליט, כבל, או דגם"></label><div class="sug" id="ksg" hidden></div><div class="kchips" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">${["מצלמה","מקליט NVR","מקליט DVR","סוויץ' PoE","ספק כוח / שנאי","דיסק קשיח","כבל רשת","מסך","אינטרקום"].map(w=>`<button type="button" class="btn sm" data-kq="${w}">${w}</button>`).join("")}</div>
   <div id="kl"></div><button class="btn sm" id="kadd">+ פריט חופשי (משהו שלא בקטלוג, למשל "כבל רשת 300 רגל")</button>
@@ -616,8 +624,8 @@ function editTicket(id,clientId){
   d.querySelector("#kadd").onclick=()=>{kit.push({inv:"",name:"",qty:1});drawKit()};
   d.querySelector("#tpl").onchange=e=>{const s=JOB_TPL[e.target.value];if(!s)return;const ta=d.querySelector("#tcl");if(ta.value.trim()&&!confirm("להחליף את השלבים שכבר כתובים?"))return;ta.value=s.join("\n");if(!v(d,"tt"))d.querySelector("#tt").value=e.target.value};
   const collect=()=>({clientTitle:v(d,"tct"),clientNote:v(d,"tcn"),client:v(d,"tc"),title:v(d,"tt"),desc:v(d,"td"),status:v(d,"ts"),tech:v(d,"tk"),visit:v(d,"tv"),urgent:d.querySelector("#tu").checked,work:v(d,"tw"),brief:v(d,"tb"),
-    checklist:v(d,"tcl").split("\n").map(x=>x.trim()).filter(Boolean),kit:kit.filter(k=>String(k.name).trim()).map(k=>({inv:k.inv||"",name:String(k.name).trim(),qty:Math.max(1,parseInt(k.qty)||1),picked:!!k.picked})),
-    kitStatus:t.kitStatus==="taken"?"taken":kit.some(k=>String(k.name).trim())?(t.kitStatus||"preparing"):""});
+    checklist:v(d,"tcl").split("\n").map(x=>x.trim()).filter(Boolean),kit:kit.filter(k=>String(k.name).trim()).map(k=>({inv:k.inv||"",...(k.pid?{pid:k.pid}:{}),...(k.img?{img:k.img}:{}),name:String(k.name).trim(),qty:Math.max(1,parseInt(k.qty)||1),picked:!!k.picked})),
+    techPay:v(d,"tpay").trim(),kitStatus:t.kitStatus==="taken"?"taken":kit.some(k=>String(k.name).trim())?(t.kitStatus||"preparing"):""});
   d.querySelector("#sv").onclick=async()=>{const val=collect();
     if(!val.title){toast("צריך לכתוב מה צריך לעשות");return}if((t.checklist||[]).join("\n")!==val.checklist.join("\n"))val.checksDone=[];await save("tickets",id,val);d.close();go(S.tab==="schedule"||S.tab==="warehouse"?S.tab:"tickets");toast("נשמר")};
   if(!id)return;
@@ -987,19 +995,38 @@ VIEWS.techs=()=>{
   $("#main").innerHTML=head("טכנאים","+ טכנאי")+(S.techs.map(t=>{const jobs=S.tickets.filter(x=>x.tech===t.id&&x.status!=="done").length;
     return `<div class="card" data-k="${t.id}"><div class="row"><h3>${esc(t.name)}</h3><span class="pill">${jobs} עבודות פתוחות</span>${t.warehouse?'<span class="pill">מחסנאי</span>':""}${t.disabled?'<span class="pill new">חסום</span>':""}</div><div class="meta">${esc(t.phone)}${t.last?` · דיווח אחרון ${when(t.last.at)}`:""}</div>
     <div class="row" style="margin-top:8px">${t.last?.lat?`<a class="btn sm" target="_blank" href="https://maps.google.com/?q=${t.last.lat},${t.last.lng}">📍 מיקום אחרון</a>`:""}<button class="btn sm" data-ke>עריכה</button></div></div>`}).join("")||'<p class="empty">עוד אין טכנאים</p>');
+  $("#main").insertAdjacentHTML("afterbegin",`<button class="btn gold" id="payrep" style="margin-bottom:12px">💵 דוח תשלום שבועי לטכנאים</button>`);$("#payrep").onclick=()=>payReport(0);
   $("#add").onclick=()=>editTech(null);
   document.querySelectorAll("[data-ke]").forEach(b=>b.onclick=()=>editTech(b.closest("[data-k]").dataset.k));
 };
+function payHint(techId){const k=S.techs.find(x=>x.id===techId);return !k||!k.payType?"":k.payType==="job"?`רגיל: $${k.payRate||0} לעבודה`:`רגיל: $${k.payRate||0} לשעה`}
+/* weekly technician pay: Sunday–Saturday, finished jobs, hours from the time clock */
+function jobPay(t,k){const m=t.finishedAt&&(t.startedAt||t.arrivedAt)?Math.max(0,(new Date(t.finishedAt)-new Date(t.startedAt||t.arrivedAt))/36e5):0;
+  const amt=String(t.techPay??"").trim()!==""?+t.techPay||0:k.payType==="job"?+k.payRate||0:k.payType==="hour"?Math.round(m*(+k.payRate||0)*100)/100:0;return {h:Math.round(m*10)/10,amt}}
+function payReport(off){
+  const s=new Date();s.setHours(0,0,0,0);s.setDate(s.getDate()-s.getDay()+7*off);const e=new Date(s.getTime()+7*864e5);
+  const inW=t=>{const x=new Date(t.finishedAt||t.updated||t.created);return x>=s&&x<e};
+  const rows=S.techs.map(k=>{const jobs=S.tickets.filter(t=>t.tech===k.id&&t.status==="done"&&inW(t)).map(t=>({t,...jobPay(t,k)}));return {k,jobs,h:jobs.reduce((a,x)=>a+x.h,0),amt:jobs.reduce((a,x)=>a+x.amt,0)}}).filter(r=>r.jobs.length);
+  const dd=x=>x.toLocaleDateString("he-IL",{day:"numeric",month:"numeric"});
+  const d=openDlg(`<h3>💵 תשלום לטכנאים</h3><div class="row" style="align-items:center"><button class="btn sm" id="pw">→ שבוע קודם</button><b style="flex:1;text-align:center">${dd(s)} – ${dd(new Date(e-1))}</b><button class="btn sm" id="nw" ${off>=0?"disabled":""}>שבוע הבא ←</button></div>
+  ${rows.map((r,i)=>`<div class="card" style="margin-top:10px"><div class="row"><h3 style="flex:1">${esc(r.k.name)}</h3><b>${money(r.amt)}</b></div><div class="meta">${r.jobs.length} עבודות · ${Math.round(r.h*10)/10} שעות${r.k.payType?"":" · ⚠️ לא הוגדר תשלום (עריכת טכנאי)"}</div>
+    ${r.jobs.map(x=>`<div class="meta">• ${esc(new Date(x.t.finishedAt||x.t.updated).toLocaleDateString("he-IL"))} · ${esc(x.t.title)} · ${esc(clientName(x.t.client))} · ${x.h} ש' · <b>${money(x.amt)}</b></div>`).join("")}
+    <button class="btn sm" data-pws="${i}" style="margin-top:6px">📲 שליחה לטכנאי</button></div>`).join("")||'<p class="empty">לא נסגרו עבודות בשבוע הזה</p>'}
+  ${rows.length?`<div class="row" style="margin-top:10px"><b style="flex:1">סה"כ לשבוע</b><b>${money(rows.reduce((a,r)=>a+r.amt,0))}</b></div>`:""}`);
+  d.querySelector("#pw").onclick=()=>payReport(off-1);d.querySelector("#nw").onclick=()=>payReport(off+1);
+  d.querySelectorAll("[data-pws]").forEach(b=>b.onclick=()=>{const r=rows[+b.dataset.pws];window.open(waLink(r.k.phone||"",`💵 סיכום שבוע ${dd(s)}–${dd(new Date(e-1))}\n${r.jobs.map(x=>`• ${x.t.title} (${clientName(x.t.client)}) – ${money(x.amt)}`).join("\n")}\n\nסה"כ: ${money(r.amt)} · ${r.jobs.length} עבודות · ${Math.round(r.h*10)/10} שעות`),"_blank")});
+}
 function editTech(id){
   const t=id?S.techs.find(x=>x.id===id):{};
   const d=openDlg(`<h3>${id?"עריכת טכנאי":"טכנאי חדש"}</h3>
   <div class="grid2"><label>שם<input id="kn" value="${esc(t.name)}"></label><label>טלפון<input id="kp" type="tel" dir="ltr" value="${esc(t.phone)}"></label></div>
   <label>קוד כניסה (4-8 ספרות)${t.hasPin?" · כבר מוגדר":""}<input id="kpin" inputmode="numeric" dir="ltr" autocomplete="off"></label>
+  <div class="grid2"><label>💵 תשלום<select id="kpt"><option value="">— לא מחושב —</option><option value="job" ${t.payType==="job"?"selected":""}>לפי עבודה</option><option value="hour" ${t.payType==="hour"?"selected":""}>לפי שעה</option></select></label><label>סכום ($)<input id="kpr" inputmode="decimal" dir="ltr" value="${esc(t.payRate)}"></label></div>
   <label class="check"><input type="checkbox" id="kw" ${t.warehouse?"checked":""}> מחסנאי (רואה את הכנת הציוד באפליקציה)</label>
   <label class="check"><input type="checkbox" id="kd" ${t.disabled?"checked":""}> לחסום כניסה</label>
   <div class="err" id="kerr"></div>
   <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?'<button class="btn" id="ks">שליחת פרטי כניסה</button><button class="btn red" id="dl">מחיקה</button>':""}</div>`);
-  d.querySelector("#sv").onclick=async()=>{const val={name:v(d,"kn"),phone:v(d,"kp"),pin:v(d,"kpin"),disabled:d.querySelector("#kd").checked,warehouse:d.querySelector("#kw").checked};if(!val.name||!val.phone){d.querySelector("#kerr").textContent="צריך שם וטלפון";return}
+  d.querySelector("#sv").onclick=async()=>{const val={name:v(d,"kn"),phone:v(d,"kp"),pin:v(d,"kpin"),disabled:d.querySelector("#kd").checked,warehouse:d.querySelector("#kw").checked,payType:v(d,"kpt"),payRate:v(d,"kpr").trim()};if(!val.name||!val.phone){d.querySelector("#kerr").textContent="צריך שם וטלפון";return}
     if(!id&&!val.pin){d.querySelector("#kerr").textContent="צריך קוד כניסה";return}
     try{await save("techs",id,val);d.close();render();toast("נשמר")}catch(e){d.querySelector("#kerr").textContent=e.message==="code must be 4-8 digits"?"הקוד צריך להיות 4 עד 8 ספרות":e.message}};
   if(!id)return;
@@ -1033,7 +1060,7 @@ VIEWS.settings=()=>{
   <div class="row"><button class="btn" id="rsv">שמירה</button></div></div>
   <div class="card"><h3>🏢 פרטי החברה בהצעות מחיר וחשבוניות</h3><p class="meta">מופיע בראש כל הצעת מחיר וחשבונית (PDF).</p>
   <label>שם החברה<input id="coN" dir="ltr"></label><label>כתובת<input id="coA" dir="ltr"></label><div class="grid2"><label>טלפון<input id="coP" dir="ltr"></label><label>מייל<input id="coE" dir="ltr" type="email"></label></div>
-  <div class="grid2"><label>אתר<input id="coW" dir="ltr"></label><label>מספר רישיון (אם יש)<input id="coL" dir="ltr"></label></div><label>תנאים (באנגלית)<textarea id="coT" dir="ltr" rows="4"></textarea></label>
+  <div class="grid2"><label>אתר<input id="coW" dir="ltr"></label><label>מספר רישיון (אם יש)<input id="coL" dir="ltr"></label></div><label>⭐ קישור לביקורת בגוגל (Google Business ← "בקשת ביקורות")<input id="coR" dir="ltr" placeholder="https://g.page/r/..."></label><label>תנאים (באנגלית)<textarea id="coT" dir="ltr" rows="4"></textarea></label>
   <button class="btn gold" id="cosv" type="button">שמירה</button></div>
   <div class="card"><h3 id="mailcard">📧 מייל על כל פנייה חדשה</h3><p class="meta">כל פנייה מהאתר, מהעגלה ומהצ'אט תגיע למייל שלך, עם טיוטת הצעת מחיר מוכנה. חינם: נרשמים ב-resend.com עם אותו מייל, יוצרים API Key ומדביקים כאן.</p><p id="mls" class="meta">בודק...</p>
   <label>המייל שלך<input id="mlto" dir="ltr" type="email" placeholder="you@gmail.com"></label><label>Resend API Key<input id="mlk" dir="ltr" placeholder="re_..." autocomplete="off"></label>
@@ -1058,8 +1085,8 @@ VIEWS.settings=()=>{
   let blogo="";
   $("#blf")&&($("#blf").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=await A.api("/upload",{method:"POST",headers:{"content-type":"image/jpeg"},body:await resizeImage(f)});blogo=r.url;$("#blp").innerHTML=`<img class="thumb" src="${esc(blogo)}" alt="">`}catch(err){toast(err.message)}});
   $("#bsv")&&($("#bsv").onclick=async()=>{const val={name:v(document,"bnm").trim(),phone:v(document,"bph").trim(),area:v(document,"bar").trim(),...(blogo?{logo:blogo}:{})};if(!val.name){toast("צריך שם");return}try{await A.send("/brand","POST",val);toast("נשמר");setTimeout(()=>location.reload(),600)}catch(e){toast(e.message)}});
-  A.api("/company").then(c=>{[["coN","name"],["coA","address"],["coP","phone"],["coE","email"],["coW","web"],["coL","license"],["coT","terms"]].forEach(([i,k])=>{const e=$("#"+i);if(e)e.value=c[k]||""})}).catch(()=>{});
-  $("#cosv")&&($("#cosv").onclick=async()=>{try{await A.send("/company","POST",{name:v(document,"coN"),address:v(document,"coA"),phone:v(document,"coP"),email:v(document,"coE"),web:v(document,"coW"),license:v(document,"coL"),terms:v(document,"coT")});toast("נשמר")}catch(e){toast(e.message)}});
+  A.api("/company").then(c=>{[["coN","name"],["coA","address"],["coP","phone"],["coE","email"],["coW","web"],["coL","license"],["coT","terms"],["coR","review"]].forEach(([i,k])=>{const e=$("#"+i);if(e)e.value=c[k]||""})}).catch(()=>{});
+  $("#cosv")&&($("#cosv").onclick=async()=>{try{await A.send("/company","POST",{name:v(document,"coN"),address:v(document,"coA"),phone:v(document,"coP"),email:v(document,"coE"),web:v(document,"coW"),license:v(document,"coL"),terms:v(document,"coT"),review:v(document,"coR")});toast("נשמר")}catch(e){toast(e.message)}});
   const mlShow=r=>{$("#mls")&&($("#mls").textContent=r.on?"✓ מחובר · הפניות נשלחות ל-"+r.to:"✗ עוד לא מחובר"+(!r.to?" · חסר המייל שלך":"")+(!r.hasKey?" · חסר המפתח מ-Resend (מתחיל ב-re_)":""));$("#mlto")&&!$("#mlto").value&&($("#mlto").value=r.to||"")};
   A.api("/mail-settings").then(mlShow).catch(()=>{});
   $("#mlsv")&&($("#mlsv").onclick=async()=>{try{mlShow(await A.send("/mail-settings","POST",{to:v(document,"mlto"),key:v(document,"mlk"),enabled:true}));$("#mlk").value="";toast("נשמר")}catch(e){toast(e.message)}});
