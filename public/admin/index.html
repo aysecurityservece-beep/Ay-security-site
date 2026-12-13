@@ -112,6 +112,11 @@ VIEWS.home=()=>{
     <p class="meta" style="margin-top:10px">אחרי שמוסיפים טכנאי: עריכה ← "שליחת פרטי כניסה" שולח לו בוואטסאפ את הקישור לאפליקציה ואת הקוד.</p></div>`:""}
   ${(()=>{const ap=S.quotes.filter(q=>q.status==="approved"&&!S.invoices.some(i=>i.quote===q.id));return ap.length?`<div class="card" style="margin-bottom:16px;border-color:#2e8b57"><h3>✅ הצעות שהלקוח אישר – לגבות (${ap.length})</h3>${ap.map(q=>`<div class="row" style="margin-top:8px;align-items:center"><span style="flex:1">${esc(clientName(q.client)||"")} · ${money(total(q))}${q.signedBy?` · חתם: ${esc(q.signedBy)}`:""}</span><button class="btn sm gold" data-q2i="${q.id}">🧾 הפוך לחשבונית</button></div>`).join("")}</div>`:""})()}
   ${(()=>{const tm=new Date(Date.now()+864e5-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),l=S.tickets.filter(t=>t.status!=="done"&&String(t.visit||"").slice(0,10)===tm);return l.length?`<div class="card" style="margin-bottom:16px"><h3>📅 ביקורים מחר – תזכורת ללקוח (${l.filter(t=>!t.reminded).length}/${l.length})</h3><p class="meta">לחיצה אחת פותחת וואטסאפ עם הודעה מוכנה ללקוח.</p>${l.map(t=>{const c=S.clients.find(x=>x.id===t.client)||{};return `<div class="row" style="margin-top:8px;align-items:center"><span style="flex:1">${esc(c.name||"")} · ${esc(fmtVisit(t.visit))}${t.tech?" · "+esc(techName(t.tech)):""}</span>${t.reminded?'<span class="pill done">✓ נשלח</span>':`<button class="btn sm gold" data-rmd="${t.id}">📲 תזכורת</button>`}</div>`}).join("")}</div>`:""})()}
+  ${(()=>{const td0=new Date().toISOString().slice(0,10),lim=addMonths(td0,1),act=S.clients.filter(c=>c.plan&&(!c.planEnd||c.planEnd>=td0)),end=act.filter(c=>c.planEnd&&c.planEnd<=lim),mrr=act.reduce((a,c)=>a+(+c.subscription||(PLANS[c.plan]||{}).price||0),0);
+    const war=S.clients.filter(c=>{const w=warEnd(c);return w&&w<=lim&&w>=addMonths(td0,-1)&&!c.plan&&!c.warrantyNotified});
+    return (act.length?`<div class="card" style="margin-bottom:16px" data-go="clients"><h3>📄 חוזי שירות: ${act.length} · ${money(mrr)} לחודש</h3>${end.map(c=>`<div class="row" style="margin-top:8px;align-items:center"><span style="flex:1">${esc(c.name)} · ${esc((PLANS[c.plan]||{}).he||"")} · נגמר ${esc(dmy(c.planEnd))}</span><button class="btn sm gold" data-renew="${c.id}">🔄 חידוש</button></div>`).join("")}</div>`:"")
+     +(war.length?`<div class="card" style="margin-bottom:16px"><h3>🛡️ אחריות נגמרת – להציע חוזה שירות (${war.length})</h3>${war.map(c=>`<div class="row" style="margin-top:8px;align-items:center"><span style="flex:1">${esc(c.name)} · אחריות עד ${esc(dmy(warEnd(c)))}</span><button class="btn sm gold" data-war="${c.id}">📲 הודעה ללקוח</button></div>`).join("")}</div>`:"")})()}
+  ${low?`<div class="card" style="margin-bottom:16px"><h3>🛒 ${low} פריטים במלאי נמוך</h3><p class="meta">הזמנה מוכנה לספק עם הכמויות החסרות. בודקים ושולחים בוואטסאפ.</p><button class="btn sm gold" id="hlow">הזמנה מהספק</button></div>`:""}
   ${maintDue().length?`<div class="card" style="margin-bottom:16px"><h3>🛠️ ביקורי תחזוקה שמגיעים (${maintDue().length})</h3>${maintDue().map(c=>`<div class="row" style="margin-top:8px;align-items:center"><span style="flex:1">${esc(c.name)} · <span class="${c.maintNext<td?"bad":""}">${esc(dmy(c.maintNext))}</span></span><button class="btn sm gold" data-mnt="${c.id}">יצירת עבודה</button></div>`).join("")}</div>`:""}
   ${(()=>{const due=S.calls.filter(x=>x.follow&&!x.followDone&&x.follow<=td);return due.length?`<div class="card" style="margin-bottom:16px" data-go="calls"><h3>📞 לחזור היום ללקוחות (${due.length})</h3>${due.slice(0,5).map(x=>`<div class="meta">${esc(clientName(x.client)||x.phone||"")}${x.summary?" · "+esc(x.summary.slice(0,60)):""}</div>`).join("")}</div>`:""})()}
   <div class="stats">
@@ -127,6 +132,10 @@ VIEWS.home=()=>{
   <h2>פניות אחרונות</h2>${S.leads.slice(0,5).map(leadCard).join("")||'<p class="empty">עוד אין פניות מהאתר</p>'}`;
   document.querySelectorAll("[data-go]").forEach(e=>e.onclick=ev=>{ev.preventDefault();go(e.dataset.go)});
   bindLeads();
+  document.querySelectorAll("[data-renew]").forEach(b=>b.onclick=e=>{e.stopPropagation();const c=S.clients.find(x=>x.id===b.dataset.renew);window.open(waLink(c.phone||"",planOffer(c,true)),"_blank")});
+  document.querySelectorAll("[data-war]").forEach(b=>b.onclick=async e=>{e.stopPropagation();const c=S.clients.find(x=>x.id===b.dataset.war);
+    window.open(waLink(c.phone||"",`Hello ${c.name||""},\nThis is AY Security. The 1-year warranty on your system ends on ${warEnd(c)}.\nTo stay covered, we offer service plans:\n${Object.values(PLANS).map(p=>`• ${p.en} – $${p.price}/month: ${p.inc}`).join("\n")}\n\nReply here and we'll take care of it. 929-392-8260`),"_blank");try{await save("clients",c.id,{warrantyNotified:new Date().toISOString()})}catch(err){}render()});
+  $("#hlow")&&($("#hlow").onclick=()=>{const l=S.inventory.filter(i=>(+i.min||0)>0&&(+i.qty||0)<=+i.min);editOrder(null,l.map(i=>({inv:i.id,name:i.name,qty:Math.max(1,(+i.min||1)*2-(+i.qty||0)),cost:""})))});
   document.querySelectorAll("[data-rmd]").forEach(b=>b.onclick=async e=>{e.stopPropagation();const t=S.tickets.find(x=>x.id===b.dataset.rmd),c=S.clients.find(x=>x.id===t.client)||{};
     window.open(waLink(c.phone||"",MSG_TPL["תזכורת לביקור"](c,t)),"_blank");try{await save("tickets",t.id,{reminded:new Date().toISOString()})}catch(err){}render()});
   document.querySelectorAll("[data-q2i]").forEach(b=>b.onclick=async e=>{e.stopPropagation();const inv=await A.send("/invoices/from-quote","POST",{quote:b.dataset.q2i});S.invoices.unshift(inv);go("invoices");editInvoice(inv.id)});
@@ -228,15 +237,22 @@ function editClient(id){
   <div class="grid2"><label>אימייל<input id="ce" type="email" dir="ltr" value="${esc(c.email)}"></label><label>סוג<select id="ck">${["בית פרטי","בניין","בית כנסת / ישיבה","עסק","אחר"].map(t=>`<option ${c.kind===t?"selected":""}>${t}</option>`).join("")}</select></label></div>
   <label>ציוד מותקן (מצלמות, מקליט, אינטרקום...)<textarea id="cq2">${esc(c.equipment)}</textarea></label>
   <div class="grid2"><label>מנוי ניטור חודשי ($)<input id="cs" type="number" inputmode="decimal" dir="ltr" value="${esc(c.subscription)}"></label><label>תאריך התקנה<input id="cd" type="date" value="${esc(c.installed)}"></label></div>
-  <div class="grid2"><label>ביקור תחזוקה כל<select id="cme"><option value="">— ללא —</option>${[1,3,6,12].map(n=>`<option value="${n}" ${+c.maintEvery===n?"selected":""}>${n===1?"חודש":n===12?"שנה":n+" חודשים"}</option>`).join("")}</select></label><label>ביקור התחזוקה הבא<input id="cmn" type="date" value="${esc(dmy(c.maintNext))}"></label></div>
+  <div class="grid2"><label>ביקור תחזוקה כל<select id="cme"><option value="">— ללא —</option>${[1,3,6,12].map(n=>`<option value="${n}" ${+c.maintEvery===n?"selected":""}>${n===1?"חודש":n===12?"שנה":n+" חודשים"}</option>`).join("")}</select></label><label>ביקור התחזוקה הבא<input id="cmn" type="date" value="${esc(c.maintNext)}"></label></div>
+  <h3 style="margin:14px 0 4px">📄 חוזה שירות</h3>
+  <label>תוכנית<select id="cpl"><option value="">— אין חוזה —</option>${Object.entries(PLANS).map(([k,p])=>`<option value="${k}" ${c.plan===k?"selected":""}>${p.he} – ${money(p.price)} לחודש, ביקור כל ${p.every===1?"חודש":p.every+" חודשים"}</option>`).join("")}</select></label>
+  <div class="grid2"><label>תחילת החוזה<input id="cps" type="date" value="${esc(c.planStart)}"></label><label>סוף החוזה<input id="cpe" type="date" value="${esc(c.planEnd)}"></label></div>
+  <label>🛡️ סוף האחריות (ריק = שנה מתאריך ההתקנה)<input id="cwe" type="date" value="${esc(c.warrantyEnd)}"></label>
   <label>קוד כניסה לאזור לקוח (4-8 ספרות)${c.hasPin?" · כבר מוגדר, השאר ריק כדי לא לשנות":""}<input id="cpin" inputmode="numeric" dir="ltr" autocomplete="off"></label>
   <label>הערות<textarea id="cnt">${esc(c.notes)}</textarea></label>
   <div class="err" id="cerr"></div>
-  <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?`<button class="btn" id="inv">שליחת פרטי כניסה</button><button class="btn" id="sub">${c.subActive?"מנוי פעיל ✓":"הפעלת מנוי חודשי"}</button><button class="btn red" id="dl">מחיקה</button>`:""}</div>`);
-  d.querySelector("#sv").onclick=async()=>{const val={name:v(d,"cn"),phone:v(d,"cp"),address:v(d,"ca"),email:v(d,"ce"),kind:v(d,"ck"),equipment:v(d,"cq2"),subscription:v(d,"cs"),installed:v(d,"cd"),notes:v(d,"cnt"),pin:v(d,"cpin"),maintEvery:v(d,"cme"),maintNext:v(d,"cmn")||(v(d,"cme")&&!c.maintNext?addMonths(new Date().toISOString().slice(0,10),+v(d,"cme")):c.maintNext||"")};
-    if(!val.name){d.querySelector("#cerr").textContent="צריך שם";return}
+  <div class="row"><button class="btn gold" id="sv">שמירה</button>${id?`<button class="btn" id="inv">שליחת פרטי כניסה</button><button class="btn" id="sub">${c.subActive?"מנוי פעיל ✓":"הפעלת מנוי חודשי"}</button><button class="btn" id="offer">📲 הצעת חוזה שירות</button><button class="btn red" id="dl">מחיקה</button>`:""}</div>`);
+  d.querySelector("#sv").onclick=async()=>{const val={name:v(d,"cn"),phone:v(d,"cp"),address:v(d,"ca"),email:v(d,"ce"),kind:v(d,"ck"),equipment:v(d,"cq2"),subscription:v(d,"cs"),installed:v(d,"cd"),notes:v(d,"cnt"),pin:v(d,"cpin"),plan:v(d,"cpl"),planStart:v(d,"cps"),planEnd:v(d,"cpe"),warrantyEnd:v(d,"cwe"),maintEvery:v(d,"cme"),maintNext:v(d,"cmn")||(v(d,"cme")&&!c.maintNext?addMonths(new Date().toISOString().slice(0,10),+v(d,"cme")):c.maintNext||"")};
+    if(!val.name){d.querySelector("#cerr").textContent="צריך שם";return}if(val.plan&&!val.planStart)val.planStart=new Date().toISOString().slice(0,10);if(val.plan&&!val.planEnd)val.planEnd=addMonths(val.planStart,12);
     try{await save("clients",id,val);d.close();render();toast("נשמר")}catch(e){d.querySelector("#cerr").textContent=e.message==="code must be 4-8 digits"?"הקוד צריך להיות 4 עד 8 ספרות":e.message}};
+  d.querySelector("#cpl").onchange=e=>{const p=PLANS[e.target.value];if(!p)return;d.querySelector("#cs").value=p.price;d.querySelector("#cme").value=String(p.every);
+    const td=new Date().toISOString().slice(0,10);if(!v(d,"cps"))d.querySelector("#cps").value=td;if(!v(d,"cpe"))d.querySelector("#cpe").value=addMonths(v(d,"cps"),12);if(!v(d,"cmn"))d.querySelector("#cmn").value=addMonths(td,p.every)};
   if(!id)return;
+  d.querySelector("#offer").onclick=()=>window.open(waLink(c.phone,planOffer(c)),"_blank");
   d.querySelector("#inv").onclick=()=>{const pin=v(d,"cpin");window.open(waLink(c.phone,`Hello ${c.name},\nYour AY Security client area: ${location.origin}/portal/\nLogin with your phone number${pin?` and code ${pin}`:" and the code we gave you"}.\nThere you can see your system, open a service request and pay invoices.\nAY Security · 929-392-8260`),"_blank")};
   d.querySelector("#sub").onclick=async()=>{if(c.subActive)return;try{const r=await A.send("/subscribe/"+id,"POST",{});window.open(waLink(c.phone,`Hello ${c.name},\nHere is the secure link to start your monthly AY Security monitoring & service plan (${money(c.subscription)}/month):\n${r.url}`),"_blank")}catch(e){d.querySelector("#cerr").textContent=e.message==="set the monthly amount first"?"קודם צריך לרשום סכום מנוי ולשמור":e.message==="payments are not set up yet"?"תשלומים עוד לא מחוברים (הגדרות)":e.message}};
   d.querySelector("#dl").onclick=async()=>{if(await del("clients",id,"למחוק את הלקוח?")){d.close();render()}};
@@ -362,6 +378,9 @@ VIEWS.chats=()=>{
 };
 
 /* ---------- maintenance ---------- */
+const PLANS={basic:{he:"בסיסי",en:"Basic",price:30,every:6,inc:"System check every 6 months, cleaning & updates"},plus:{he:"מורחב",en:"Plus",price:50,every:3,inc:"Check every 3 months + 24/7 camera monitoring + 15% off repairs"},premium:{he:"פרימיום",en:"Premium",price:80,every:1,inc:"Monthly check + 24/7 monitoring + free service calls + same-day priority"}};
+const planOffer=(c,renew)=>`Hello ${c.name||""},\n${renew?"Your AY Security service plan ends soon. Renew to stay covered:":"Keep your security system working at its best with an AY Security service plan:"}\n\n${Object.values(PLANS).map(p=>`• ${p.en} – $${p.price}/month: ${p.inc}`).join("\n")}\n\nReply here and we'll set it up. 929-392-8260`;
+const warEnd=c=>c.warrantyEnd||(c.installed?addMonths(String(c.installed).slice(0,10),12):"");
 const addMonths=(d,n)=>{const x=new Date((d||new Date().toISOString().slice(0,10))+"T12:00");x.setMonth(x.getMonth()+n);return x.toISOString().slice(0,10)};
 const maintDue=()=>{const lim=new Date(Date.now()+14*864e5).toISOString().slice(0,10);return S.clients.filter(c=>c.maintEvery&&c.maintNext&&c.maintNext<=lim).sort((a,b)=>a.maintNext.localeCompare(b.maintNext))};
 
@@ -430,14 +449,15 @@ VIEWS.orders=()=>{
   $("#fromlow")&&($("#fromlow").onclick=()=>editOrder(null,low.map(i=>({inv:i.id,name:i.name,qty:Math.max(1,(+i.min||1)*2-(+i.qty||0)),cost:""}))));
 };
 function editOrder(id,items){
-  const o=id?JSON.parse(JSON.stringify(S.orders.find(x=>x.id===id))):{status:"draft",supplier:"ENS Security",items:items||[]};
+  const supPhone=n=>(S.orders.find(x=>x.supplier===n&&x.phone)||{}).phone||"";
+  const o=id?JSON.parse(JSON.stringify(S.orders.find(x=>x.id===id))):{status:"draft",supplier:"ENS Security",phone:supPhone("ENS Security"),items:items||[]};
   const locked=o.status==="received";
   const d=openDlg(`<h3>${id?"הזמנה מספק":"הזמנה חדשה"}</h3>
   <div class="grid2"><label>ספק<input id="os" value="${esc(o.supplier)}" list="sups"></label><label>טלפון / וואטסאפ של הספק<input id="op" dir="ltr" value="${esc(o.phone)}"></label></div><datalist id="sups"><option>ENS Security<option>NACE<option>AMG Systems<option>ADI Global</datalist>
   ${locked?"":`<label>הוספת פריט מהמלאי<input id="oq" placeholder="חפש פריט"></label><div class="sug" id="osg" hidden></div>`}
   <div id="oi"></div>${locked?"":'<button class="btn sm" id="oadd">+ פריט חופשי</button>'}
   <div class="meta" style="margin-top:8px">סה"כ: <b id="ot"></b></div>
-  <div class="row"><button class="btn gold" id="sv">שמירה</button>${id&&!locked?'<button class="btn" id="osend">📲 שליחה לספק</button><button class="btn" id="orec">📦 התקבל במחסן</button>':""}${id?'<button class="btn red" id="dl">מחיקה</button>':""}</div>`);
+  <div class="row"><button class="btn gold" id="sv">שמירה</button>${!locked?'<button class="btn" id="osend">📲 שליחה לספק</button>':""}${id&&!locked?'<button class="btn" id="orec">📦 התקבל במחסן</button>':""}${id?'<button class="btn red" id="dl">מחיקה</button>':""}</div>`);
   const draw=()=>{d.querySelector("#oi").innerHTML=o.items.map((it,i)=>`<div class="it"><input value="${esc(it.name)}" data-f="name" data-i="${i}" dir="ltr" ${locked?"disabled":""}><input value="${esc(it.qty)}" data-f="qty" data-i="${i}" type="number" inputmode="numeric" ${locked?"disabled":""}><input value="${esc(it.cost)}" data-f="cost" data-i="${i}" type="number" inputmode="decimal" dir="ltr" placeholder="$ מחיר" ${locked?"disabled":""}>${locked?"":`<button class="btn sm red" data-x="${i}">×</button>`}</div>`).join("")||'<p class="meta">אין פריטים</p>';
     d.querySelectorAll("#oi input").forEach(inp=>inp.oninput=()=>{o.items[inp.dataset.i][inp.dataset.f]=inp.value;tot()});
     d.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{o.items.splice(+b.dataset.x,1);draw()});tot()};
@@ -452,11 +472,12 @@ function editOrder(id,items){
   }
   const val=()=>({supplier:v(d,"os"),phone:v(d,"op"),items:o.items.filter(x=>String(x.name).trim()),status:o.status});
   d.querySelector("#sv").onclick=async()=>{await save("orders",id,val());d.close();go("orders");toast("נשמר")};
+  d.querySelector("#os").onchange=e=>{const ph=supPhone(e.target.value);if(ph&&!v(d,"op"))d.querySelector("#op").value=ph};
+  d.querySelector("#osend")&&(d.querySelector("#osend").onclick=async()=>{const x=val();x.status="sent";x.sentAt=new Date().toISOString();await save("orders",id,x);
+    window.open(waLink(x.phone||"",`Hello,\nPurchase order from AY Security Service LLC:\n\n${x.items.map(i=>`• ${i.qty} x ${i.name}`).join("\n")}\n\nPlease confirm price and availability.\nAY Security · 929-392-8260`),"_blank");d.close();go("orders")});
   if(!id)return;
   d.querySelector("#dl").onclick=async()=>{if(await del("orders",id)){d.close();render()}};
   if(locked)return;
-  d.querySelector("#osend").onclick=async()=>{const x=val();x.status="sent";x.sentAt=new Date().toISOString();await save("orders",id,x);
-    window.open(waLink(x.phone||"",`Hello,\nPurchase order from AY Security Service LLC:\n\n${x.items.map(i=>`• ${i.qty} x ${i.name}`).join("\n")}\n\nPlease confirm price and availability.\nAY Security · 929-392-8260`),"_blank");d.close();go("orders")};
   d.querySelector("#orec").onclick=async()=>{if(!confirm("להכניס את כל הפריטים למלאי?"))return;const x=val();
     for(const it of x.items){let inv=S.inventory.find(i=>i.id===it.inv)||S.inventory.find(i=>i.name===it.name);const n=+it.qty||0;if(!n)continue;
       if(inv)await save("inventory",inv.id,{qty:(+inv.qty||0)+n,cost:+it.cost||inv.cost||""});else inv=await save("inventory",null,{name:it.name,qty:n,cost:+it.cost||""});

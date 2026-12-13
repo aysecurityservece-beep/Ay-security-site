@@ -444,7 +444,11 @@ async function handle(req) {
           j.log.push({ ev: b.event, at, lat: +b.lat || null, lng: +b.lng || null, by: t.id });
           j[EV[b.event]] = at;
           if (b.event === "start" || b.event === "travel" || b.event === "arrived") { if (j.status === "open") j.status = "progress"; }
-          if (b.event === "finish") j.status = "done";
+          if (b.event === "finish") {
+            j.status = "done";
+            // first installation finished: start the 1-year warranty clock for this client
+            if (/התקנ|install/i.test(j.title || "")) { const cl = await readList("clients"); const c = cl.find((x) => x.id === j.client); if (c && !c.installed) { c.installed = at.slice(0, 10); await writeList("clients", cl); } }
+          }
           if (b.lat && b.lng) t.last = { lat: +b.lat, lng: +b.lng, at, job: j.id, ev: b.event };
           t.state = { ev: b.event, at, job: j.id };
           await writeList("techs", techs);
