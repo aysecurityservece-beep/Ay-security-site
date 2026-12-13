@@ -213,6 +213,7 @@ button.svc:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 .prod .price{font-family:var(--display);font-size:28px;font-weight:800;color:var(--ink)}
 .add{font:inherit;font-weight:700;font-size:15px;background:#071430;color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer}
 .add.done{background:var(--ok)}
+.vars{display:flex;flex-wrap:wrap;gap:4px}.var{font:600 11px/1.2 inherit;font-family:inherit;border:1px solid #c9d3e6;background:#fff;color:#071430;border-radius:6px;padding:4px 6px;cursor:pointer}.var.on{background:#071430;color:#fff;border-color:#071430}
 
 /* cart */
 .cart-fab{position:fixed;z-index:6;inset-inline-end:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:8px;font:inherit;font-weight:700;background:var(--blue);color:#fff;border:0;border-radius:999px;padding:12px 18px;box-shadow:0 10px 30px rgba(0,0,0,.4);cursor:pointer}
@@ -886,9 +887,9 @@ Object.assign(SUBL.en,{w2:"2-wire intercom",wifi:"Wi-Fi access points",router:"R
 Object.assign(SUBL.yi,{w2:"2-דראט אינטערקאם",wifi:"Wi-Fi עקסעס פוינטס",router:"ראוטערס",poesw:"PoE סוויטשעס",sw:"סוויטשעס",poeacc:"PoE אינדזשעקטארס",ext:"פייער עקסטינגווישערס",fmod:"מאדולן",amod:"מאדולן",strike:"עלעקטרישע סטרייקס",mag:"מאגנעט שלעסער",exitdev:"ארויסגאנג בארס",keylock:"קאוד שלעסער",s7:"7\" סקרינס",s8:"8\" סקרינס",s10:"10\" סקרינס",video:"HDMI און ווידעא"});
 Object.assign(SUBL.he,{w2:"אינטרקום 2 גידים",wifi:"נקודות גישה Wi-Fi",router:"ראוטרים ושערים",poesw:"מתגי PoE",sw:"מתגים",poeacc:"מזרקי ומאריכי PoE",ext:"מטפים",fmod:"מודולים ותוספות",amod:"מודולים ותוספות",strike:"מנעולים חשמליים (סטרייק)",mag:"מנעולים מגנטיים",exitdev:"מוטות יציאה ואזעקה",keylock:"מנעולי קוד",s7:"מסכים 7\"",s8:"מסכים 8\"",s10:"מסכים 10\"",video:"HDMI ווידאו"});
 const TYPE_ORDER=["wifi","router","poesw","sw","poeacc","s7","s8","s10","keylock","exitdev","mag","strike","video","dome","turret","bullet","ptz","fisheye","pano","lpr","thermal","analog","c4","c8","c16","c32","c64","nvr","dvr","kit","home","bldg","fpanel","detector","comm","ext","fmod","apanel","keypad","sensor","amod","reader","ctrl","amp","spk","w2","other"];
-const SHOPT={en:{shop:"Shop",back:"Back",brand:"Which brand?",type:"Which type?",all:"Show all",allb:"All brands",items:n=>n+" items",pick:"Choose a category"},
- yi:{shop:"געשעפט",back:"צוריק",brand:"וועלכע פירמע?",type:"וועלכער סארט?",all:"ווייזן אלעס",allb:"אלע פירמעס",items:n=>n+" פראדוקטן",pick:"קלייבט א קאטעגאריע"},
- he:{shop:"חנות",back:"חזרה",brand:"איזו חברה?",type:"איזה סוג?",all:"להציג הכול",allb:"כל החברות",items:n=>n+" מוצרים",pick:"בחרו קטגוריה"}};
+const SHOPT={en:{shop:"Shop",back:"Back",brand:"Which brand?",type:"Which type?",all:"Show all",allb:"All brands",items:n=>n+" items",models:n=>n+" models – choose one",pick:"Choose a category"},
+ yi:{shop:"געשעפט",back:"צוריק",brand:"וועלכע פירמע?",type:"וועלכער סארט?",all:"ווייזן אלעס",allb:"אלע פירמעס",items:n=>n+" פראדוקטן",models:n=>n+" מאדעלן – קלייבט איינס",pick:"קלייבט א קאטעגאריע"},
+ he:{shop:"חנות",back:"חזרה",brand:"איזו חברה?",type:"איזה סוג?",all:"להציג הכול",allb:"כל החברות",items:n=>n+" מוצרים",models:n=>n+" דגמים – בחרו אחד",pick:"בחרו קטגוריה"}};
 let SPATH=[];   // e.g. ["cams","rec","b:ENS","t:c16"]
 const CAT2PATH={cam:"cams.cam",nvr:"cams.rec",net:"net",panel:"intercom.panel",monitor:"intercom.monitor",phone:"intercom.phone",access:"access.acc",lock:"access.lock",card:"access.card",gate:"access.gate",alarm:"alarm",fire:"fire",pa:"pa",acc:"more",power:"more"};
 function walk(path){let nodes=TREE,node=null,brand="",type="",items=P;const trail=[];
@@ -898,7 +899,14 @@ function walk(path){let nodes=TREE,node=null,brand="",type="",items=P;const trai
     const n=(nodes||[]).find(x=>x.id===seg);if(!n)break;node=n;nodes=n.kids;items=P.filter(p=>nodeTest(n,p));trail.push({seg,label:n.l[lang]||n.l.en})}
   return {node,brand,type,items,trail}}
 const nodeTest=(n,p)=>n.test?n.test(p):(n.kids||[]).some(k=>nodeTest(k,p));
-const nodeImg=(n,items)=>{if(n&&n.img)return {src:n.img};const w=items.find(p=>p.img);return w?{src:imgSrc(w),contain:true}:null};
+const PICK={cams:["#cam"],cam:["#cam"],rec:["#rec"],poe:["ui7","ui8"],intercom:["ak16","ak14","ak1"],panel:["ak16","ak14","ak1"],monitor:["ak33","ak29","ak31"],phone:["ak44"],access:["ak52"],acc:["ak52"],net:["ui1","ui4","mt1"],more:[]};
+const BRANDPREF=["Provision-ISR","Luminys","ENS","Akuvox","UniFi","Napco"];
+const nodeImg=(n,items)=>{const withImg=items.filter(p=>p.img);if(!withImg.length)return null;
+  for(const k of (n&&PICK[n.id])||[]){
+    if(k==="#cam"){const w=BRANDPREF.map(b=>withImg.find(p=>p.cat==="cam"&&p.brand===b&&/dome|turret/i.test(p.desc_en||""))).find(Boolean);if(w)return {src:imgSrc(w),contain:true}}
+    else if(k==="#rec"){const w=BRANDPREF.map(b=>withImg.find(p=>p.cat==="nvr"&&p.brand===b&&!/kit/i.test(p.desc_en||""))).find(Boolean);if(w)return {src:imgSrc(w),contain:true}}
+    else{const w=withImg.find(p=>p.id===k);if(w)return {src:imgSrc(w),contain:true}}}
+  const w=BRANDPREF.map(b=>withImg.find(p=>p.brand===b)).find(Boolean)||withImg[0];return {src:imgSrc(w),contain:true}};
 const tileHtml=(seg,label,count,img,icon)=>`<button type="button" class="tile2" data-go="${esc(seg)}"><span class="tp">${img?`<img src="${esc(img.src)}" alt="" loading="lazy" class="${img.contain?"contain":""}">`:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">${ICON[icon]||ICON.intercom}</svg>`}</span><span class="tb"><b>${esc(label)}</b><small>${SHOPT[lang].items(count)}</small><span class="ar">${lang==="en"?"›":"‹"}</span></span></button>`;
 function shopLevel(){ // returns {tiles:[...]|null, products:[...]}
   const w=walk(SPATH),n=w.node,last=SPATH[SPATH.length-1]||"";
@@ -951,9 +959,12 @@ function renderShop(){
   const base=qs.length?P.filter(p=>{const h=[p.brand,p.name,p.code,p.desc,p.desc_en,d["cat_"+p.cat]].join(" ").toLowerCase();return qs.every(w=>h.includes(w))}):(lvl.products||[]);
   const all=base.sort((x,y)=>((y.featured?2:0)+(y.img?1:0))-((x.featured?2:0)+(x.img?1:0))||CATS.indexOf(x.cat)-CATS.indexOf(y.cat));
   const fkey=[SPATH.join("."),renderShop.showAll?1:0,q,lang].join("|");if(renderShop.key!==fkey){renderShop.key=fkey;renderShop.shown=24}
-  const list=all.slice(0,renderShop.shown),rest=all.length-list.length;
+  // look-alike models (same brand, same description) become one card with model buttons
+  const gmap=new Map(),groups=[];for(const p of all){const k=[p.brand,pd(p),p.price||""].join("|");let g=gmap.get(k);if(!g){g=[];gmap.set(k,g);groups.push(g)}g.push(p)}
+  renderShop.groups=groups;
+  const list=groups.slice(0,renderShop.shown),rest=groups.length-list.length;
   if(!list.length&&!qs.length&&lvl.tiles){document.getElementById("products").innerHTML="";return}
-  document.getElementById("products").innerHTML=(list.length?list.map(p=>`<article class="prod" data-pid="${p.id}"><div class="pic">${pic(p)}</div><div class="brandtag">${p.brand}</div><h3 dir="ltr">${p.name}</h3><div class="type">${pd(p)}</div><div class="pcode">${T[lang].sku}: <span class="num">${p.code}</span></div><div class="row"><span class="price num${" ask"}">${money(p.price)}</span><button class="add" data-id="${p.id}" type="button">${d.add}</button></div></article>`).join("")+(rest>0?`<div class="moreb"><button class="btn primary" id="moreBtn" type="button">${d.show_more} (${rest})</button></div>`:""):`<div class="soon"><b>${qs.length?d.no_results:d.soon_h}</b><p>${qs.length?"":d.soon_p}</p><a class="btn primary" href="#contact">${d.call_us}</a></div>`);
+  document.getElementById("products").innerHTML=(list.length?list.map((g,gi)=>{const p=g.find(x=>x.img)||g[0];return `<article class="prod" data-pid="${p.id}" data-g="${gi}"><div class="pic">${pic(p)}</div><div class="brandtag">${p.brand}</div><h3 dir="ltr">${g.length>1?pd(p):p.name}</h3><div class="type">${g.length>1?`${SHOPT[lang].models(g.length)}`:pd(p)}</div>${g.length>1?`<div class="vars" dir="ltr">${g.map(x=>`<button type="button" class="var${x===p?" on":""}" data-v="${x.id}">${esc(x.code||x.name)}</button>`).join("")}</div>`:`<div class="pcode">${T[lang].sku}: <span class="num">${p.code}</span></div>`}<div class="row"><span class="price num${" ask"}">${money(p.price)}</span><button class="add" data-id="${p.id}" type="button">${d.add}</button></div></article>`}).join("")+(rest>0?`<div class="moreb"><button class="btn primary" id="moreBtn" type="button">${d.show_more} (${rest})</button></div>`:""):`<div class="soon"><b>${qs.length?d.no_results:d.soon_h}</b><p>${qs.length?"":d.soon_p}</p><a class="btn primary" href="#contact">${d.call_us}</a></div>`);
   const mb=document.getElementById("moreBtn");if(mb)mb.onclick=()=>{renderShop.shown+=24;renderShop()};
 }
 function renderCart(){
@@ -969,6 +980,7 @@ function openCart(o){document.getElementById("drawer").hidden=!o;document.getEle
 document.addEventListener("click",e=>{
   const t=e.target.closest("button");
   if(!t){const card=e.target.closest(".prod[data-pid]");if(card)location.hash="p-"+card.dataset.pid;return;}
+  if(t.dataset.v){const card=t.closest(".prod"),v=P.find(x=>x.id===t.dataset.v);if(card&&v){card.dataset.pid=v.id;card.querySelector(".pic").innerHTML=pic(v);card.querySelector(".add").dataset.id=v.id;card.querySelectorAll(".var").forEach(b=>b.classList.toggle("on",b===t))}return;}
   if(t.dataset.b!==undefined&&t.classList.contains("chip")){brand=t.dataset.b;sub="all";renderShop();return;}
   if(t.dataset.s!==undefined&&t.classList.contains("chip")){sub=t.dataset.s;renderShop();return;}
   if(t.dataset.c){location.hash=t.dataset.c==="all"?"shop":"shop-"+t.dataset.c;}
