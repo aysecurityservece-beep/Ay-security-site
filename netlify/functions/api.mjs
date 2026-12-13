@@ -34,6 +34,14 @@ const origin = (req) => process.env.URL || new URL(req.url).origin;
 const body = (req) => req.json().catch(() => ({}));
 const pause = () => new Promise((r) => setTimeout(r, 700));
 
+
+/* company details printed on quotes and invoices */
+const CO_DEFAULT = { name: "AY Security Service LLC", address: "1711 43rd Street, Brooklyn, NY", phone: "929-392-8260", email: "", web: "aysecurityny.com", license: "", logo: "/img/logo.jpg", terms: "Quote valid for 30 days. 50% deposit to schedule installation, balance due on completion. Equipment carries the manufacturer warranty; workmanship warranty 1 year. Prices do not include sales tax unless shown." };
+async function companyInfo() {
+  const saved = (await tget("company").catch(() => null)) || {};
+  if (tenant()) { const b = (await tget("brand").catch(() => null)) || {}; return { ...CO_DEFAULT, name: b.name || "", phone: b.phone || "", address: b.area || "", web: "", logo: b.logo || "", ...saved }; }
+  return { ...CO_DEFAULT, ...saved };
+}
 /* invoice helpers */
 function publicInvoice(inv, client) {
   return {
@@ -223,6 +231,37 @@ async function handle(req) {
       return json({ url: s.url });
     }
 
+    // professional quote / invoice document (secret link): view, print to PDF, customer signs the quote
+    if (route === "doc" && id) {
+      const kind = url.searchParams.get("t") === "invoice" ? "invoices" : "quotes";
+      const list = await readList(kind);
+      const d = list.find((x) => x.id === id);
+      const key = kind === "invoices" ? d?.payKey : d?.key;
+      if (!d || !key || !safeEq(url.searchParams.get("k") || "", key)) return fail("not found", 404);
+      const client = (await readList("clients")).find((c) => c.id === d.client) || {};
+      if (method === "POST" && kind === "quotes") {
+        const b = await body(req);
+        if (d.signedAt) return fail("already signed");
+        const name = clean(String(b.name || ""), 120);
+        const sig = String(b.signature || "");
+        if (!name || !/^data:image\/png;base64,[A-Za-z0-9+/=]{100,400000}$/.test(sig)) return fail("name and signature required");
+        const k = uid() + ".png";
+        await images().set(k, Buffer.from(sig.split(",")[1], "base64"), { metadata: { type: "image/png", from: "signature" } });
+        Object.assign(d, { status: "approved", signedBy: name, signedAt: now(), signature: "/api/img/" + k, signedIp: req.headers.get("x-nf-client-connection-ip") || "" });
+        await writeList("quotes", list);
+        try { const { sendMail } = await import("../lib/notify.mjs"); await sendMail(`Quote #${d.number || ""} approved by ${name}`, `<p><b>${name}</b> signed and approved quote #${d.number || ""} (${client.name || ""}) – total $${docTotal(d)}.</p><p>Open the office (CRM) → Quotes → "Turn into invoice".</p>`); } catch {}
+      }
+      const co = await companyInfo();
+      return json({
+        kind: kind === "invoices" ? "invoice" : "quote", number: d.number || "", created: d.created, due: d.due || "", status: d.status,
+        valid: kind === "quotes" ? new Date(new Date(d.created).getTime() + 30 * 864e5).toISOString().slice(0, 10) : "",
+        client: { name: client.name || "", address: client.address || "", phone: client.phone || "", email: client.email || "" },
+        items: (d.items || []).map((i) => ({ name: i.name, qty: i.qty, price: i.price })), labor: d.labor, total: docTotal(d), notes: d.notes || "",
+        signedBy: d.signedBy || "", signedAt: d.signedAt || "", signature: d.signature || "", paidAt: d.paidAt || "",
+        payUrl: kind === "invoices" && d.status !== "paid" ? `${base()}/pay/?i=${d.id}&k=${d.payKey}` : "",
+        company: co,
+      });
+    }
     // invoice pay page (secret link)
     if (route === "pay" && id) {
       const invs = await readList("invoices");
@@ -418,12 +457,12 @@ async function handle(req) {
         if (!items.length && !(+b.labor > 0)) return fail("add at least one line");
         const list = await readList(route);
         const doc = { id: uid(), created: now(), client: job.client, items, labor: r2(b.labor), notes: clean(b.notes, 1000), ticket: job.id, by: t.id };
-        if (route === "quotes") doc.status = "sent";
+        if (route === "quotes") Object.assign(doc, { status: "sent", key: randKey(), number: await nextNumber("quote", 101) });
         else Object.assign(doc, { number: await nextNumber("invoice"), payKey: randKey(), status: "unpaid", due: new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10) });
         list.unshift(doc);
         await writeList(route, list);
         const client = (await readList("clients")).find((c) => c.id === job.client) || {};
-        return json({ ...doc, total: docTotal(doc), client: { name: client.name, phone: client.phone }, link: route === "invoices" ? `${base()}/pay/?i=${doc.id}&k=${doc.payKey}` : `${base()}/portal/` }, 201);
+        return json({ ...doc, total: docTotal(doc), client: { name: client.name, phone: client.phone }, link: route === "invoices" ? `${base()}/doc/?t=invoice&i=${doc.id}&k=${doc.payKey}` : `${base()}/doc/?t=quote&i=${doc.id}&k=${doc.key}` }, 201);
       }
       // equipment on site: technicians see and update it for clients they have a job with
       if (route === "devices") {
@@ -703,6 +742,22 @@ async function handle(req) {
       const cur = (await tget("secret-phone")) || {};
       if (method === "POST") { const b = await body(req); for (const k of ["sid", "token", "number"]) if (typeof b[k] === "string") cur[k] = clean(b[k], 120); await tset("secret-phone", cur); }
       return json({ number: cur.number || "", ready: !!(cur.sid && cur.token && cur.number) });
+    }
+    if (route === "company") {
+      if (method === "POST") { const b = cleanObj(await body(req), 3000); const keep = {}; for (const k of ["name", "address", "phone", "email", "web", "license", "terms", "logo"]) if (typeof b[k] === "string") keep[k] = clean(b[k], k === "terms" ? 1500 : 200); await tset("company", keep); }
+      return json(await companyInfo());
+    }
+    if (route === "doc-link" && method === "POST") {
+      const b = await body(req);
+      const kind = b.kind === "invoice" ? "invoices" : "quotes";
+      const list = await readList(kind);
+      const d = list.find((x) => x.id === b.id);
+      if (!d) return fail("not found", 404);
+      let changed = false;
+      if (kind === "quotes") { if (!d.key) { d.key = randKey(); changed = true; } if (!d.number) { d.number = await nextNumber("quote", 101); changed = true; } }
+      else if (!d.payKey) { d.payKey = randKey(); changed = true; }
+      if (changed) await writeList(kind, list);
+      return json({ url: `${base()}/doc/?t=${kind === "invoices" ? "invoice" : "quote"}&i=${d.id}&k=${kind === "invoices" ? d.payKey : d.key}`, number: d.number });
     }
     if (route === "mail-settings") {
       if (method === "POST") {

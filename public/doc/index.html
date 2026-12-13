@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Quote</title>
+<style>
+:root{--navy:#0b2545;--gold:#c79a3e;--ink:#1d2433;--muted:#6b7385;--line:#e3e7ef}
+*{box-sizing:border-box}
+body{margin:0;background:#eef1f6;font:15px/1.5 "Helvetica Neue",Arial,sans-serif;color:var(--ink)}
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px;background:var(--navy)}
+.bar button,.bar a{font:700 15px Arial,sans-serif;border:0;border-radius:8px;padding:11px 18px;cursor:pointer;text-decoration:none;color:#071430;background:linear-gradient(100deg,#b38a42,#e9d08f 50%,#c39a50)}
+.bar .alt{background:#fff;color:var(--navy)}
+.bar .wa{background:#1fa855;color:#fff}
+.page{max-width:820px;margin:18px auto;background:#fff;box-shadow:0 6px 30px rgba(11,37,69,.12);padding:40px 44px 34px;position:relative}
+.top{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;border-bottom:3px solid var(--navy);padding-bottom:18px}
+.co{display:flex;gap:14px;align-items:center}
+.co img{width:74px;height:74px;object-fit:contain}
+.co b{display:block;font-size:20px;color:var(--navy);letter-spacing:.3px}
+.co small{display:block;color:var(--muted);font-size:12.5px;line-height:1.45}
+.dt{text-align:right}
+.dt h1{margin:0;font-size:30px;letter-spacing:3px;color:var(--navy);font-weight:800}
+.dt table{margin-left:auto;margin-top:6px;font-size:13px;border-collapse:collapse}
+.dt td{padding:1px 0 1px 12px}.dt td:first-child{color:var(--muted)}
+.stamp{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:4px;font-size:12px;font-weight:800;letter-spacing:1px}
+.stamp.ok{background:#e3f6ea;color:#16794a;border:1px solid #9bd8b4}.stamp.due{background:#fff4e0;color:#9a6200;border:1px solid #f1cf8f}
+.parties{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:22px 0}
+.parties h3{margin:0 0 4px;font-size:11px;letter-spacing:1.5px;color:var(--gold);text-transform:uppercase}
+.parties p{margin:0;font-size:14px}
+table.items{width:100%;border-collapse:collapse;font-size:14px}
+.items th{background:var(--navy);color:#fff;text-align:left;padding:9px 10px;font-size:12px;letter-spacing:1px;text-transform:uppercase}
+.items td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.items tr:nth-child(even) td{background:#f8f9fc}
+.items .n{text-align:right;white-space:nowrap}
+.tot{display:flex;justify-content:flex-end;margin-top:12px}
+.tot table{min-width:260px;border-collapse:collapse;font-size:14px}
+.tot td{padding:5px 10px}.tot td:last-child{text-align:right}
+.tot .grand td{background:var(--navy);color:#fff;font-size:17px;font-weight:800}
+.notes{margin-top:22px;font-size:13.5px}
+.notes h3,.sig h3{margin:0 0 4px;font-size:11px;letter-spacing:1.5px;color:var(--gold);text-transform:uppercase}
+.terms{color:var(--muted);font-size:12px;white-space:pre-wrap}
+.sig{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+.sigbox{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:end}
+.sigline{border-bottom:1px solid var(--ink);min-height:70px;display:flex;align-items:flex-end}
+.sigline img{max-height:70px;max-width:100%}
+.lbl{font-size:12px;color:var(--muted);margin-top:4px}
+#pad{width:100%;height:150px;border:2px dashed #b9c3d6;border-radius:8px;touch-action:none;background:#fcfdff}
+.signform input{width:100%;font:inherit;padding:10px;border:1px solid #c9d2e3;border-radius:8px;margin:8px 0}
+.signform .row{display:flex;gap:8px}
+.btn{font:700 15px Arial,sans-serif;border:0;border-radius:8px;padding:12px 18px;cursor:pointer;background:var(--navy);color:#fff}
+.btn.light{background:#e9edf5;color:var(--navy)}
+.foot{margin-top:28px;text-align:center;font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.msg{max-width:820px;margin:60px auto;text-align:center;font-size:18px}
+@media(max-width:640px){.page{padding:22px 16px;margin:0}.top{flex-direction:column}.dt{text-align:left}.dt table{margin-left:0}.parties,.sigbox{grid-template-columns:1fr}.items th:nth-child(2),.items td:nth-child(2){display:none}.co img{width:58px;height:58px}}
+@media print{body{background:#fff}.bar,.signform,.noprint{display:none!important}.page{box-shadow:none;margin:0;max-width:none;padding:0}@page{size:letter;margin:14mm}.items th,.tot .grand td{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<div class="bar noprint" id="bar" hidden>
+  <button type="button" id="pdf">⬇ Save PDF / Print</button>
+  <a id="pay" hidden>💳 Pay now</a>
+  <a class="wa" id="share" target="_blank" rel="noopener">WhatsApp</a>
+</div>
+<div id="out"><p class="msg">Loading…</p></div>
+<script src="/assets/ui.js"></script>
+<script>
+const q=new URLSearchParams(location.search),T=q.get("t")==="invoice"?"invoice":"quote",I=q.get("i")||"",K=q.get("k")||"";
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const money=n=>"$"+(Number(n)||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const date=s=>s?new Date(s.length===10?s+"T12:00":s).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"";
+const H=()=>({"content-type":"application/json",...(window.UI&&UI.TEN?{"x-tenant":UI.TEN}:{})});
+let D=null;
+async function load(){
+  const r=await fetch(`/api/doc/${encodeURIComponent(I)}?t=${T}&k=${encodeURIComponent(K)}`,{headers:H()});
+  if(!r.ok){document.getElementById("out").innerHTML='<p class="msg">This link is not valid. Please contact us.</p>';return}
+  D=await r.json();draw();
+}
+function draw(){
+  const d=D,c=d.company||{},isQ=d.kind==="quote";
+  document.title=`${c.name||""} – ${isQ?"Quote":"Invoice"} #${d.number}`;
+  const sub=(d.items||[]).reduce((s,i)=>s+(+i.qty||0)*(+i.price||0),0);
+  const rows=(d.items||[]).map((i,n)=>`<tr><td>${esc(i.name)}</td><td class="n">${n+1}</td><td class="n">${esc(i.qty)}</td><td class="n">${money(i.price)}</td><td class="n">${money((+i.qty||0)*(+i.price||0))}</td></tr>`).join("")+(+d.labor?`<tr><td>Installation &amp; labor</td><td class="n"></td><td class="n">1</td><td class="n">${money(d.labor)}</td><td class="n">${money(d.labor)}</td></tr>`:"");
+  const stamp=isQ?(d.signedAt?'<span class="stamp ok">APPROVED</span>':""):(d.status==="paid"?'<span class="stamp ok">PAID</span>':'<span class="stamp due">PAYMENT DUE</span>');
+  document.getElementById("out").innerHTML=`<div class="page">
+  <div class="top"><div class="co">${c.logo?`<img src="${esc(c.logo)}" alt="">`:""}<div><b>${esc(c.name)}</b><small>${esc(c.address)}<br>${esc(c.phone)}${c.email?" · "+esc(c.email):""}${c.web?"<br>"+esc(c.web):""}${c.license?"<br>License "+esc(c.license):""}</small></div></div>
+  <div class="dt"><h1>${isQ?"QUOTE":"INVOICE"}</h1><table><tr><td>No.</td><td><b>${esc(d.number)}</b></td></tr><tr><td>Date</td><td>${date(d.created)}</td></tr>${isQ?`<tr><td>Valid until</td><td>${date(d.valid)}</td></tr>`:`<tr><td>Due</td><td>${date(d.due)}</td></tr>`}</table>${stamp}</div></div>
+  <div class="parties"><div><h3>${isQ?"Prepared for":"Bill to"}</h3><p><b>${esc(d.client.name)||"—"}</b>${d.client.address?"<br>"+esc(d.client.address):""}${d.client.phone?"<br>"+esc(d.client.phone):""}${d.client.email?"<br>"+esc(d.client.email):""}</p></div>
+  <div><h3>From</h3><p><b>${esc(c.name)}</b><br>${esc(c.phone)}</p></div></div>
+  <table class="items"><thead><tr><th>Description</th><th class="n">#</th><th class="n">Qty</th><th class="n">Unit price</th><th class="n">Amount</th></tr></thead><tbody>${rows||'<tr><td colspan="5">—</td></tr>'}</tbody></table>
+  <div class="tot"><table>${+d.labor?`<tr><td>Equipment</td><td>${money(sub)}</td></tr><tr><td>Labor</td><td>${money(d.labor)}</td></tr>`:""}<tr class="grand"><td>Total</td><td>${money(d.total)}</td></tr>${!isQ&&d.paidAt?`<tr><td>Paid ${date(d.paidAt)}</td><td>${money(d.total)}</td></tr>`:""}</table></div>
+  ${d.notes?`<div class="notes"><h3>Notes</h3><div style="white-space:pre-wrap">${esc(d.notes)}</div></div>`:""}
+  ${isQ?(c.terms?`<div class="notes"><h3>Terms</h3><div class="terms">${esc(c.terms)}</div></div>`:""):`<div class="notes"><h3>Payment</h3><div class="terms">${d.status==="paid"?"Paid in full. Thank you!":`Payment due by ${date(d.due)}. Pay online by card with the "Pay now" button, or by check/Zelle to ${esc(c.name)}.`}</div></div>`}
+  ${isQ?`<div class="sig"><h3>Customer approval</h3>${d.signedAt?`<div class="sigbox"><div><div class="sigline"><img src="${esc(d.signature)}" alt="signature"></div><div class="lbl">Signature</div></div><div><div class="sigline" style="font-size:16px">${esc(d.signedBy)}</div><div class="lbl">Signed ${date(d.signedAt)}</div></div></div>`:
+  `<p class="lbl" style="font-size:13px">By signing, I approve this quote and authorize ${esc(c.name)} to schedule the work.</p>
+  <div class="signform"><canvas id="pad"></canvas><div class="row"><input id="nm" placeholder="Full name" autocomplete="name"><button class="btn light" type="button" id="clr">Clear</button></div><button class="btn" type="button" id="sign" style="width:100%">✍ Approve &amp; sign</button><p id="err" class="lbl" style="color:#b42318"></p></div>
+  <div class="sigbox" style="display:none" id="printsig"><div><div class="sigline"></div><div class="lbl">Signature</div></div><div><div class="sigline"></div><div class="lbl">Name &amp; date</div></div></div>`}</div>`:""}
+  <div class="foot">${esc(c.name)} · ${esc(c.phone)}${c.web?" · "+esc(c.web):""} — Thank you for your business!</div></div>
+  <style>@media print{#printsig{display:grid!important}}</style>`;
+  const bar=document.getElementById("bar");bar.hidden=false;
+  document.getElementById("pdf").onclick=()=>print();
+  const pay=document.getElementById("pay");if(d.payUrl){pay.hidden=false;pay.href=d.payUrl}else pay.hidden=true;
+  document.getElementById("share").href="https://wa.me/?text="+encodeURIComponent(`${c.name} – ${isQ?"Quote":"Invoice"} #${d.number}: ${money(d.total)}\n${location.href}`);
+  if(isQ&&!d.signedAt)pad();
+}
+function pad(){
+  const cv=document.getElementById("pad"),ctx=cv.getContext("2d");let drawing=false,inked=false;
+  const fit=()=>{const r=cv.getBoundingClientRect();cv.width=r.width*devicePixelRatio;cv.height=r.height*devicePixelRatio;ctx.scale(devicePixelRatio,devicePixelRatio);ctx.lineWidth=2.4;ctx.lineCap="round";ctx.strokeStyle="#0b2545"};fit();
+  const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  cv.onpointerdown=e=>{drawing=true;inked=true;cv.setPointerCapture(e.pointerId);ctx.beginPath();ctx.moveTo(...pt(e))};
+  cv.onpointermove=e=>{if(!drawing)return;ctx.lineTo(...pt(e));ctx.stroke()};
+  cv.onpointerup=()=>drawing=false;
+  document.getElementById("clr").onclick=()=>{ctx.clearRect(0,0,cv.width,cv.height);inked=false};
+  document.getElementById("sign").onclick=async e=>{const err=document.getElementById("err"),nm=document.getElementById("nm").value.trim();
+    if(!nm){err.textContent="Please type your full name.";return}if(!inked){err.textContent="Please sign in the box above.";return}
+    e.target.disabled=true;err.textContent="";
+    const r=await fetch(`/api/doc/${encodeURIComponent(I)}?t=quote&k=${encodeURIComponent(K)}`,{method:"POST",headers:H(),body:JSON.stringify({name:nm,signature:cv.toDataURL("image/png")})});
+    if(!r.ok){err.textContent="Could not save. Please try again.";e.target.disabled=false;return}
+    D=await r.json();draw();scrollTo(0,document.body.scrollHeight)};
+}
+load();
+</script>
+</body>
+</html>

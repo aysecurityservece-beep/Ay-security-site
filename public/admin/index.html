@@ -663,15 +663,17 @@ function editQuote(id,clientId){
   <label>סטטוס<select id="qst">${Object.entries(QUOTE_ST).map(([k,x])=>`<option value="${k}" ${q.status===k?"selected":""}>${x}</option>`).join("")}</select></label>
   <label>הערות ללקוח<textarea id="qn">${esc(q.notes)}</textarea></label>
   <div class="row" style="justify-content:space-between"><span>סה"כ</span><span class="tot" id="qt"></span></div>
-  <div class="row"><button class="btn gold" id="sv">שמירה</button><button class="btn" id="qw">שליחה ב-WhatsApp</button>${id?'<button class="btn" id="qi2">הפוך לחשבונית</button><button class="btn red" id="dl">מחיקה</button>':""}</div>`);
+  <div class="row"><button class="btn gold" id="sv">שמירה</button><button class="btn" id="qw">שליחה ב-WhatsApp</button>${id?'<button class="btn" id="qpdf">📄 PDF לחתימה</button><button class="btn" id="qi2">הפוך לחשבונית</button><button class="btn red" id="dl">מחיקה</button>':""}</div>`);
   itemsEditor(d,q);
   const collect=()=>({client:v(d,"qc"),items:q.items,labor:v(d,"ql"),status:v(d,"qst"),notes:v(d,"qn")});
   d.querySelector("#sv").onclick=async()=>{await save("quotes",id,collect());d.close();go("quotes");toast("נשמר")};
   d.querySelector("#qw").onclick=async()=>{const val=collect();if(val.status==="draft"){val.status="sent";d.querySelector("#qst").value="sent"}const c=S.clients.find(x=>x.id===val.client)||{};
     const saved=await save("quotes",id,val);id=id||saved.id;
-    const txt=["AY Security – Price Quote",c.name?"For: "+c.name:"","",...val.items.map(i=>`${i.qty} x ${i.name} – ${money((+i.qty||0)*(+i.price||0))}`),val.labor?`Installation & labor – ${money(val.labor)}`:"","",`Total: ${money(total(val))}`,val.notes||"",c.hasPin?`\nApprove it in your client area: ${location.origin}/portal/`:"","AY Security Service LLC · 929-392-8260"].join("\n").replace(/\n{3,}/g,"\n\n");
+    const dl=await A.send("/doc-link","POST",{kind:"quote",id});
+    const txt=[`${UI.brandText?UI.brandText("AY Security"):"AY Security"} – Price Quote #${dl.number}`,c.name?"For: "+c.name:"","",`Total: ${money(total(val))}`,"","View, download PDF and sign here:",location.origin+dl.url,"","AY Security Service LLC · 929-392-8260"].join("\n").replace(/\n{3,}/g,"\n\n");
     window.open(waLink(c.phone,txt),"_blank")};
   if(!id)return;
+  d.querySelector("#qpdf").onclick=async()=>{const w=window.open("","_blank");await save("quotes",id,collect());const dl=await A.send("/doc-link","POST",{kind:"quote",id});w.location=dl.url};
   d.querySelector("#qi2").onclick=async()=>{await save("quotes",id,collect());const inv=await A.send("/invoices/from-quote","POST",{quote:id});S.invoices.unshift(inv);d.close();go("invoices");editInvoice(inv.id)};
   d.querySelector("#dl").onclick=async()=>{if(await del("quotes",id,"למחוק את ההצעה?")){d.close();render()}};
 }
@@ -696,9 +698,9 @@ function editInvoice(id){
   const collect=()=>({client:v(d,"qc"),items:inv.items,labor:v(d,"ql"),due:v(d,"idue"),status:v(d,"ist"),notes:v(d,"qn")});
   d.querySelector("#sv").onclick=async()=>{const r=await save("invoices",id,collect());d.close();go("invoices");toast("נשמר");if(!id)editInvoice(r.id)};
   if(!id)return;
-  const link=`${location.origin}/pay/?i=${inv.id}&k=${inv.payKey}`;
-  d.querySelector("#iv").href=link;
-  d.querySelector("#iw").onclick=()=>{const c=S.clients.find(x=>x.id===v(d,"qc"))||{};window.open(waLink(c.phone,`Hello ${c.name||""},\nAY Security invoice #${inv.number}: ${money(total(collect()))}\nView and pay securely by card: ${link}\nThank you!`),"_blank")};
+  const link=`${location.origin}${UI.BASE||""}/doc/?t=invoice&i=${inv.id}&k=${inv.payKey}`;
+  d.querySelector("#iv").href=link;d.querySelector("#iv").textContent="📄 PDF / הדפסה";
+  d.querySelector("#iw").onclick=()=>{const c=S.clients.find(x=>x.id===v(d,"qc"))||{};window.open(waLink(c.phone,`Hello ${c.name||""},\nAY Security invoice #${inv.number}: ${money(total(collect()))}\nView the invoice (PDF) and pay securely: ${link}\nThank you!`),"_blank")};
   d.querySelector("#dl").onclick=async()=>{if(await del("invoices",id,"למחוק את החשבונית?")){d.close();render()}};
 }
 
@@ -1033,6 +1035,10 @@ VIEWS.settings=()=>{
   <p class="meta">הנציג עונה ללקוחות באתר ובאזור האישי, פותר תקלות בסיסיות, ופותח פנייה או תקלה כשצריך טכנאי. לטכנאים הוא נותן תמיכה טכנית. כדי לחבר: פותחים חשבון ב-console.anthropic.com, יוצרים API key, ומדביקים אותו כאן. התשלום לפי שימוש.</p>
   <label>API key<input id="aik" dir="ltr" autocomplete="off" placeholder="sk-ant-..."></label>
   <div class="row"><button class="btn gold" id="ais">שמירה</button>${S.health.ai?'<button class="btn" id="aio">כיבוי הנציג</button>':""}<a class="btn" href="/" target="_blank">לנסות באתר</a></div><div class="info" id="air"></div></div>
+  <div class="card"><h3>🏢 פרטי החברה בהצעות מחיר וחשבוניות</h3><p class="meta">מופיע בראש כל הצעת מחיר וחשבונית (PDF).</p>
+  <label>שם החברה<input id="coN" dir="ltr"></label><label>כתובת<input id="coA" dir="ltr"></label><div class="grid2"><label>טלפון<input id="coP" dir="ltr"></label><label>מייל<input id="coE" dir="ltr" type="email"></label></div>
+  <div class="grid2"><label>אתר<input id="coW" dir="ltr"></label><label>מספר רישיון (אם יש)<input id="coL" dir="ltr"></label></div><label>תנאים (באנגלית)<textarea id="coT" dir="ltr" rows="4"></textarea></label>
+  <button class="btn gold" id="cosv" type="button">שמירה</button></div>
   <div class="card"><h3>📧 מייל על כל פנייה חדשה</h3><p class="meta">כל פנייה מהאתר, מהעגלה ומהצ'אט תגיע למייל שלך, עם טיוטת הצעת מחיר מוכנה. חינם: נרשמים ב-resend.com עם אותו מייל, יוצרים API Key ומדביקים כאן.</p><p id="mls" class="meta">בודק...</p>
   <label>המייל שלך<input id="mlto" dir="ltr" type="email" placeholder="you@gmail.com"></label><label>Resend API Key<input id="mlk" dir="ltr" placeholder="re_..." autocomplete="off"></label>
   <div class="row"><button class="btn gold" id="mlsv" type="button">שמירה</button><button class="btn" id="mlts" type="button">שלח מייל בדיקה</button></div></div>
@@ -1046,6 +1052,8 @@ VIEWS.settings=()=>{
   let blogo="";
   $("#blf")&&($("#blf").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=await A.api("/upload",{method:"POST",headers:{"content-type":"image/jpeg"},body:await resizeImage(f)});blogo=r.url;$("#blp").innerHTML=`<img class="thumb" src="${esc(blogo)}" alt="">`}catch(err){toast(err.message)}});
   $("#bsv")&&($("#bsv").onclick=async()=>{const val={name:v(document,"bnm").trim(),phone:v(document,"bph").trim(),area:v(document,"bar").trim(),...(blogo?{logo:blogo}:{})};if(!val.name){toast("צריך שם");return}try{await A.send("/brand","POST",val);toast("נשמר");setTimeout(()=>location.reload(),600)}catch(e){toast(e.message)}});
+  A.api("/company").then(c=>{[["coN","name"],["coA","address"],["coP","phone"],["coE","email"],["coW","web"],["coL","license"],["coT","terms"]].forEach(([i,k])=>{const e=$("#"+i);if(e)e.value=c[k]||""})}).catch(()=>{});
+  $("#cosv")&&($("#cosv").onclick=async()=>{try{await A.send("/company","POST",{name:v(document,"coN"),address:v(document,"coA"),phone:v(document,"coP"),email:v(document,"coE"),web:v(document,"coW"),license:v(document,"coL"),terms:v(document,"coT")});toast("נשמר")}catch(e){toast(e.message)}});
   const mlShow=r=>{$("#mls")&&($("#mls").textContent=r.on?"✓ מחובר · הפניות נשלחות ל-"+r.to:"✗ עוד לא מחובר");$("#mlto")&&!$("#mlto").value&&($("#mlto").value=r.to||"")};
   A.api("/mail-settings").then(mlShow).catch(()=>{});
   $("#mlsv")&&($("#mlsv").onclick=async()=>{try{mlShow(await A.send("/mail-settings","POST",{to:v(document,"mlto"),key:v(document,"mlk"),enabled:true}));$("#mlk").value="";toast("נשמר")}catch(e){toast(e.message)}});

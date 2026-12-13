@@ -152,8 +152,8 @@ async function fieldDoc(j,kind){
     b.disabled=true;
     try{const r=await T.send("/"+(inv?"invoices":"quotes"),"POST",{job:j.id,items:doc.items,labor:doc.labor,notes:d.querySelector("#fn").value});
       const lines=r.items.map(i=>`• ${i.qty} x ${i.name} – ${money(i.qty*i.price)}`).join("\n")+(+r.labor?`\n• Installation & labor – ${money(r.labor)}`:"");
-      const msg=inv?`Hello ${c.name||""},\nAY Security invoice #${r.number}\n${lines}\nTotal: ${money(r.total)}\n${r.notes?r.notes+"\n":""}\nPay securely: ${location.origin}${r.link}\nThank you! 929-392-8260`
-        :`Hello ${c.name||""},\nAY Security price quote:\n${lines}\nTotal: ${money(r.total)}\n${r.notes?r.notes+"\n":""}\nApprove it in your client area: ${location.origin}${r.link}\nor just reply "OK" here. 929-392-8260`;
+      const msg=inv?`Hello ${c.name||""},\nAY Security invoice #${r.number}\n${lines}\nTotal: ${money(r.total)}\n${r.notes?r.notes+"\n":""}\nView the invoice (PDF) and pay securely: ${location.origin}${r.link}\nThank you! 929-392-8260`
+        :`Hello ${c.name||""},\nAY Security price quote #${r.number}:\n${lines}\nTotal: ${money(r.total)}\n${r.notes?r.notes+"\n":""}\nView, download PDF and sign here: ${location.origin}${r.link} 929-392-8260`;
       d.close();window.open(waLink(c.phone,msg),"_blank");toast(inv?"החשבונית נשמרה ב-CRM":"ההצעה נשמרה ב-CRM")}
     catch(e){d.querySelector("#fe").textContent=e.message==="add at least one line"?"צריך לפחות שורה אחת":e.message;b.disabled=false}};
 }
