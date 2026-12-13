@@ -66,7 +66,7 @@ export function checkAdminPassword(pw) {
 }
 const secret = () => envPw()
   ? (process.env.ADMIN_SECRET || "") + "|" + envPw()
-  : (process.env.ADMIN_SECRET || "") + "|" + (cur()?.secret || "") + "|" + tenant();
+  : (process.env.ADMIN_SECRET || "") + "|" + (cur()?.secret || "") + (tenant() ? "|" + tenant() : ""); // main company keeps its original key, so existing codes keep working
 const sign = (s) => createHmac("sha256", secret()).update(s).digest("base64url");
 export function makeToken(role, id = "", hours = 24 * 14) {
   const payload = Buffer.from(JSON.stringify({ r: role, id, exp: Date.now() + hours * 3600e3, ...(tenant() ? { t: tenant() } : {}) })).toString("base64url");
