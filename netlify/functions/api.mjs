@@ -249,6 +249,7 @@ async function handle(req) {
         await images().set(k, Buffer.from(sig.split(",")[1], "base64"), { metadata: { type: "image/png", from: "signature" } });
         Object.assign(d, { status: "approved", signedBy: name, signedAt: now(), signature: "/api/img/" + k, signedIp: req.headers.get("x-nf-client-connection-ip") || "" });
         await writeList("quotes", list);
+        if (d.ticket) { const tk = await readList("tickets"); const t = tk.find((x) => x.id === d.ticket); if (t) { t.quoteApproved = { quote: d.id, number: d.number || "", by: name, at: now(), total: docTotal(d) }; (t.log = t.log || []).push({ at: now(), ev: "quote-approved", by: name }); await writeList("tickets", tk); } }
         try { const { sendMail } = await import("../lib/notify.mjs"); await sendMail(`Quote #${d.number || ""} approved by ${name}`, `<p><b>${name}</b> signed and approved quote #${d.number || ""} (${client.name || ""}) – total $${docTotal(d)}.</p><p>Open the office (CRM) → Quotes → "Turn into invoice".</p>`); } catch {}
       }
       const co = await companyInfo();
@@ -256,7 +257,7 @@ async function handle(req) {
         kind: kind === "invoices" ? "invoice" : "quote", number: d.number || "", created: d.created, due: d.due || "", status: d.status,
         valid: kind === "quotes" ? new Date(new Date(d.created).getTime() + 30 * 864e5).toISOString().slice(0, 10) : "",
         client: { name: client.name || "", address: client.address || "", phone: client.phone || "", email: client.email || "" },
-        items: (d.items || []).map((i) => ({ name: i.name, qty: i.qty, price: i.price })), labor: d.labor, total: docTotal(d), notes: d.notes || "",
+        items: (d.items || []).map((i) => ({ name: i.name, qty: i.qty, price: i.price, img: typeof i.img === "string" && /^(\/api\/img\/|https:\/\/)/.test(i.img) ? i.img : "" })), labor: d.labor, total: docTotal(d), notes: d.notes || "",
         signedBy: d.signedBy || "", signedAt: d.signedAt || "", signature: d.signature || "", paidAt: d.paidAt || "",
         payUrl: kind === "invoices" && d.status !== "paid" ? `${base()}/pay/?i=${d.id}&k=${d.payKey}` : "",
         company: co,
@@ -453,10 +454,11 @@ async function handle(req) {
         const tickets = await readList("tickets");
         const job = tickets.find((x) => x.id === b.job && x.tech === t.id);
         if (!job) return fail("not allowed", 403);
-        const items = (b.items || []).slice(0, 60).map((i) => ({ name: clean(String(i.name || ""), 200), qty: Math.max(1, parseInt(i.qty) || 1), price: r2(i.price) })).filter((i) => i.name);
+        const okImg = (u) => (typeof u === "string" && /^(\/api\/img\/[\w.-]+|https:\/\/[^\s"<>]{5,400})$/.test(u) ? u : "");
+        const items = (b.items || []).slice(0, 60).map((i) => ({ name: clean(String(i.name || ""), 200), qty: Math.max(1, parseInt(i.qty) || 1), price: r2(i.price), ...(okImg(i.img) ? { img: okImg(i.img) } : {}) })).filter((i) => i.name);
         if (!items.length && !(+b.labor > 0)) return fail("add at least one line");
         const list = await readList(route);
-        const doc = { id: uid(), created: now(), client: job.client, items, labor: r2(b.labor), notes: clean(b.notes, 1000), ticket: job.id, by: t.id };
+        const doc = { id: uid(), created: now(), client: job.client, items, labor: r2(b.labor), notes: clean(b.notes, 1000), ticket: job.id, by: t.id, ...(b.phone ? { phone: clean(String(b.phone), 40) } : {}) };
         if (route === "quotes") Object.assign(doc, { status: "sent", key: randKey(), number: await nextNumber("quote", 101) });
         else Object.assign(doc, { number: await nextNumber("invoice"), payKey: randKey(), status: "unpaid", due: new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10) });
         list.unshift(doc);

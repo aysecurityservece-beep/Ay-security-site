@@ -33,6 +33,7 @@ table.items{width:100%;border-collapse:collapse;font-size:14px}
 .items td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 .items tr:nth-child(even) td{background:#f8f9fc}
 .items .n{text-align:right;white-space:nowrap}
+.pi{display:flex;gap:10px;align-items:center}.pi img{width:54px;height:54px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px;flex:none}
 .tot{display:flex;justify-content:flex-end;margin-top:12px}
 .tot table{min-width:260px;border-collapse:collapse;font-size:14px}
 .tot td{padding:5px 10px}.tot td:last-child{text-align:right}
@@ -80,7 +81,7 @@ function draw(){
   const d=D,c=d.company||{},isQ=d.kind==="quote";
   document.title=`${c.name||""} – ${isQ?"Quote":"Invoice"} #${d.number}`;
   const sub=(d.items||[]).reduce((s,i)=>s+(+i.qty||0)*(+i.price||0),0);
-  const rows=(d.items||[]).map((i,n)=>`<tr><td>${esc(i.name)}</td><td class="n">${n+1}</td><td class="n">${esc(i.qty)}</td><td class="n">${money(i.price)}</td><td class="n">${money((+i.qty||0)*(+i.price||0))}</td></tr>`).join("")+(+d.labor?`<tr><td>Installation &amp; labor</td><td class="n"></td><td class="n">1</td><td class="n">${money(d.labor)}</td><td class="n">${money(d.labor)}</td></tr>`:"");
+  const rows=(d.items||[]).map((i,n)=>`<tr><td>${i.img?`<div class="pi"><img src="${esc(i.img)}" alt=""><span>${esc(i.name)}</span></div>`:esc(i.name)}</td><td class="n">${n+1}</td><td class="n">${esc(i.qty)}</td><td class="n">${money(i.price)}</td><td class="n">${money((+i.qty||0)*(+i.price||0))}</td></tr>`).join("")+(+d.labor?`<tr><td>Installation &amp; labor</td><td class="n"></td><td class="n">1</td><td class="n">${money(d.labor)}</td><td class="n">${money(d.labor)}</td></tr>`:"");
   const stamp=isQ?(d.signedAt?'<span class="stamp ok">APPROVED</span>':""):(d.status==="paid"?'<span class="stamp ok">PAID</span>':'<span class="stamp due">PAYMENT DUE</span>');
   document.getElementById("out").innerHTML=`<div class="page">
   <div class="top"><div class="co">${c.logo?`<img src="${esc(c.logo)}" alt="">`:""}<div><b>${esc(c.name)}</b><small>${esc(c.address)}<br>${esc(c.phone)}${c.email?" · "+esc(c.email):""}${c.web?"<br>"+esc(c.web):""}${c.license?"<br>License "+esc(c.license):""}</small></div></div>

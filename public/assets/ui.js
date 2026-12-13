@@ -75,5 +75,15 @@ const UI=(()=>{
       if(!val.location){dlg.querySelector("#dvr").textContent="כתוב איפה זה נמצא";return}
       try{const r=d.id?await S.send("/devices/"+d.id,"PATCH",val):await S.send("/devices","POST",val);dlg.close();toast("נשמר");onSave&&onSave(r)}catch(err){dlg.querySelector("#dvr").textContent=err.message}};
   }
-  return{brandText,DEV_KINDS,devRow,devEditor,$,esc,money,when,day,toast,session,openDlg,resizeImage,total,waLink,scanner,TEN,BASE,get BRAND(){return BRAND}};
+  /* smart catalog search (model, brand, Hebrew/English words, Hebrew word forms) – used by office and technician apps */
+  const SYN={"מצלמ":"camera","מקליט":"nvr dvr recorder","אינטרקום":"intercom panel","פנל":"panel","מסך":"monitor","כבל":"cable","ספק":"power supply","שנאי":"power supply transformer","סוויץ":"switch poe","מתג":"switch","ראוטר":"router","אזעק":"alarm","גלאי":"detector","מנעול":"lock","רמקול":"speaker","מגבר":"amplifier","קורא":"reader","כרטיס":"card","דיסק":"hdd disk"};
+  const heStem=w=>w.replace(/(ות|ים|ת|ה)$/,"");
+  function prodSearch(list,q,limit=15){const ws=String(q||"").toLowerCase().trim().split(/\s+/).filter(Boolean);if(!ws.length)return[];
+    return (list||[]).map(p=>{const h=[p.brand,p.name,p.code,p.desc,p.desc_en,p.cat].join(" ").toLowerCase();let sc=0,miss=0;
+      for(const w of ws){const st=heStem(w),syn=Object.entries(SYN).filter(([k])=>st.startsWith(k)||k.startsWith(st)).map(([,v])=>v).join(" ");
+        if(h.includes(w))sc+=3;else if(st.length>1&&h.includes(st))sc+=2;else if(syn&&syn.split(" ").some(x=>h.includes(x)))sc+=1;else miss++}
+      return miss>Math.floor(ws.length/2)||!sc?null:{p,sc:sc-miss*2+(p.img?0.5:0)}}).filter(Boolean).sort((a,b)=>b.sc-a.sc).slice(0,limit).map(x=>x.p)}
+  const shortDesc=p=>(p.desc||p.desc_en||"").split(/[,·]/)[0].trim().slice(0,40);
+  const QUICK=["מצלמה","מקליט NVR","מקליט DVR","סוויץ' PoE","ספק כוח","דיסק קשיח","כבל רשת","מסך","אינטרקום"];
+  return{prodSearch,shortDesc,QUICK,brandText,DEV_KINDS,devRow,devEditor,$,esc,money,when,day,toast,session,openDlg,resizeImage,total,waLink,scanner,TEN,BASE,get BRAND(){return BRAND}};
 })();
