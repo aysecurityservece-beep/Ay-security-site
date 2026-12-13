@@ -63,6 +63,51 @@ const FALLBACK = {
   yi: { ask: "א דאנק פארן שרייבן צו AY Security! שרייבט נאמען, טעלעפאן און אדרעס, און מיט עטליכע ווערטער וואס איר דארפט. מיר וועלן אייך באלד רופן. דרינגענד? 929-392-8260.", got: "א דאנק! מיר האבן באקומען אייערע פרטים און וועלן אייך באלד רופן. דרינגענד? 929-392-8260." },
 };
 
+
+// built-in troubleshooting for technicians (works with no AI key). Hebrew, step by step.
+const TECH_KB = [
+  { k: /akuvox|אקוו|אינטרקום|intercom|פנל|panel|מוניטור|monitor|מסך|sip/i, t: "אינטרקום / Akuvox לא מחובר", s: [
+    "בדוק חשמל: יש נורה/מסך דולק בפנל ובמסך? אם לא – בדוק שהסוויץ' PoE דולק ושהפורט מסומן PoE, או ספק 12V.",
+    "בדוק כבל רשת: נורות הלינק בסוויץ' בפורט של הפנל מהבהבות? נסה פורט אחר / כבל אחר / בדוק כבל עם טסטר.",
+    "לחץ ארוך על כפתור הקריאה (או מתוך תפריט המסך) כדי לשמוע/לראות את כתובת ה-IP. ודא שהיא באותה רשת (למשל 192.168.1.x).",
+    "היכנס מהטלפון (באותה רשת Wi-Fi) לכתובת ה-IP בדפדפן. סיסמת ברירת מחדל Akuvox: admin / admin. בדוק בסטטוס שה-SIP/Account במצב Registered.",
+    "אם מחובר לענן Akuvox SmartPlus: ודא שיש אינטרנט ברשת, ושהמכשיר מופיע Online ב-SmartPlus.",
+    "אתחול: נתק חשמל ל-10 שניות (או הוצא כבל PoE) והחזר. חכה 2 דקות.",
+    "בין פנל למסך: ודא ששניהם באותה רשת ושה-IP של המסך מוגדר בפנל (Direct IP) או שניהם רשומים באותו חשבון SIP." ] },
+  { k: /nvr|dvr|מקליט|recorder|הקלטה|record/i, t: "מקליט / NVR / DVR", s: [
+    "בדוק שהמקליט דולק ושיש מסך מחובר (HDMI) – רואים תפריט?",
+    "אין הקלטה: תפריט → Storage/HDD – הדיסק במצב Normal? אם Unformatted/Error – פרמט או החלף דיסק.",
+    "בדוק שתזמון הקלטה (Record Schedule) פעיל לכל ערוץ.",
+    "אין גישה מהאפליקציה: ודא שיש אינטרנט, שהמקליט ב-DHCP או IP נכון, ושה-P2P/Cloud במצב Online.",
+    "אתחול מסודר מהתפריט (Reboot), לא ניתוק חשמל באמצע הקלטה אם אפשר." ] },
+  { k: /מצלמ|camera|cam|אין תמונה|no video|offline|מנותק/i, t: "מצלמה לא מתחברת / אין תמונה", s: [
+    "בדוק חשמל למצלמה: IR (נורות אדומות) נדלקות בחושך? בסוויץ'/מקליט – הפורט נותן PoE?",
+    "בדוק כבל ומחברים (RJ45) – לחבר את המצלמה ישירות לפורט במקליט עם כבל קצר כדי לבדוק.",
+    "במקליט: Camera → IP Camera – המצלמה Online? אם Offline בדוק סיסמה/פרוטוקול (Onvif/Private).",
+    "התנגשות IP: שתי מצלמות עם אותה כתובת? הקצה כתובת חדשה.",
+    "אם אנלוגית (DVR): בדוק BNC וספק 12V, נסה ערוץ אחר במקליט." ] },
+  { k: /אינטרנט|internet|wifi|wi-fi|רשת|network|ראוטר|router|unifi|יוניפי|switch|סוויץ/i, t: "אינטרנט / רשת", s: [
+    "בדוק שהמודם של ספק האינטרנט דולק ויש אינטרנט (טלפון על ה-Wi-Fi).",
+    "בדוק נורות בסוויץ'/ראוטר. הפעל מחדש: מודם → חכה 2 דק' → ראוטר → סוויץ'.",
+    "UniFi: היכנס לאפליקציית UniFi – המכשיר Online? אם Adopting/Offline – בדוק כבל ו-PoE.",
+    "בדוק שאין לולאת רשת (כבל שמחובר משני הצדדים לאותו סוויץ')." ] },
+  { k: /דלת|door|מנעול|lock|strike|מגנט|magnet|לא נפתח|open/i, t: "דלת לא נפתחת / מנעול", s: [
+    "בדוק שהממסר (Relay) נלחץ: שומעים קליק בפנל כשפותחים?",
+    "בדוק ספק כוח למנעול (12V/24V) ומתח במנעול בזמן פתיחה עם מודד.",
+    "מנעול מגנטי: Fail-Safe (נפתח בלי חשמל). סטרייק: Fail-Secure / Fail-Safe – ודא חיווט NO/NC נכון.",
+    "בדוק כפתור יציאה וחיווט COM/NO." ] },
+  { k: /אזעק|alarm|napco|לוח מקשים|keypad|גלאי|sensor|zone/i, t: "אזעקה / Napco", s: [
+    "בדוק מה כתוב בלוח המקשים: Trouble / AC / Low Battery / Zone fault.",
+    "תקלת AC: בדוק שנאי 16.5V. סוללה חלשה: בדוק/החלף סוללת 12V 7Ah.",
+    "אזור תקול: בדוק נגד סוף קו (EOL) וחיווט לגלאי, או הסוללה בגלאי אלחוטי.",
+    "מתקשר (StarLink) לא מדווח: בדוק אנטנה ושירות SIM." ] },
+];
+function techHelp(text) {
+  const hits = TECH_KB.filter((x) => x.k.test(text)).slice(0, 2);
+  if (!hits.length) return "קיבלתי. ההודעה נשלחה למשרד והם יחזרו אליך. בינתיים: כתוב בדיוק איזה מכשיר (דגם), מה רואים (נורות/מסך/הודעה) ומה כבר בדקת – זה יעזור לפתור מהר.";
+  return hits.map((h) => `🔧 ${h.t} – בדיקות לפי הסדר:\n` + h.s.map((x, i) => `${i + 1}. ${x}`).join("\n")).join("\n\n") + "\n\n📨 ההודעה נשלחה גם למשרד. אם זה לא נפתר – כתוב מה מצאת בכל שלב, או התקשר למשרד.";
+}
+
 // main entry: { chat, text, lang } + who (site | client | tech)
 export async function assist({ kind, chatId, text, lang, client, tech, job, ip, brand }) {
   text = clean(String(text || ""), 1500);
@@ -101,7 +146,13 @@ export async function assist({ kind, chatId, text, lang, client, tech, job, ip, 
     if (client || phone) { reply = L.got; action = { type: client ? "TICKET" : "OPEN", what: "service", summary: text.slice(0, 200), phone, name: "" }; }
     else reply = L.ask;
   } else {
-    reply = "The technical assistant is not connected yet. Call the office" + (brand ? (brand.phone ? ": " + brand.phone : ".") : ": 929-392-8260.");
+    reply = techHelp(text);
+  }
+  // every technician help request also reaches the office (email + CRM chats screen)
+  if (kind === "tech") {
+    c.needsOffice = true;
+    try { const { sendMail } = await import("./notify.mjs"); const esc = (x) => String(x || "").replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch]));
+      await sendMail(`Technician help: ${tech?.name || ""}${job?.title ? " – " + job.title : ""}`, `<div dir="rtl" style="font-family:Arial"><h3>🔧 בקשת עזרה מטכנאי: ${esc(tech?.name)}</h3>${job?.title ? `<p>עבודה: <b>${esc(job.title)}</b>${job.client ? " · " + esc(typeof job.client === "string" ? job.client : job.client.name) : ""}</p>` : ""}<p style="background:#f4f6fb;padding:10px;border-radius:6px;white-space:pre-wrap">${esc(text)}</p>${tech?.phone ? `<p><a href="tel:${esc(String(tech.phone).replace(/[^\d+]/g, ""))}">📞 להתקשר לטכנאי ${esc(tech.phone)}</a></p>` : ""}<p>הצ'אט המלא ב-CRM → עוד → נציג AY Security.</p></div>`); } catch {}
   }
 
   // open a lead / fault once per conversation
