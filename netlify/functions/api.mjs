@@ -541,6 +541,50 @@ async function handle(req) {
       await images().set(key, buf, { metadata: { type, from: "luminyscorp.com/products/" + model } });
       return json({ url: "/api/img/" + key });
     }
+    // photo finder: image search for one product; the office picks the right picture
+    if (route === "img-search" && method === "POST") {
+      const b = await body(req);
+      const q = String(b.q || "").replace(/\s+/g, " ").trim().slice(0, 120);
+      if (q.length < 2) return fail("bad search");
+      const r = await fetch("https://www.bing.com/images/search?form=HDRSC2&first=1&q=" + encodeURIComponent(q), {
+        headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", "accept-language": "en-US,en;q=0.9" },
+      });
+      if (!r.ok) return fail("search failed", 502);
+      const html = await r.text();
+      const un = (x) => x.replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+      const out = [];
+      for (const m of html.matchAll(/\sm="(\{[^"]*?\})"/g)) {
+        try {
+          const o = JSON.parse(un(m[1]));
+          if (o.murl && /^https?:\/\//.test(o.murl) && o.turl) out.push({ full: o.murl, thumb: o.turl, from: (o.purl || "").replace(/^https?:\/\/(www\.)?/, "").split("/")[0] });
+        } catch {}
+        if (out.length >= 8) break;
+      }
+      return json(out);
+    }
+    // keep our own copy of a picked picture (any public https image)
+    if (route === "img-copy" && method === "POST") {
+      const b = await body(req);
+      const tryOne = async (src) => {
+        let u;
+        try { u = new URL(String(src || "")); } catch { return null; }
+        if (!/^https?:$/.test(u.protocol) || /^(localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(u.hostname) || /^\[/.test(u.hostname)) return null;
+        try {
+          const r = await fetch(u.href, { headers: { "user-agent": "Mozilla/5.0", accept: "image/*" }, signal: AbortSignal.timeout(9000) });
+          if (!r.ok) return null;
+          const type = (r.headers.get("content-type") || "").split(";")[0].trim();
+          if (!/^image\/(jpeg|png|webp)$/.test(type)) return null;
+          const buf = await r.arrayBuffer();
+          if (!buf.byteLength || buf.byteLength > 6 * 1024 * 1024) return null;
+          const key = uid() + "." + type.split("/")[1].replace("jpeg", "jpg");
+          await images().set(key, buf, { metadata: { type, from: u.href.slice(0, 300) } });
+          return "/api/img/" + key;
+        } catch { return null; }
+      };
+      const url = (await tryOne(b.src)) || (await tryOne(b.thumb));
+      if (!url) return fail("photo could not be copied", 422);
+      return json({ url });
+    }
     // manufacturer sites (Provision-ISR, Napco): find the product photo for one model and keep a copy
     if (route === "brand-img" && method === "POST") {
       const b = await body(req);

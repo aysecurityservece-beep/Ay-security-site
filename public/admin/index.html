@@ -706,14 +706,14 @@ function editInvoice(id){
 const imgSrc=p=>!p.img?"":/^(https?:|\/)/.test(p.img)?p.img:"/img/"+p.img;
 VIEWS.products=()=>{
   const brands=[...new Set(S.products.map(p=>p.brand))].sort();
-  $("#main").innerHTML=head(`מוצרים (${S.products.length})`,"+ מוצר חדש")+`<details style="margin:10px 0"><summary class="meta" style="cursor:pointer">⚙️ כלים מתקדמים: ייבוא מחירון ומוצרים מספקים</summary><button class="btn" id="imp" type="button" style="width:100%;margin:8px 0">📋 ייבוא מחירון מהספק (מחיר + 15% ותמונות)</button><button class="btn" id="ens" type="button" style="width:100%;margin:0 0 10px">📥 ייבוא מוצרי Uniview עם תמונות מ-ENS</button><button class="btn" id="lum" type="button" style="width:100%;margin:0 0 8px">📷 תמונות למוצרי Luminys מהאתר הרשמי</button></details><button class="btn gold" id="allimg" type="button" style="width:100%;margin:0 0 10px">📷 תמונות לכל המוצרים שחסרה להם תמונה</button><input id="pq" placeholder="חיפוש דגם, שם או תיאור" value="${esc(S.q)}">
+  $("#main").innerHTML=head(`מוצרים (${S.products.length})`,"+ מוצר חדש")+`<details style="margin:10px 0"><summary class="meta" style="cursor:pointer">⚙️ כלים מתקדמים: ייבוא מחירון ומוצרים מספקים</summary><button class="btn" id="imp" type="button" style="width:100%;margin:8px 0">📋 ייבוא מחירון מהספק (מחיר + 15% ותמונות)</button><button class="btn" id="ens" type="button" style="width:100%;margin:0 0 10px">📥 ייבוא מוצרי Uniview עם תמונות מ-ENS</button><button class="btn" id="lum" type="button" style="width:100%;margin:0 0 8px">📷 תמונות למוצרי Luminys מהאתר הרשמי</button></details><button class="btn gold" id="allimg" type="button" style="width:100%;margin:0 0 10px">📷 תמונות לכל המוצרים שחסרה להם תמונה</button><button class="btn" id="pickimg" type="button" style="width:100%;margin:0 0 10px">🔎 בחירת תמונה למוצרים שעדיין חסרים (${S.products.filter(p=>!p.img).length})</button><input id="pq" placeholder="חיפוש דגם, שם או תיאור" value="${esc(S.q)}">
   <div class="grid2" style="margin:10px 0 12px"><select id="pc"><option value="">כל הקטגוריות</option>${Object.entries(CATS).map(([k,x])=>`<option value="${k}" ${S.cat===k?"selected":""}>${x}</option>`).join("")}</select>
   <select id="pb"><option value="">כל החברות</option>${brands.map(b=>`<option ${S.brand===b?"selected":""}>${esc(b)}</option>`).join("")}</select></div><div class="plist" id="pl"></div>`;
   const draw=()=>{const s=S.q.toLowerCase();const list=S.products.filter(p=>(!S.cat||p.cat===S.cat)&&(!S.brand||p.brand===S.brand)&&(!s||(p.brand+" "+p.name+" "+p.desc+" "+p.desc_en).toLowerCase().includes(s)));
     $("#pl").innerHTML=list.slice(0,150).map(p=>`<div class="prow ${p.hidden?"hid":""}" data-p="${p.id}">${p.img?`<img class="thumb" src="${esc(imgSrc(p))}" alt="" loading="lazy">`:`<span class="thumb">${esc(p.name).slice(0,10)}</span>`}<div><b>${esc(p.brand)} · ${esc(p.name)}</b><div class="meta">${p.featured?"⭐ ":""}${esc(p.desc)}</div></div><span class="price">${p.price!=null?money(p.price):"להתקשר"}</span></div>`).join("")+(list.length>150?`<p class="empty">מוצגים 150 מתוך ${list.length}. חפש כדי לצמצם.</p>`:"")+(list.length?"":'<p class="empty">לא נמצאו מוצרים</p>');
     document.querySelectorAll(".prow").forEach(r=>r.onclick=()=>editProduct(r.dataset.p))};
   $("#pq").oninput=e=>{S.q=e.target.value;draw()};$("#pc").onchange=e=>{S.cat=e.target.value;draw()};$("#pb").onchange=e=>{S.brand=e.target.value;draw()};
-  $("#add").onclick=()=>editProduct(null);$("#imp").onclick=importPrices;$("#ens").onclick=importEns;$("#lum").onclick=luminysPhotos;$("#allimg").onclick=allPhotos;draw();
+  $("#add").onclick=()=>editProduct(null);$("#imp").onclick=importPrices;$("#ens").onclick=importEns;$("#lum").onclick=luminysPhotos;$("#allimg").onclick=allPhotos;$("#pickimg").onclick=pickPhotos;draw();
 };
 /* bulk price list: one line per product - model, dealer cost, optional image link */
 const normModel=x=>String(x||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
@@ -757,6 +757,29 @@ function ensMap(it){
   return{cat,brand:"Uniview",name:model,code:it.sku||model,desc:he,desc_en:en.slice(0,300),src:it.src};
 }
 /* one tap: photos for every product without one — ENS (ENS, Akuvox, Uniview), Luminys, Provision-ISR, Napco */
+/* photo picker: for each product still without a photo, show pictures from the web; one tap picks the right one */
+async function pickPhotos(){
+  const list=S.products.filter(p=>!p.img);let i=0,ok=0;
+  const d=openDlg(`<h3>בחירת תמונות</h3><p class="meta">לכל מוצר מופיעות תמונות מהאינטרנט. לוחצים על התמונה הנכונה, והיא נשמרת באתר. אם אף תמונה לא מתאימה – "דלג".</p><div id="pk"></div><div class="row"><button class="btn" id="pskip" type="button">דלג ←</button><button class="btn" id="pstop" type="button">סיום</button></div>`);
+  const box=d.querySelector("#pk");
+  d.querySelector("#pstop").onclick=()=>{d.close();render()};
+  d.querySelector("#pskip").onclick=()=>{i++;show()};
+  const show=async()=>{
+    if(i>=list.length){box.innerHTML=`<p class="info">סיימנו ✓ נשמרו ${ok} תמונות.</p>`;return}
+    const p=list[i],q=[p.brand,p.code||p.name].join(" ");
+    box.innerHTML=`<p><b>${i+1} מתוך ${list.length}</b> · נשמרו ${ok}</p><p><b dir="ltr">${esc(p.brand)} ${esc(p.code||p.name)}</b><br><span class="meta">${esc(p.desc||p.desc_en||"")}</span></p><div class="info">מחפש תמונות...</div>`;
+    let res=[];
+    try{res=await A.send("/img-search","POST",{q:q+" "+(p.desc_en||"").split(/[,.]/)[0].slice(0,40)});if(!res.length)res=await A.send("/img-search","POST",{q})}catch(e){}
+    if(list[i]!==p)return;
+    if(!res.length){box.querySelector(".info").textContent="לא נמצאו תמונות. לחץ דלג.";return}
+    box.querySelector(".info").outerHTML=`<div class="pickgrid">${res.map((r,k)=>`<button type="button" data-k="${k}"><img src="${esc(r.thumb)}" alt="" loading="lazy"><small dir="ltr">${esc(r.from)}</small></button>`).join("")}</div>`;
+    box.querySelectorAll("[data-k]").forEach(btn=>btn.onclick=async()=>{
+      const r=res[btn.dataset.k];box.querySelectorAll("[data-k]").forEach(x=>x.disabled=true);btn.classList.add("on");
+      try{const c=await A.send("/img-copy","POST",{src:r.full,thumb:r.thumb});p.img=c.url;await A.send("/products/"+encodeURIComponent(p.id),"PATCH",{img:c.url});ok++;i++;show()}
+      catch(e){toast("לא הצלחתי לשמור את התמונה הזאת, נסה אחרת");box.querySelectorAll("[data-k]").forEach(x=>x.disabled=false);btn.classList.remove("on")}
+    })};
+  show();
+}
 async function allPhotos(){
   const todo=()=>S.products.filter(p=>!p.img);
   const d=openDlg(`<h3>תמונות לכל המוצרים</h3><p class="meta">המערכת תחפש תמונה לכל מוצר שאין לו תמונה (${todo().length} מוצרים): באתר של ENS (ENS, Akuvox, Uniview), ובאתרים הרשמיים של Luminys, Provision-ISR ו-Napco. התמונות מועתקות לאתר שלך. זה לוקח כמה דקות — אל תסגור את הדף.</p><div class="info" id="ao"></div><div class="row"><button class="btn gold" id="ago" ${todo().length?"":"disabled"}>התחל</button></div>`);

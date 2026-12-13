@@ -75,3 +75,4 @@ video.scan{width:100%;border-radius:12px;background:#000;max-height:260px;object
 .photos{display:flex;gap:6px;flex-wrap:wrap}.photos img{width:72px;height:72px;object-fit:cover;border-radius:8px}
 .info{color:var(--muted);font-size:14px;min-height:1.2em}
 @media print{body{background:#fff;color:#000}.noprint{display:none!important}}
+.pickgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}.pickgrid button{background:#fff;border:2px solid #ddd;border-radius:10px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}.pickgrid button.on{border-color:#d4a017}.pickgrid img{width:100%;height:120px;object-fit:contain}.pickgrid small{color:#777;font-size:11px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
