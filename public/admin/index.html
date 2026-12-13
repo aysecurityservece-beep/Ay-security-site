@@ -1025,6 +1025,13 @@ VIEWS.settings=()=>{
   <div class="card"><h3>💲 מחירי שירות</h3><p class="meta">אלה המחירים שהטכנאי מקבל בכפתורים של הצעת מחיר וחשבונית. בכל עבודה אפשר לשנות.</p>
   <div class="grid2"><label>קריאת טכנאי ($)<input id="rcall" type="number" inputmode="decimal" dir="ltr"></label><label>שעת עבודה ($)<input id="rhour" type="number" inputmode="decimal" dir="ltr"></label></div>
   <div class="row"><button class="btn" id="rsv">שמירה</button></div></div>
+  <div class="card"><h3>🏢 פרטי החברה בהצעות מחיר וחשבוניות</h3><p class="meta">מופיע בראש כל הצעת מחיר וחשבונית (PDF).</p>
+  <label>שם החברה<input id="coN" dir="ltr"></label><label>כתובת<input id="coA" dir="ltr"></label><div class="grid2"><label>טלפון<input id="coP" dir="ltr"></label><label>מייל<input id="coE" dir="ltr" type="email"></label></div>
+  <div class="grid2"><label>אתר<input id="coW" dir="ltr"></label><label>מספר רישיון (אם יש)<input id="coL" dir="ltr"></label></div><label>תנאים (באנגלית)<textarea id="coT" dir="ltr" rows="4"></textarea></label>
+  <button class="btn gold" id="cosv" type="button">שמירה</button></div>
+  <div class="card"><h3 id="mailcard">📧 מייל על כל פנייה חדשה</h3><p class="meta">כל פנייה מהאתר, מהעגלה ומהצ'אט תגיע למייל שלך, עם טיוטת הצעת מחיר מוכנה. חינם: נרשמים ב-resend.com עם אותו מייל, יוצרים API Key ומדביקים כאן.</p><p id="mls" class="meta">בודק...</p>
+  <label>המייל שלך<input id="mlto" dir="ltr" type="email" placeholder="you@gmail.com"></label><label>Resend API Key<input id="mlk" dir="ltr" placeholder="re_..." autocomplete="off"></label>
+  <div class="row"><button class="btn gold" id="mlsv" type="button">שמירה</button><button class="btn" id="mlts" type="button">שלח מייל בדיקה</button></div></div>
   <details class="card" style="padding:14px" ${S.health.ai?"":"open"}><summary style="cursor:pointer;font-weight:700">🔌 חיבורים: נציג AI, טלפון, תשלומים באשראי</summary><p class="meta">מגדירים פעם אחת. אם משהו לא ברור – שלח צילום מסך ונעזור.</p>
   <div class="card"><h3>📞 מרכזייה וטלפון</h3><p class="bad" id="phs">✗ עוד לא מחובר</p>
   <p class="meta">כרגע: מתעדים שיחות ידנית (בתיק לקוח ← "חיוג ותיעוד", ובמסך "שיחות"). בשלב הבא, עם מספר טלפון מ-Twilio, הנציג יענה לשיחות, וכל שיחה נכנסת תירשם כאן לבד עם סיכום. מכניסים כאן את הפרטים מחשבון Twilio:</p>
@@ -1035,13 +1042,6 @@ VIEWS.settings=()=>{
   <p class="meta">הנציג עונה ללקוחות באתר ובאזור האישי, פותר תקלות בסיסיות, ופותח פנייה או תקלה כשצריך טכנאי. לטכנאים הוא נותן תמיכה טכנית. כדי לחבר: פותחים חשבון ב-console.anthropic.com, יוצרים API key, ומדביקים אותו כאן. התשלום לפי שימוש.</p>
   <label>API key<input id="aik" dir="ltr" autocomplete="off" placeholder="sk-ant-..."></label>
   <div class="row"><button class="btn gold" id="ais">שמירה</button>${S.health.ai?'<button class="btn" id="aio">כיבוי הנציג</button>':""}<a class="btn" href="/" target="_blank">לנסות באתר</a></div><div class="info" id="air"></div></div>
-  <div class="card"><h3>🏢 פרטי החברה בהצעות מחיר וחשבוניות</h3><p class="meta">מופיע בראש כל הצעת מחיר וחשבונית (PDF).</p>
-  <label>שם החברה<input id="coN" dir="ltr"></label><label>כתובת<input id="coA" dir="ltr"></label><div class="grid2"><label>טלפון<input id="coP" dir="ltr"></label><label>מייל<input id="coE" dir="ltr" type="email"></label></div>
-  <div class="grid2"><label>אתר<input id="coW" dir="ltr"></label><label>מספר רישיון (אם יש)<input id="coL" dir="ltr"></label></div><label>תנאים (באנגלית)<textarea id="coT" dir="ltr" rows="4"></textarea></label>
-  <button class="btn gold" id="cosv" type="button">שמירה</button></div>
-  <div class="card"><h3>📧 מייל על כל פנייה חדשה</h3><p class="meta">כל פנייה מהאתר, מהעגלה ומהצ'אט תגיע למייל שלך, עם טיוטת הצעת מחיר מוכנה. חינם: נרשמים ב-resend.com עם אותו מייל, יוצרים API Key ומדביקים כאן.</p><p id="mls" class="meta">בודק...</p>
-  <label>המייל שלך<input id="mlto" dir="ltr" type="email" placeholder="you@gmail.com"></label><label>Resend API Key<input id="mlk" dir="ltr" placeholder="re_..." autocomplete="off"></label>
-  <div class="row"><button class="btn gold" id="mlsv" type="button">שמירה</button><button class="btn" id="mlts" type="button">שלח מייל בדיקה</button></div></div>
   <div class="card" ${UI.TEN?"hidden":""}><h3>תשלומים באשראי (Stripe)</h3><p class="${S.health.payments?"ok":"bad"}">${S.health.payments?"✓ מחובר":"✗ עוד לא מחובר"}</p>
   <p class="meta">כדי לחבר: פותחים חשבון ב-stripe.com, ובנטליפיי מוסיפים שני משתנים: STRIPE_SECRET_KEY ו-STRIPE_WEBHOOK_SECRET. כתובת ה-Webhook ב-Stripe: <span dir="ltr">${location.origin}/api/stripe-webhook</span></p></div>
     </details>
