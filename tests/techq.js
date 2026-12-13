@@ -1,0 +1,27 @@
+const {chromium}=require('playwright');const fs=require('fs');const B="http://localhost:8790";
+(async()=>{const b=await chromium.launch();const errs=[];const png=fs.readFileSync('/home/claude/ay-security-site/public/img/logo.jpg');
+const mk=async()=>{const p=await b.newPage({viewport:{width:390,height:844}});p.on('pageerror',e=>errs.push(e.message));p.on('popup',x=>x.close());await p.route(/^https?:\/\/(?!localhost)/,r=>r.fulfill({status:200,contentType:'image/jpeg',body:png}));return p};
+const a=await mk();await a.goto(B+"/admin/");
+const r=await a.evaluate(async()=>{const J=(u,m,d,t)=>fetch('/api'+u,{method:m,headers:{'content-type':'application/json',...(t?{authorization:'Bearer '+t}:{})},body:d?JSON.stringify(d):undefined}).then(r=>r.json());
+let x=await J('/login','POST',{setup:true,password:'Test12345'});if(!x.token)x=await J('/login','POST',{password:'Test12345'});const T=x.token;
+const tech=await J('/techs','POST',{name:'Aron',phone:'929-555-7777',pin:'4321'},T);
+const c=await J('/clients','POST',{name:'Moshe Test',phone:'718-555-0144',address:'1500 50th St Brooklyn'},T);
+const j=await J('/tickets','POST',{client:c.id,title:'Install 4 cameras',tech:tech.id,status:'open',visit:new Date().toISOString().slice(0,16),kit:[{pid:'ui1',name:'UniFi U7-Pro – נקודת גישה',qty:1},{name:'Akuvox R20A',qty:2}]},T);
+return {tech,j}});
+const p=await mk();await p.goto(B+"/tech/");await p.waitForTimeout(600);
+const tok=await p.evaluate(async()=>{const r=await fetch('/api/login/tech',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({phone:'929-555-7777',pin:'4321'})});return (await r.json()).token});
+const key=await p.evaluate(()=>Object.keys(localStorage));
+await p.evaluate(t=>{for(const k of ['ay-tech','ay-tech-token'])localStorage.setItem(k,t)},tok);await p.reload();await p.waitForTimeout(1500);
+await p.screenshot({path:'tq0.png',fullPage:true});console.log(await p.evaluate(()=>({cat:CAT&&CAT.length,ui1:CAT&&(CAT.find(x=>x.id==='ui1')||{}).img,kit:D.jobs.map(j=>(j.kit||[]).map(k=>k.pid+'|'+kimg(k))),view:VIEW})));
+const imgs=await p.$$eval('img',x=>x.filter(i=>i.closest('.meta')).length);console.log('kit photos on job card:',imgs);
+// open quote dialog
+const ok=await p.evaluate(async()=>{const j=D.jobs[0];await fieldDoc(j,'quote');return !!document.querySelector('#fq')});console.log('quote dialog',ok);
+await p.click('[data-fqq="מצלמה"]');await p.waitForTimeout(300);await p.click('#fsg [data-p]');await p.waitForTimeout(200);
+await p.fill('#fq','UniFi');await p.waitForTimeout(300);await p.click('#fsg [data-p]');await p.waitForTimeout(200);
+await p.evaluate(()=>{document.querySelectorAll('#fi input[data-f="price"]').forEach((x,i)=>{x.value=String(150+i*200);x.dispatchEvent(new Event('input'))})});
+await p.screenshot({path:'tq1.png'});
+const resp=p.waitForResponse(r=>/\/api\/quotes/.test(r.url())&&r.request().method()==='POST');await p.click('#fsend');const jr=await (await resp).json();
+console.log('quote link',jr.link,'items with img',jr.items.filter(i=>i.img).length);
+await p.goto(B+jr.link);await p.waitForTimeout(800);await p.screenshot({path:'tq2.png',fullPage:true});
+await p.evaluate(()=>{const j=D.jobs[0];VIEW='job';JOB=j.id;render()}).catch(()=>{});console.log('pdf thumbs',await p.$$eval('.pi img',x=>x.length));
+console.log(errs.join("\n")||"no page errors");await b.close()})();

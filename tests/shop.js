@@ -1,0 +1,16 @@
+const {chromium}=require('playwright');const B="http://localhost:8790";const R=[];const ok=(n,c,x="")=>R.push(`${c?"✅":"❌"} ${n}${x?" — "+x:""}`);
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.route(/^https?:\/\/(?!localhost)/,r=>r.abort());await p.goto(B+"/#shop");await p.waitForTimeout(1000);
+const S=async n=>p.screenshot({path:"/home/claude/tests/s-"+n+".png",fullPage:false});
+const tiles=async()=>(await p.locator("#tiles .tile2 b").allInnerTexts());
+let t=await tiles();ok("מסך ראשון: קטגוריות גדולות",t.length>=7,t.join(" | "));await S(1);
+await p.locator('#tiles [data-go="cams"]').click();await p.waitForTimeout(400);t=await tiles();ok("בתוך מצלמות: מצלמות / מקליטים / רשת",t.length===3,t.join(" | "));await S(2);
+await p.locator('#tiles [data-go="rec"]').click();await p.waitForTimeout(400);t=await tiles();ok("מקליטים: בחירת חברה",t.length>=2,t.join(" | "));await S(3);
+await p.locator('#tiles [data-go="b:ENS"]').click();await p.waitForTimeout(400);t=await tiles();ok("ENS: לפי מספר ערוצים",t.some(x=>/16/.test(x)),t.join(" | "));await S(4);
+await p.locator('#tiles [data-go="t:c16"]').click();await p.waitForTimeout(400);const n=await p.locator("#products .prod").count();ok("16 ערוצים: רק המוצרים",n>0&&(await tiles()).length===0,n+" מוצרים");
+ok("שביל ניווט",(await p.locator("#crumbs").innerText()).includes("16"),(await p.locator("#crumbs").innerText()).replace(/\n/g," "));await S(5);
+await p.click("#shopBack");await p.waitForTimeout(400);ok("חזרה צעד אחד",(await tiles()).some(x=>/16/.test(x)));
+await p.goto(B+"/#shop-nvr");await p.waitForTimeout(500);ok("קישור ישן לקטגוריה עדיין עובד",(await p.locator("#crumbs").innerText()).length>0);
+await p.goto(B+"/#shop");await p.waitForTimeout(300);await p.fill("#shopQ","SN3216");await p.waitForTimeout(500);ok("חיפוש עדיין עובד",await p.locator("#products .prod").count()>=1);
+await p.fill("#shopQ","");await p.waitForTimeout(300);await p.click("#l-he");await p.waitForTimeout(300);await p.goto(B+"/#shop-cams");await p.waitForTimeout(500);await S(6);
+console.log(R.join("\n"));console.log(errs.join("\n")||"no page errors");await b.close()})();
