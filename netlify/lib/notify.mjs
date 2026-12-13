@@ -66,13 +66,13 @@ export async function notifyLead(lead, origin) {
     const tel = String(lead.phone || "").replace(/[^\d+]/g, "");
     const html = `<div style="font-family:Arial,sans-serif;max-width:600px">
 <h2 style="color:#0b2545">New inquiry – ${esc(src)}</h2>
-<table style="border-collapse:collapse">${row("Name", lead.name)}${row("Phone", lead.phone)}${row("Email", lead.email)}${row("Area", lead.area)}${row("Service", lead.service)}</table>
+<table style="border-collapse:collapse">${row("Name", lead.name)}${row("Phone", lead.phone)}${row("Email", lead.email)}${row("Request", lead.need)}${row("Area", lead.area)}${row("Service", lead.service)}</table>
 ${lead.message ? `<p style="white-space:pre-wrap;background:#f4f6fb;padding:10px;border-radius:6px">${esc(lead.message)}</p>` : ""}
 ${tel ? `<p><a href="tel:${esc(tel)}" style="background:#d4a017;color:#000;padding:10px 16px;border-radius:6px;text-decoration:none"><b>Call ${esc(lead.phone)}</b></a> &nbsp; <a href="https://wa.me/${esc(tel.replace(/^\+?1?/, "1"))}" style="background:#1fa855;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none"><b>WhatsApp</b></a></p>` : ""}
 <h3 style="color:#0b2545;margin-top:24px">Draft quote (edit before sending)</h3>
 <table style="border-collapse:collapse;width:100%">${q.map((l) => `<tr><td style="padding:4px;border-bottom:1px solid #eee">${esc(l.name)}</td><td style="padding:4px;border-bottom:1px solid #eee">× ${l.qty}</td><td style="padding:4px;border-bottom:1px solid #eee;text-align:right">${money(l.price * l.qty)}</td></tr>`).join("")}
 <tr><td colspan="2" style="padding:6px 4px"><b>Estimated total</b></td><td style="padding:6px 4px;text-align:right"><b>${money(total)}</b></td></tr></table>
 <p><a href="${esc(crm)}">Open the office (CRM) → Inquiries</a> to turn this into a quote and send it.</p></div>`;
-    await sendMail(`New inquiry: ${lead.name || lead.phone || "customer"}${lead.service ? " – " + lead.service : ""}`, html, lead.email);
+    await sendMail(`New inquiry: ${lead.name || lead.phone || "customer"}${lead.need ? " – " + lead.need : ""}${lead.service ? " – " + lead.service : ""}`, html, lead.email);
   } catch {}
 }
