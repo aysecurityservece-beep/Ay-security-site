@@ -117,6 +117,7 @@ export async function assist({ kind, chatId, text, lang, client, tech, job, ip, 
         message: clean(action.summary || "", 1000) + "\n\n" + c.messages.filter((m) => m.role === "user").map((m) => "› " + m.content).join("\n").slice(0, 3000) };
       if (l.phone && !normPhone(l.phone)) l.phone = "";
       list.unshift(l); await writeList("leads", list); c.done = { lead: l.id };
+      try { const { notifyLead } = await import("./notify.mjs"); await notifyLead(l, process.env.URL || ""); } catch {}
     }
     c.name = c.name || action.name || "";
   }

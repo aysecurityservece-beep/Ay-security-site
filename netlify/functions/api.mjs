@@ -9,6 +9,7 @@ import {
   loadAuth, adminReady, setupAdminPassword, checkAdminPassword, TENANT, tenant, tget, tset,
 } from "../lib/core.mjs";
 import { assist, aiStatus, setAiKey } from "../lib/assist.mjs";
+import { notifyLead, mailStatus, setMail, sendMail } from "../lib/notify.mjs";
 
 export const config = { path: "/api/*" };
 
@@ -190,6 +191,7 @@ async function handle(req) {
       const list = await readList("leads");
       list.unshift(lead);
       await writeList("leads", list.slice(0, 5000));
+      await notifyLead(lead, origin(req));
       return json({ ok: true, id: lead.id });
     }
 
@@ -701,6 +703,14 @@ async function handle(req) {
       const cur = (await tget("secret-phone")) || {};
       if (method === "POST") { const b = await body(req); for (const k of ["sid", "token", "number"]) if (typeof b[k] === "string") cur[k] = clean(b[k], 120); await tset("secret-phone", cur); }
       return json({ number: cur.number || "", ready: !!(cur.sid && cur.token && cur.number) });
+    }
+    if (route === "mail-settings") {
+      if (method === "POST") {
+        const b = await body(req);
+        if (b.test) { const st = await mailStatus(); if (!st.on) return fail("email is not set up yet"); const r = await sendMail("Test – new inquiries will arrive here", "<p>✓ The office email works. Every new inquiry from the website and the chat will arrive here with a draft quote.</p>"); return r.sent ? json({ ok: true }) : fail(r.why || "send failed", 502); }
+        return json(await setMail(b));
+      }
+      return json(await mailStatus());
     }
     if (route === "ai-settings") {
       if (method === "POST") { const b = await body(req); await setAiKey(typeof b.key === "string" ? b.key : undefined, typeof b.enabled === "boolean" ? b.enabled : undefined); }

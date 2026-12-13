@@ -1033,6 +1033,9 @@ VIEWS.settings=()=>{
   <p class="meta">הנציג עונה ללקוחות באתר ובאזור האישי, פותר תקלות בסיסיות, ופותח פנייה או תקלה כשצריך טכנאי. לטכנאים הוא נותן תמיכה טכנית. כדי לחבר: פותחים חשבון ב-console.anthropic.com, יוצרים API key, ומדביקים אותו כאן. התשלום לפי שימוש.</p>
   <label>API key<input id="aik" dir="ltr" autocomplete="off" placeholder="sk-ant-..."></label>
   <div class="row"><button class="btn gold" id="ais">שמירה</button>${S.health.ai?'<button class="btn" id="aio">כיבוי הנציג</button>':""}<a class="btn" href="/" target="_blank">לנסות באתר</a></div><div class="info" id="air"></div></div>
+  <div class="card"><h3>📧 מייל על כל פנייה חדשה</h3><p class="meta">כל פנייה מהאתר, מהעגלה ומהצ'אט תגיע למייל שלך, עם טיוטת הצעת מחיר מוכנה. חינם: נרשמים ב-resend.com עם אותו מייל, יוצרים API Key ומדביקים כאן.</p><p id="mls" class="meta">בודק...</p>
+  <label>המייל שלך<input id="mlto" dir="ltr" type="email" placeholder="you@gmail.com"></label><label>Resend API Key<input id="mlk" dir="ltr" placeholder="re_..." autocomplete="off"></label>
+  <div class="row"><button class="btn gold" id="mlsv" type="button">שמירה</button><button class="btn" id="mlts" type="button">שלח מייל בדיקה</button></div></div>
   <div class="card" ${UI.TEN?"hidden":""}><h3>תשלומים באשראי (Stripe)</h3><p class="${S.health.payments?"ok":"bad"}">${S.health.payments?"✓ מחובר":"✗ עוד לא מחובר"}</p>
   <p class="meta">כדי לחבר: פותחים חשבון ב-stripe.com, ובנטליפיי מוסיפים שני משתנים: STRIPE_SECRET_KEY ו-STRIPE_WEBHOOK_SECRET. כתובת ה-Webhook ב-Stripe: <span dir="ltr">${location.origin}/api/stripe-webhook</span></p></div>
     </details>
@@ -1043,6 +1046,10 @@ VIEWS.settings=()=>{
   let blogo="";
   $("#blf")&&($("#blf").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=await A.api("/upload",{method:"POST",headers:{"content-type":"image/jpeg"},body:await resizeImage(f)});blogo=r.url;$("#blp").innerHTML=`<img class="thumb" src="${esc(blogo)}" alt="">`}catch(err){toast(err.message)}});
   $("#bsv")&&($("#bsv").onclick=async()=>{const val={name:v(document,"bnm").trim(),phone:v(document,"bph").trim(),area:v(document,"bar").trim(),...(blogo?{logo:blogo}:{})};if(!val.name){toast("צריך שם");return}try{await A.send("/brand","POST",val);toast("נשמר");setTimeout(()=>location.reload(),600)}catch(e){toast(e.message)}});
+  const mlShow=r=>{$("#mls")&&($("#mls").textContent=r.on?"✓ מחובר · הפניות נשלחות ל-"+r.to:"✗ עוד לא מחובר");$("#mlto")&&!$("#mlto").value&&($("#mlto").value=r.to||"")};
+  A.api("/mail-settings").then(mlShow).catch(()=>{});
+  $("#mlsv")&&($("#mlsv").onclick=async()=>{try{mlShow(await A.send("/mail-settings","POST",{to:v(document,"mlto"),key:v(document,"mlk"),enabled:true}));$("#mlk").value="";toast("נשמר")}catch(e){toast(e.message)}});
+  $("#mlts")&&($("#mlts").onclick=async()=>{try{await A.send("/mail-settings","POST",{test:true});toast("נשלח – בדוק את המייל")}catch(e){toast(e.message)}});
   A.api("/rates").then(r=>{$("#rcall")&&($("#rcall").value=r.call);$("#rhour")&&($("#rhour").value=r.hour)}).catch(()=>{});
   $("#rsv").onclick=async()=>{try{await A.send("/rates","POST",{call:v(document,"rcall"),hour:v(document,"rhour")});toast("המחירים נשמרו")}catch(e){toast(e.message)}};
   $("#psv").onclick=async()=>{try{const r=await A.send("/phone-settings","POST",{sid:v(document,"psid"),token:v(document,"ptok"),number:v(document,"pnum")});$("#phs").textContent=r.ready?"✓ הפרטים נשמרו · "+r.number:"חסר פרט";toast("נשמר")}catch(e){toast(e.message)}};
