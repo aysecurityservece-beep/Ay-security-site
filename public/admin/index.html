@@ -589,8 +589,8 @@ function editTicket(id,clientId){
   <label>הוראות לעובד: מה לעשות, עם מי לדבר, קוד כניסה, חניה<textarea id="tb" rows="3">${esc(t.brief)}</textarea></label>
   <label>שלבי עבודה (שורה לכל שלב, העובד מסמן ✓ באפליקציה)<textarea id="tcl" rows="5">${esc((t.checklist||[]).join("\n"))}</textarea></label>
   <h3 style="margin:14px 0 4px">📦 ציוד לעבודה (למחסנאי)</h3>
-  <label>הוספה מהמלאי או מהקטלוג<input id="ks" placeholder="חפש דגם, שם או ברקוד"></label><div class="sug" id="ksg" hidden></div>
-  <div id="kl"></div><button class="btn sm" id="kadd">+ פריט חופשי</button>
+  <label>הוספה מהמלאי או מהקטלוג<input id="ks" placeholder="כתוב: מצלמה, מקליט, כבל, או דגם"></label><div class="sug" id="ksg" hidden></div><div class="kchips" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">${["מצלמה","מקליט NVR","מקליט DVR","סוויץ' PoE","ספק כוח / שנאי","דיסק קשיח","כבל רשת","מסך","אינטרקום"].map(w=>`<button type="button" class="btn sm" data-kq="${w}">${w}</button>`).join("")}</div>
+  <div id="kl"></div><button class="btn sm" id="kadd">+ פריט חופשי (משהו שלא בקטלוג, למשל "כבל רשת 300 רגל")</button>
   ${t.kitStatus?`<div class="meta" style="margin-top:6px">מצב במחסן: <b>${KIT_ST[t.kitStatus]}</b>${t.kitNote?" · "+esc(t.kitNote):""}</div>`:""}
   ${timelineHtml(t)}
   <h3 style="margin:14px 0 4px">👁️ מה הלקוח רואה באזור האישי</h3>
@@ -606,10 +606,11 @@ function editTicket(id,clientId){
   drawKit();
   d.querySelector("#ks").oninput=e=>{const s=e.target.value.toLowerCase().trim(),box=d.querySelector("#ksg");if(s.length<2){box.hidden=true;return}
     const inv=S.inventory.filter(i=>[i.name,i.barcode,i.sku].join(" ").toLowerCase().includes(s)).slice(0,12).map(i=>({inv:i.id,name:i.name,lab:`📦 ${i.name} · במלאי ${+i.qty||0}`}));
-    const pr=S.products.filter(p=>(p.brand+" "+p.name).toLowerCase().includes(s)).slice(0,10).map(p=>{const n=p.brand+" "+p.name,i=S.inventory.find(x=>x.name===n);return {inv:i?.id||"",name:n,lab:(i?"📦 ":"🛒 ")+n+(i?` · במלאי ${+i.qty||0}`:" · לא במלאי")}});
+    const pr=prodSearch(s,15).map(p=>{const n=p.brand+" "+p.name,i=S.inventory.find(x=>x.name===n);return {inv:i?.id||"",name:n+((p.desc||p.desc_en)?" – "+(p.desc||p.desc_en).split(/[,·]/)[0].trim().slice(0,40):""),lab:(i?"📦 ":"🛒 ")+prodLabel(p)+(i?` · במלאי ${+i.qty||0}`:" · לא במלאי")}});
     const m=[...inv,...pr.filter(p=>!inv.some(x=>x.name===p.name))];
     box.hidden=!m.length;box.innerHTML=m.map((x,i)=>`<button type="button" data-ki="${i}" dir="ltr">${esc(x.lab)}</button>`).join("");
     box.querySelectorAll("[data-ki]").forEach(b=>b.onclick=()=>{const x=m[+b.dataset.ki];const ex=kit.find(k=>k.name===x.name);ex?ex.qty=(+ex.qty||1)+1:kit.push({inv:x.inv,name:x.name,qty:1});e.target.value="";box.hidden=true;drawKit()})};
+  d.querySelectorAll("[data-kq]").forEach(b=>b.onclick=()=>{const i=d.querySelector("#ks");i.value=b.dataset.kq.replace(/ \/.*/,"");i.dispatchEvent(new Event("input"));i.focus()});
   d.querySelector("#kadd").onclick=()=>{kit.push({inv:"",name:"",qty:1});drawKit()};
   d.querySelector("#tpl").onchange=e=>{const s=JOB_TPL[e.target.value];if(!s)return;const ta=d.querySelector("#tcl");if(ta.value.trim()&&!confirm("להחליף את השלבים שכבר כתובים?"))return;ta.value=s.join("\n");if(!v(d,"tt"))d.querySelector("#tt").value=e.target.value};
   const collect=()=>({clientTitle:v(d,"tct"),clientNote:v(d,"tcn"),client:v(d,"tc"),title:v(d,"tt"),desc:v(d,"td"),status:v(d,"ts"),tech:v(d,"tk"),visit:v(d,"tv"),urgent:d.querySelector("#tu").checked,work:v(d,"tw"),brief:v(d,"tb"),
@@ -639,6 +640,15 @@ VIEWS.quotes=()=>{
   $("#add").onclick=()=>editQuote(null);
   document.querySelectorAll("[data-qe]").forEach(b=>b.onclick=()=>editQuote(b.closest("[data-q]").dataset.q));
 };
+/* smart catalog search: model, brand, Hebrew/English description, simple Hebrew word forms (מצלמה/מצלמת/מצלמות) */
+const SYN={"מצלמ":"camera","מקליט":"nvr dvr recorder","אינטרקום":"intercom panel","פנל":"panel","מסך":"monitor","כבל":"cable","ספק":"power supply","שנאי":"power supply transformer","dvr":"dvr","nvr":"nvr","סוויץ":"switch poe","סוויץ":"switch poe","מתג":"switch","ראוטר":"router","אזעק":"alarm","גלאי":"detector","מנעול":"lock","רמקול":"speaker","מגבר":"amplifier","קורא":"reader","כרטיס":"card","דיסק":"hdd disk"};
+const heStem=w=>w.replace(/(ות|ים|ת|ה)$/,"");
+function prodSearch(q,limit=15){const ws=q.toLowerCase().trim().split(/\s+/).filter(Boolean);if(!ws.length)return[];
+  return S.products.map(p=>{const h=[p.brand,p.name,p.code,p.desc,p.desc_en,p.cat].join(" ").toLowerCase();let sc=0,miss=0;
+    for(const w of ws){const st=heStem(w),syn=Object.entries(SYN).filter(([k])=>st.startsWith(k)||k.startsWith(st)).map(([,v])=>v).join(" ");
+      if(h.includes(w))sc+=3;else if(st.length>1&&h.includes(st))sc+=2;else if(syn&&syn.split(" ").some(x=>h.includes(x)))sc+=1;else miss++}
+    return miss>Math.floor(ws.length/2)||!sc?null:{p,sc:sc-miss*2+(p.img?0.5:0)}}).filter(Boolean).sort((a,b)=>b.sc-a.sc).slice(0,limit).map(x=>x.p)}
+const prodLabel=p=>`${p.brand} ${p.name} – ${(p.desc||p.desc_en||"").slice(0,45)}`;
 function itemsEditor(d,doc){
   const drawItems=()=>{d.querySelector("#qi").innerHTML=doc.items.map((it,i)=>`<div class="it"><input value="${esc(it.name)}" data-f="name" data-i="${i}" dir="ltr"><input value="${esc(it.qty)}" data-f="qty" data-i="${i}" type="number" inputmode="numeric"><input value="${esc(it.price)}" data-f="price" data-i="${i}" type="number" inputmode="decimal" dir="ltr" placeholder="$"><button class="btn sm red" data-x="${i}">×</button></div>`).join("");
     d.querySelectorAll("#qi input").forEach(inp=>inp.oninput=()=>{doc.items[inp.dataset.i][inp.dataset.f]=inp.value;tot()});
@@ -646,14 +656,14 @@ function itemsEditor(d,doc){
   const tot=()=>{doc.labor=v(d,"ql");d.querySelector("#qt").textContent=money(total(doc))};
   d.querySelector("#ql").oninput=tot;
   d.querySelector("#qs").oninput=e=>{const s=e.target.value.toLowerCase().trim(),box=d.querySelector("#qsg");if(s.length<2){box.hidden=true;return}
-    const m=S.products.filter(p=>(p.brand+" "+p.name+" "+p.desc).toLowerCase().includes(s)).slice(0,20);
+    const m=prodSearch(s,20);
     const sale=p=>p.price??(p.cost!=null?Math.round(p.cost*(1+MARKUP)*100)/100:"");
-    box.hidden=!m.length;box.innerHTML=m.map(p=>`<button type="button" data-p="${p.id}"><b dir="ltr">${esc(p.brand)} ${esc(p.name)}</b> · ${money(sale(p))}</button>`).join("");
+    box.hidden=!m.length;box.innerHTML=m.map(p=>`<button type="button" data-p="${p.id}"><b dir="ltr">${esc(p.brand)} ${esc(p.name)}</b> · ${esc((p.desc||"").slice(0,40))} · ${money(sale(p))}</button>`).join("");
     box.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const p=S.products.find(x=>x.id===b.dataset.p);doc.items.push({pid:p.id,name:p.brand+" "+p.name,qty:1,price:sale(p)});e.target.value="";box.hidden=true;drawItems()})};
   d.querySelector("#qadd").onclick=()=>{doc.items.push({name:"",qty:1,price:""});drawItems()};
   drawItems();
 }
-const itemsHtml=doc=>`<label>הוספת מוצר מהקטלוג<input id="qs" placeholder="חפש דגם או שם"></label><div class="sug" id="qsg" hidden></div>
+const itemsHtml=doc=>`<label>הוספת מוצר מהקטלוג<input id="qs" placeholder="כתוב: מצלמה, מקליט, כבל, או דגם"></label><div class="sug" id="qsg" hidden></div>
   <div class="items" id="qi"></div><button class="btn sm" id="qadd">+ שורה חופשית</button>
   <label>עבודה והתקנה ($)<input id="ql" type="number" inputmode="decimal" dir="ltr" value="${esc(doc.labor)}"></label>`;
 function editQuote(id,clientId){
