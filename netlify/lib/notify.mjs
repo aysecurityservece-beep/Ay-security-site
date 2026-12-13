@@ -29,7 +29,7 @@ export async function sendMail(subject, html, replyTo) {
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: "Bearer " + s.key, "content-type": "application/json" },
-    body: JSON.stringify({ from: `${brand} <onboarding@resend.dev>`, to: [s.to], subject: subject.slice(0, 200), html, ...(replyTo && /@/.test(replyTo) ? { reply_to: replyTo } : {}) }),
+    body: JSON.stringify({ from: `${brand} <onboarding@resend.dev>`, to: [s.to], subject: subject.slice(0, 200), html: (tenant() ? "" : `<div style="background:#0b2545;padding:14px 18px;border-radius:8px 8px 0 0;font-family:Arial"><img src="${(process.env.URL || "https://aysecurityny.com")}/img/logo.jpg" alt="AY Security" width="44" height="49" style="vertical-align:middle;border-radius:6px"> <b style="color:#fff;font-size:18px;vertical-align:middle;margin-left:8px">AY Security</b> <span style="color:#d4b06a;font-size:13px;vertical-align:middle">Service LLC</span></div>`) + html, ...(replyTo && /@/.test(replyTo) ? { reply_to: replyTo } : {}) }),
     signal: AbortSignal.timeout(8000),
   });
   if (!r.ok) return { sent: false, why: "mail service " + r.status + ": " + (await r.text()).slice(0, 200) };
