@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /tech/
+Disallow: /portal/
+Disallow: /pay/
+Disallow: /doc/
+Disallow: /t/
+
+Sitemap: https://aysecurityny.com/sitemap.xml
