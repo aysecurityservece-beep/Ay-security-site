@@ -107,6 +107,7 @@ VIEWS.home=()=>{
   ];
   const left=steps.filter(x=>!x[0]).length;
   $("#main").innerHTML=`<h2>שלום 👋</h2>
+  <div id="morning"></div>
   ${left?`<div class="card" style="margin-bottom:16px"><h3>🚀 צעדים ראשונים (${steps.length-left}/${steps.length})</h3><p class="meta">כשכל השלבים מסומנים, הכרטיס הזה ייעלם.</p>
     ${steps.map(([ok,t,g,b],i)=>`<div class="row" style="margin-top:8px;align-items:center"><span>${ok?"✅":"⬜"}</span><span style="flex:1;${ok?"opacity:.6;text-decoration:line-through":""}">${i+1}. ${t}</span>${ok?"":`<button class="btn sm gold" data-go="${g}">${b}</button>`}</div>`).join("")}
     <p class="meta" style="margin-top:10px">אחרי שמוסיפים טכנאי: עריכה ← "שליחת פרטי כניסה" שולח לו בוואטסאפ את הקישור לאפליקציה ואת הקוד.</p></div>`:""}
@@ -142,7 +143,25 @@ VIEWS.home=()=>{
   document.querySelectorAll("[data-mnt]").forEach(b=>b.onclick=async()=>{const c=S.clients.find(x=>x.id===b.dataset.mnt);
     await save("tickets",null,{client:c.id,title:"ביקור שירות תקופתי",status:"open",checklist:JOB_TPL["ביקור שירות תקופתי"],brief:"ביקור תחזוקה לפי חוזה השירות",maint:true});
     await save("clients",c.id,{maintNext:addMonths(c.maintNext,+c.maintEvery||12)});const t=S.tickets[0];render();editTicket(t.id)});
+  loadMorning();
 };
+/* morning report card: today's summary, quotes to follow up, daily email on/off */
+async function loadMorning(){
+  const el=$("#morning");if(!el)return;let m;try{m=await A.api("/morning")}catch(e){return}
+  if(!$("#morning"))return;const r=m.report,urg=r.urgent.length+r.camsDown.length;
+  el.innerHTML=`<div class="card" style="margin-bottom:16px;border-color:#d4b06a"><h3>☀️ דוח בוקר · ${esc(dmy(r.date))}</h3>
+  <p class="meta">${r.jobsToday.length} עבודות היום · ${r.newLeads.length} פניות חדשות · <span class="${urg?"bad":""}">${urg} דחופים</span> · שולם אתמול ${money(r.paidYesterdayTotal)}${r.overdue.length?` · <span class="bad">${r.overdue.length} חשבוניות באיחור</span>`:""}</p>
+  ${r.waitingQuotes.length?`<h4 style="margin:12px 0 4px">⏳ הצעות מחיר שמחכות לתשובה 3 ימים ומעלה (${r.waitingQuotes.length})</h4>${r.waitingQuotes.map(q=>`<div class="row" style="margin-top:8px;align-items:center"><span style="flex:1">#${esc(q.number||"")} · ${esc(q.client)} · ${money(q.total)} · ${q.days} ימים</span>${q.followedUp?`<span class="pill done">✓ נשלחה תזכורת</span>`:`<button class="btn sm gold" data-fu="${q.id}">📲 תזכורת ללקוח</button>`}</div>`).join("")}`:""}
+  <div class="row" style="margin-top:12px;align-items:center;flex-wrap:wrap;gap:8px"><label class="check" style="flex:1"><input type="checkbox" id="mon" ${m.settings.enabled?"checked":""}> לשלוח לי את הדוח במייל כל בוקר ב-7:00 (א׳–ו׳)</label><button class="btn sm" id="msend">📧 שלח עכשיו</button></div>
+  ${m.mail.on?"":`<p class="meta">כדי לקבל את הדוח במייל צריך לחבר מייל ב<a href="#" data-go="settings">הגדרות</a>.</p>`}</div>`;
+  el.querySelectorAll("[data-go]").forEach(e=>e.onclick=ev=>{ev.preventDefault();go(e.dataset.go)});
+  $("#mon").onchange=async e=>{try{await A.send("/morning","POST",{enabled:e.target.checked});toast(e.target.checked?"הדוח יישלח כל בוקר":"שליחת הדוח כובתה")}catch(err){toast(err.message)}};
+  $("#msend").onclick=async()=>{try{await A.send("/morning","POST",{send:true});toast("הדוח נשלח למייל")}catch(err){toast(err.message)}};
+  el.querySelectorAll("[data-fu]").forEach(b=>b.onclick=async()=>{const q=S.quotes.find(x=>x.id===b.dataset.fu),w=r.waitingQuotes.find(x=>x.id===b.dataset.fu),c=S.clients.find(x=>x.id===(q&&q.client))||{};
+    let link="";try{link=location.origin+(await A.send("/doc-link","POST",{kind:"quote",id:b.dataset.fu})).url}catch(err){}
+    window.open(waLink(c.phone||"",`Hello ${c.name||""},\nThis is AY Security following up on quote #${w.number||""} (${money(w.total)}).${link?"\nHere it is again: "+link:""}\nAny questions? Happy to help – 929-392-8260`),"_blank");
+    try{await save("quotes",b.dataset.fu,{followedUp:new Date().toISOString()})}catch(err){}loadMorning()});
+}
 VIEWS.more=()=>{$("#main").innerHTML=`<h2>עוד</h2><div class="more">${MORE.map(([k,t,s])=>`<button data-go="${k}"><b>${t}</b><span>${s}</span></button>`).join("")}</div>`;document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go))};
 
 /* ---------- leads ---------- */

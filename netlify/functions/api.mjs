@@ -10,6 +10,7 @@ import {
 } from "../lib/core.mjs";
 import { assist, aiStatus, setAiKey } from "../lib/assist.mjs";
 import { notifyLead, mailStatus, setMail, sendMail } from "../lib/notify.mjs";
+import { buildReport, sendReport, morningSettings, setMorning } from "../lib/morning.mjs";
 
 export const config = { path: "/api/*" };
 
@@ -785,6 +786,15 @@ async function handle(req) {
       return json(await aiStatus());
     }
     if (route === "monitor" && id === "run" && method === "POST") return json(await runMonitor());
+    // morning report: GET = today's summary + settings; POST {send:true} = email it now; POST {enabled} = on/off
+    if (route === "morning") {
+      if (method === "POST") {
+        const b = await body(req);
+        if (b.send) { const st = await mailStatus(); if (!st.on) return fail("email is not set up yet"); const r = await sendReport(origin(req), base()); return r.sent ? json({ ok: true }) : fail(r.why || "send failed", 502); }
+        if (typeof b.enabled === "boolean") await setMorning(b);
+      }
+      return json({ report: await buildReport(), settings: await morningSettings(), mail: await mailStatus() });
+    }
 
     // turn a quote into an invoice
     if (route === "invoices" && id === "from-quote" && method === "POST") {
