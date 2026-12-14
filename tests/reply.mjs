@@ -1,0 +1,30 @@
+import "./mockfetch.mjs";
+import fs from "node:fs";
+const { TENANT } = await import("../netlify/lib/core.mjs");
+const N = await import("../netlify/lib/notify.mjs");
+let ok = 0, bad = 0; const t = (n, c) => { c ? ok++ : bad++; console.log((c ? "✅ " : "❌ ") + n); };
+const mails = () => { try { return fs.readFileSync("/tmp/mail.log", "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)); } catch { return []; } };
+const lead = { name: "Moshe Cohen", email: "moshe@example.com", phone: "7185550101", need: "New system", service: "Cameras" };
+await TENANT.run({ t: "" }, async () => {
+  try { fs.unlinkSync("/tmp/mail.log"); } catch {}
+  await N.setMail({ key: "re_test", to: "office@test.com", enabled: true });
+  await N.notifyLead(lead, "https://aysecurityny.com");
+  t("no sender yet → only office email", mails().length === 1 && mails()[0].to[0] === "office@test.com");
+  let err = ""; try { await N.setMail({ from: "not an email" }); } catch (e) { err = e.message; } t("bad sender rejected", /valid email/.test(err));
+  await N.setMail({ from: "info@aysecurityny.com" });
+  t("status shows auto-reply on", (await N.mailStatus()).replyOn === true);
+  fs.unlinkSync("/tmp/mail.log"); await N.notifyLead(lead, "https://aysecurityny.com");
+  const m = mails(), c = m.find((x) => x.to[0] === "moshe@example.com"), o = m.find((x) => x.to[0] === "office@test.com");
+  t("customer got the branded email", !!c && /We got your request/.test(c.subject) && c.html.includes("Thank you, Moshe") && c.html.includes("929-392-8260") && c.html.includes("aysecurityny.com") && c.html.includes("icons/app-192.png"));
+  t("sent from the company address, replies go to it", c && c.from === "AY Security <info@aysecurityny.com>" && c.reply_to === "info@aysecurityny.com");
+  t("office still notified, from the company address", o && o.from.includes("info@aysecurityny.com"));
+  fs.unlinkSync("/tmp/mail.log"); await N.notifyLead({ name: "No mail", phone: "1" }, "https://x");
+  t("no customer email → only office", mails().length === 1);
+  t("customer text is escaped", !N.customerReplyHtml({ name: "<b>x", message: "<script>" }, {}, "").includes("<script>"));
+  await N.setMail({ autoReply: false }); fs.unlinkSync("/tmp/mail.log"); await N.notifyLead(lead, "https://x");
+  t("auto-reply off → only office", mails().length === 1);
+  fs.unlinkSync("/tmp/mail.log"); const r = await N.autoReply({ name: "Sample" }, "https://x", true);
+  t("preview goes to the office address", r.sent && mails()[0].to[0] === "office@test.com");
+});
+await TENANT.run({ t: "acme" }, async () => { t("other companies: no auto-reply yet", (await N.autoReply(lead, "https://x")).sent === false); });
+console.log(`\n${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0);

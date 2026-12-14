@@ -9,7 +9,7 @@ import {
   loadAuth, adminReady, setupAdminPassword, checkAdminPassword, TENANT, tenant, tget, tset,
 } from "../lib/core.mjs";
 import { assist, aiStatus, setAiKey } from "../lib/assist.mjs";
-import { notifyLead, mailStatus, setMail, sendMail } from "../lib/notify.mjs";
+import { notifyLead, mailStatus, setMail, sendMail, autoReply } from "../lib/notify.mjs";
 import { buildReport, sendReport, morningSettings, setMorning } from "../lib/morning.mjs";
 
 export const config = { path: "/api/*" };
@@ -777,7 +777,8 @@ async function handle(req) {
       if (method === "POST") {
         const b = await body(req);
         if (b.test) { const st = await mailStatus(); if (!st.on) return fail("email is not set up yet"); const r = await sendMail("Test – new inquiries will arrive here", "<p>✓ The office email works. Every new inquiry from the website and the chat will arrive here with a draft quote.</p>"); return r.sent ? json({ ok: true }) : fail(r.why || "send failed", 502); }
-        return json(await setMail(b));
+        if (b.testReply) { const r = await autoReply({ name: "Moshe Cohen", phone: "718-555-0101", need: "New system", service: "Cameras", area: "Boro Park", message: "Looking for 4 cameras for my house." }, origin(req), true); return r.sent ? json({ ok: true }) : fail(r.why || "send failed", 502); }
+        try { return json(await setMail(b)); } catch (e) { return fail(e.message); }
       }
       return json(await mailStatus());
     }
