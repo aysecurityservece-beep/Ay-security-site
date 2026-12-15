@@ -44,9 +44,14 @@
 .cov-step h3{font-size:clamp(22px,3vw,30px);line-height:1.15;color:#fff;margin:0 0 8px}
 .cov-step p{color:var(--muted);font-size:17px;margin:0;max-width:30em}
 .cov-dots{display:flex;gap:8px;margin-top:22px}.cov-dots i{width:28px;height:4px;border-radius:2px;background:var(--line);transition:background .3s}.cov-dots i.on{background:var(--gold)}
-.cov-ph{position:relative;aspect-ratio:4/3;max-height:70vh;width:100%;border-radius:18px;overflow:hidden;background:#000;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 2px #c9a24a}
-.cov-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.12);transition:opacity .8s ease,transform 6s ease-out}
-.cov-ph img.on{opacity:1;transform:scale(1)}
+.cov-ph{position:relative;aspect-ratio:1078/1220;width:min(100%,calc(72vh*.884));margin-inline:auto;border-radius:18px;overflow:hidden;background:#000;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 2px #c9a24a}
+.cov-ph img,.cov-ph svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cov-ph img{filter:brightness(.78) saturate(1.05);animation:kb 14s ease-in-out infinite alternate;transform-origin:50% 60%}
+@keyframes kb{to{transform:scale(1.06)}}
+.cov-ph svg{transform-origin:50% 60%;animation:kb 14s ease-in-out infinite alternate}
+.beam{fill:url(#cg)}
+.lay{opacity:0;transition:opacity .7s ease}.lay.on{opacity:1}
+.lay .ico{filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
 .hud{position:absolute;inset:0;pointer-events:none;font:700 13px/1 "DM Sans",system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);direction:ltr}
 .hud span{position:absolute;top:16px;background:rgba(6,19,48,.55);padding:6px 10px;border-radius:999px}
 .hud .rec{left:16px;display:flex;align-items:center;gap:6px}.hud .rec i{width:9px;height:9px;border-radius:50%;background:#ff5a5a;animation:blink 1.2s infinite}
@@ -56,10 +61,10 @@
 @keyframes blink{50%{opacity:.2}}
 .hud::after{content:"";position:absolute;left:0;right:0;height:30%;background:linear-gradient(180deg,transparent,rgba(212,176,106,.10),transparent);animation:scan 4s linear infinite}
 @keyframes scan{from{top:-30%}to{top:100%}}
-@media (max-width:760px){.cov .wrap{grid-template-columns:1fr;gap:10px;padding-top:56px}.cov h2{margin-bottom:12px}.cov-ph{max-height:44vh}}
+@media (max-width:760px){.cov .wrap{grid-template-columns:1fr;gap:10px;padding-top:56px}.cov h2{margin-bottom:12px}.cov-stage{align-items:flex-start}.cov .wrap{padding-top:184px!important}.cov-ph{width:min(100%,calc(34vh*.884))}.cov-dots{margin-top:12px}.cov h2{font-size:30px}.cov-step p{font-size:15px}}
 .rv{opacity:0;transform:translateY(34px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
 .rv.in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.hero-b>.wrap{opacity:1;transform:none}.cov{height:auto}.cov-stage{position:static;height:auto;padding:60px 0}.cov-step{grid-area:auto;opacity:1;transform:none;margin-bottom:18px}.cov-ph img{transition:none}.cov-dots{display:none}}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.hero-b>.wrap{opacity:1;transform:none}.cov{height:auto}.cov-stage{position:static;height:auto;padding:60px 0}.cov-step{grid-area:auto;opacity:1;transform:none;margin-bottom:18px}.lay{opacity:1;transition:none}.cov-dots{display:none}}
 </style>
 </head><body>
 <title>AY Security</title>
@@ -594,10 +599,19 @@ section[id]{scroll-margin-top:130px}
       <div class="cov-dots"><i class="on"></i><i></i><i></i><i></i></div>
     </div>
     <div class="cov-ph" aria-hidden="true">
-      <img class="on" src="img/job3.jpg" alt="" loading="lazy" style="object-position:50% 40%">
-      <img src="img/work-cams.jpg" alt="" loading="lazy">
-      <img src="img/job9.jpg" alt="" loading="lazy">
-      <img src="img/svc4.jpg" alt="" loading="lazy">
+      <img src="img/house-cover.jpg" alt="" loading="lazy">
+      <svg viewBox="0 0 1078 1220" preserveAspectRatio="xMidYMid slice">
+        <defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd56b" stop-opacity=".85"/><stop offset="1" stop-color="#ffd56b" stop-opacity=".18"/></linearGradient></defs>
+        <g data-s="0" class="lay"><path class="beam" d="M450 524 L280 960 L640 960Z"/><path class="beam" d="M740 504 L590 960 L980 960Z"/>
+          <g transform="translate(698 640)"><circle r="30" fill="none" stroke="#f0cf7d" stroke-width="5"><animate attributeName="r" values="18;44;18" dur="1.8s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0;1" dur="1.8s" repeatCount="indefinite"/></circle></g></g>
+        <g data-s="1" class="lay"><path class="beam" d="M62 462 L0 1220 L640 1220Z"/>
+          <g transform="translate(62 462)"><rect x="-26" y="-18" width="52" height="36" rx="8" fill="#f3f1ea" stroke="#0a1c42" stroke-width="3"/><circle r="10" fill="#0a1c42"/></g>
+          <path class="beam" d="M1060 470 L1078 1220 L560 1220Z"/>
+          <g transform="translate(1050 470)"><rect x="-26" y="-18" width="52" height="36" rx="8" fill="#f3f1ea" stroke="#0a1c42" stroke-width="3"/><circle r="10" fill="#0a1c42"/></g></g>
+        <g data-s="2" class="lay"><g transform="translate(395 492)"><circle r="26" fill="none" stroke="#ff5a5a" stroke-width="4"><animate attributeName="r" values="12;34;12" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0;1" dur="1.6s" repeatCount="indefinite"/></circle><circle r="11" fill="#ff5a5a" stroke="#fff" stroke-width="3"/></g><g transform="translate(532 472)"><circle r="26" fill="none" stroke="#ff5a5a" stroke-width="4"><animate attributeName="r" values="12;34;12" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0;1" dur="1.6s" repeatCount="indefinite"/></circle><circle r="11" fill="#ff5a5a" stroke="#fff" stroke-width="3"/></g><g transform="translate(832 440)"><circle r="26" fill="none" stroke="#ff5a5a" stroke-width="4"><animate attributeName="r" values="12;34;12" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0;1" dur="1.6s" repeatCount="indefinite"/></circle><circle r="11" fill="#ff5a5a" stroke="#fff" stroke-width="3"/></g><g transform="translate(232 180)"><circle r="26" fill="none" stroke="#ff5a5a" stroke-width="4"><animate attributeName="r" values="12;34;12" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0;1" dur="1.6s" repeatCount="indefinite"/></circle><circle r="11" fill="#ff5a5a" stroke="#fff" stroke-width="3"/></g>
+          <g transform="translate(1010 395)"><rect x="-30" y="-34" width="60" height="68" rx="10" fill="#f3f1ea" stroke="#0a1c42" stroke-width="3"/><circle r="14" fill="#ff5a5a"><animate attributeName="opacity" values="1;.25;1" dur=".8s" repeatCount="indefinite"/></circle></g></g>
+        <g data-s="3" class="lay"><g transform="translate(310 620)" class="ico"><circle r="46" fill="rgba(6,19,48,.72)" stroke="#d4b06a" stroke-width="3"/><g stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"><path d="M-24 -6q24-22 48 0"/><path d="M-14 6q14-13 28 0"/></g><circle cy="18" r="5" fill="#fff"/></g><g transform="translate(344 150)" class="ico"><circle r="46" fill="rgba(6,19,48,.72)" stroke="#d4b06a" stroke-width="3"/><g stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"><path d="M-24 -6q24-22 48 0"/><path d="M-14 6q14-13 28 0"/></g><circle cy="18" r="5" fill="#fff"/></g><g transform="translate(950 610)" class="ico"><circle r="46" fill="rgba(6,19,48,.72)" stroke="#d4b06a" stroke-width="3"/><circle r="24" fill="#f3f1ea"/><circle r="10" fill="none" stroke="#b9bcc4" stroke-width="3"/><circle cx="14" cy="-14" r="5" fill="#ff5a5a"><animate attributeName="opacity" values="1;.2;1" dur="1s" repeatCount="indefinite"/></circle></g><g transform="translate(640 110)" class="ico"><circle r="46" fill="rgba(6,19,48,.72)" stroke="#d4b06a" stroke-width="3"/><circle r="24" fill="#f3f1ea"/><circle r="10" fill="none" stroke="#b9bcc4" stroke-width="3"/><circle cx="14" cy="-14" r="5" fill="#ff5a5a"><animate attributeName="opacity" values="1;.2;1" dur="1s" repeatCount="indefinite"/></circle></g></g>
+      </svg>
       <div class="hud"><span class="rec"><i></i>REC</span><span class="cam">CAM 01</span><span class="clk"></span><b></b><b></b><b></b><b></b></div>
     </div>
   </div></div></section>
@@ -1169,7 +1183,7 @@ fetch("/api/products").then(r=>r.ok?r.json():null).then(list=>{if(Array.isArray(
 var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var bar=document.createElement('div');bar.id='sfxbar';document.body.appendChild(bar);
 var hero=document.querySelector('.hero-b'),cov=document.getElementById('coverage');
-var steps=cov?[].slice.call(cov.querySelectorAll('.cov-step')):[],dots=cov?[].slice.call(cov.querySelectorAll('.cov-dots i')):[],parts=cov?[].slice.call(cov.querySelectorAll('.cov-ph img')):[],clk=cov&&cov.querySelector('.clk');
+var steps=cov?[].slice.call(cov.querySelectorAll('.cov-step')):[],dots=cov?[].slice.call(cov.querySelectorAll('.cov-dots i')):[],parts=cov?[].slice.call(cov.querySelectorAll('.cov-ph [data-s]')):[],clk=cov&&cov.querySelector('.clk');
 function pad(n){return(n<10?'0':'')+n}
 if(clk){var up=function(){var d=new Date();clk.textContent=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'  '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};up();setInterval(up,1000)}
 function cl(x){return Math.min(1,Math.max(0,x))}
@@ -1187,7 +1201,7 @@ function tick(){
       if(i!==lastI){lastI=i;
         steps.forEach(function(s,k){s.classList.toggle('on',reduce||k===i)});
         dots.forEach(function(d,k){d.classList.toggle('on',k<=i)});
-        parts.forEach(function(e,k){e.classList.toggle('on',k===i)});
+        parts.forEach(function(e){e.classList.toggle('on',+e.dataset.s<=i)});
       }
     }
   }
