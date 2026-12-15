@@ -27,6 +27,9 @@
 .leafbar select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid #c9d4ea;background:#fff;color:var(--ink);min-height:44px;color-scheme:light}
 .leafbar .allbtn{font:inherit;font-weight:700;color:var(--ink);background:#fff;border:1px solid #c9d4ea;border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
 @media(max-width:600px){.tiles2{grid-template-columns:1fr 1fr;gap:10px}.tile2 .tp{height:110px}.tile2 .tb{padding:10px 12px;flex-wrap:wrap;gap:2px}.tile2 b{font-size:15px;flex-basis:100%}.tile2 .ar{display:none}}
+.cov-ph .cov-gal{left:10px;right:10px;bottom:46px;padding:22px 10px 10px;border-radius:14px;background:rgba(6,14,32,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(212,176,106,.5)}
+.cov-ph .cov-gal .cg-t{position:absolute;top:5px;left:12px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#d4b06a;font-weight:700}
+.cov-ph .cov-gal img{border:0!important;border-radius:6px!important;box-shadow:none!important;background:#fff}
 </style><style id="scrollfx">#sfxbar{position:fixed;top:0;left:0;right:0;height:3px;background:var(--goldg);transform-origin:0 50%;transform:scaleX(0);z-index:9999;pointer-events:none}
 [dir=rtl] #sfxbar{transform-origin:100% 50%}
 .hero-b{background-size:auto,calc(100% + var(--hz,0)*12%) auto}
@@ -53,7 +56,8 @@
 .lay{opacity:0;transition:opacity .7s ease}.lay.on{opacity:1}
 .cov-gal{position:absolute;left:12px;right:12px;bottom:50px;display:flex;gap:6px;justify-content:center;z-index:2;transform:translateY(16px);transition:opacity .7s,transform .7s}.cov-gal.on{transform:none}
 .cov-ph .cov-gal img{position:static;inset:auto;flex:none;height:clamp(40px,min(9vh,13vw),90px);width:auto;aspect-ratio:3/4;object-fit:cover;border-radius:8px;border:2px solid #d4b06a;animation:none;filter:none;box-shadow:0 6px 16px rgba(0,0,0,.5)}
-.lay .ico{filter:drop-shadow(0 5px 6px rgba(0,0,0,.55))}
+.lay .ico{filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+.cov-ph svg{filter:brightness(.8) saturate(.85) contrast(.97)}
 .hud{position:absolute;inset:0;pointer-events:none;font:700 13px/1 "DM Sans",system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);direction:ltr}
 .hud span{position:absolute;top:16px;background:rgba(6,19,48,.55);padding:6px 10px;border-radius:999px}
 .hud .rec{left:16px;display:flex;align-items:center;gap:6px}.hud .rec i{width:9px;height:9px;border-radius:50%;background:#ff5a5a;animation:blink 1.2s infinite}
@@ -603,12 +607,11 @@ section[id]{scroll-margin-top:130px}
     <div class="cov-ph" aria-hidden="true">
       <img src="img/house-cover.jpg" alt="" loading="lazy">
       <svg viewBox="0 0 881 960" preserveAspectRatio="xMidYMid slice">
-        <g data-s="0" class="lay"><g transform="translate(345 552)" class="ico"><image href="img/hc-cam.png" x="-42.0" y="-35.5" width="84" height="71"/></g><g transform="translate(495 552) scale(-1 1)" class="ico"><image href="img/hc-cam.png" x="-42.0" y="-35.5" width="84" height="71"/></g><g transform="translate(470 655)" class="ico"><image href="img/hc-icom.png" x="-20" y="-36" width="40" height="72"/></g></g>
-        <g data-s="1" class="lay"><g transform="translate(44 538)" class="ico"><image href="img/hc-cam.png" x="-42.0" y="-35.5" width="84" height="71"/></g><g transform="translate(798 552) scale(-1 1)" class="ico"><image href="img/hc-cam.png" x="-42.0" y="-35.5" width="84" height="71"/></g><g transform="translate(210 300)" class="ico"><image href="img/hc-cam.png" x="-42.0" y="-35.5" width="84" height="71"/></g><g transform="translate(660 300) scale(-1 1)" class="ico"><image href="img/hc-cam.png" x="-42.0" y="-35.5" width="84" height="71"/></g></g>
-        <g data-s="2" class="lay"><g transform="translate(82 455)" class="ico"><image href="img/hc-keypad.png" x="-28" y="-38" width="56" height="76"/></g></g>
-        <g data-s="3" class="lay"><g transform="translate(282 232)" class="ico"><image href="img/hc-ap.png" x="-30" y="-30" width="60" height="60"/></g><g transform="translate(430 395)" class="ico"><image href="img/hc-ap.png" x="-30" y="-30" width="60" height="60"/></g><g transform="translate(597 604)" class="ico"><image href="img/hc-ap.png" x="-30" y="-30" width="60" height="60"/></g><g transform="translate(615 248)" class="ico"><image href="img/hc-smoke.png" x="-26" y="-26" width="52" height="52"/></g><g transform="translate(145 386)" class="ico"><image href="img/hc-smoke.png" x="-26" y="-26" width="52" height="52"/></g></g>
+        <g data-s="0" class="lay"><g transform="translate(428 532) scale(0.46 0.46)" class="ico"><image href="img/hc-cam.png" x="-42.0" y="-35.5" width="84" height="71"/></g><g transform="translate(468 662) scale(0.5)" class="ico"><image href="img/hc-icom.png" x="-20.0" y="-36.0" width="40" height="72"/></g></g>
+        <g data-s="1" class="lay"><g transform="translate(92 378) scale(-0.46 0.46)" class="ico"><image href="img/hc-cam.png" x="-42.0" y="-35.5" width="84" height="71"/></g><g transform="translate(800 382) scale(0.46 0.46)" class="ico"><image href="img/hc-cam.png" x="-42.0" y="-35.5" width="84" height="71"/></g><g transform="translate(52 552) scale(-0.46 0.46)" class="ico"><image href="img/hc-cam.png" x="-42.0" y="-35.5" width="84" height="71"/></g></g>
+        <g data-s="2" class="lay"><g transform="translate(176 200) scale(-0.46 0.46)" class="ico"><image href="img/hc-cam.png" x="-42.0" y="-35.5" width="84" height="71"/></g><g transform="translate(690 200) scale(0.46 0.46)" class="ico"><image href="img/hc-cam.png" x="-42.0" y="-35.5" width="84" height="71"/></g><g transform="translate(396 664) scale(0.42)" class="ico"><image href="img/hc-keypad.png" x="-28.0" y="-38.0" width="56" height="76"/></g></g>
       </svg>
-      <div class="lay cov-gal" data-s="3"><img src="img/fire-panel.jpg" alt="" loading="lazy"><img src="img/fire-horn.jpg" alt="" loading="lazy"><img src="img/fire-pull.jpg" alt="" loading="lazy"><img src="img/fire-det.jpg" alt="" loading="lazy"><img src="img/fire-ext.jpg" alt="" loading="lazy"></div>
+      <div class="lay cov-gal" data-s="3"><span class="cg-t">Inside</span><img src="img/fire-panel.jpg" alt="" loading="lazy"><img src="img/fire-horn.jpg" alt="" loading="lazy"><img src="img/fire-pull.jpg" alt="" loading="lazy"><img src="img/fire-det.jpg" alt="" loading="lazy"><img src="img/fire-ext.jpg" alt="" loading="lazy"></div>
       <div class="hud"><span class="rec"><i></i>REC</span><span class="cam">CAM 01</span><span class="clk"></span><b></b><b></b><b></b><b></b></div>
     </div>
   </div></div></section>
