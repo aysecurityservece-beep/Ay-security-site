@@ -1081,24 +1081,22 @@ document.getElementById("sendOrder").addEventListener("click",()=>{
   if(!ids.length){msg.textContent=d.empty;document.getElementById("orderOut").hidden=false;return;}
   if(!name||!ph){document.getElementById("orderOut").hidden=false;msg.textContent=d.need_name;return;}
   const txt=["AY Security order","Name: "+name,"Phone: "+ph,"",...ids.map(id=>{const p=P.find(x=>x.id===id);return `${cart[id]} x ${p.brand} ${p.name} - ${p.price==null?"price on request":money(p.price*cart[id])}`}),"","Equipment total: "+money(tot),"(Installation to be quoted)"].join("\n");
-  document.getElementById("orderText").value=txt;saveLead({kind:"order",name,phone:ph,items:ids.map(id=>{const p=P.find(x=>x.id===id);return cart[id]+" x "+p.brand+" "+p.name}).join("\n")});
+  document.getElementById("orderText").value=txt;saveLead({kind:"order",name,phone:ph,items:ids.map(id=>{const p=P.find(x=>x.id===id);return cart[id]+" x "+p.brand+" "+p.name}).join("\n")}).catch(()=>{});
   document.getElementById("waLink").href="https://wa.me/19293928260?text="+encodeURIComponent(txt);
   document.getElementById("orderOut").hidden=false;msg.textContent="";
-  mailLead("New online order - "+name,{name,phone:ph,order:txt}).catch(()=>{});
 });
 
-const MAIL="https://formsubmit.co/ajax/aysecurityservece@gmail.com";
-function saveLead(o){try{fetch("/api/leads",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({lang},o)),keepalive:true}).catch(()=>{})}catch(e){}}
-function mailLead(subject,fields){saveLead(Object.assign({kind:"quote"},fields));return fetch(MAIL,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(Object.assign({_subject:subject,_template:"table",_captcha:"false",source:"Website ("+lang+")"},fields))}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(j&&j.success===false)throw 0})}
+// one place for every website request: saved in the office (CRM), which emails the office alert and the customer reply
+function saveLead(o){return fetch("/api/leads",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({lang},o)),keepalive:true}).then(r=>{if(!r.ok)throw 0;return r.json()})}
 document.getElementById("qform").addEventListener("submit",e=>{
-  e.preventDefault();const d=T[lang],out=document.getElementById("qOut"),btn=document.getElementById("qSend");
+  e.preventDefault();const d=T[lang],out=document.getElementById("qOut"),btn=document.getElementById("qSend");if(btn.disabled)return;
   qSvc.value=[...document.querySelectorAll(".svcchip:not(.needchip)[aria-pressed=\"true\"]")].map(b=>b.dataset.v).join(", ");
   const f={name:qName.value.trim(),phone:qPhone.value.trim(),area:qArea.value,service:qSvc.value,need:(document.querySelector(".needchip[aria-pressed=\"true\"]")||{}).dataset?.n||"",message:qMsg.value.trim()};
   out.hidden=false;
   if(!f.name||!f.phone){out.textContent=d.q_need;return}
   btn.disabled=true;btn.textContent=d.q_sending;
   const wa="https://wa.me/19293928260?text="+encodeURIComponent(["AY Security - quote request","Name: "+f.name,"Phone: "+f.phone,"Area: "+f.area,"Service: "+f.service,f.message].join("\n"));
-  mailLead("New quote request - "+f.service+" - "+f.area,f).then(()=>{out.textContent=d.q_ok;e.target.reset()}).catch(()=>{out.textContent=d.q_err+" ";const a=document.createElement("a");a.href=wa;a.target="_blank";a.rel="noopener";a.textContent="WhatsApp 929-392-8260";out.appendChild(a)}).finally(()=>{btn.disabled=false;btn.textContent=d.q_send});
+  saveLead(Object.assign({kind:"quote"},f)).then(()=>{out.textContent=d.q_ok;e.target.reset()}).catch(()=>{out.textContent=d.q_err+" ";const a=document.createElement("a");a.href=wa;a.target="_blank";a.rel="noopener";a.textContent="WhatsApp 929-392-8260";out.appendChild(a)}).finally(()=>{btn.disabled=false;btn.textContent=d.q_send});
 });
 document.getElementById("copyOrder").addEventListener("click",()=>{
   const ta=document.getElementById("orderText"),msg=document.getElementById("orderMsg");

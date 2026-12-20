@@ -198,6 +198,10 @@ async function handle(req) {
       if (!lead.name && !lead.phone) return fail("name or phone required");
       Object.assign(lead, { id: uid(), created: now(), status: "new", kind: lead.kind === "order" ? "order" : "quote" });
       const list = await readList("leads");
+      // same request sent again within 2 minutes (double tap, retry): keep one lead and one set of emails
+      const same = (x) => x.kind === lead.kind && String(x.phone || "") === String(lead.phone || "") && String(x.name || "") === String(lead.name || "") && String(x.message || "") === String(lead.message || "") && String(x.items || "") === String(lead.items || "");
+      const dup = list.slice(0, 50).find((x) => same(x) && Date.now() - Date.parse(x.created) < 120000);
+      if (dup) return json({ ok: true, id: dup.id });
       list.unshift(lead);
       await writeList("leads", list.slice(0, 5000));
       await notifyLead(lead, origin(req));
