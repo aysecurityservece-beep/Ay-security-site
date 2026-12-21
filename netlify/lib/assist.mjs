@@ -6,15 +6,11 @@ import { tget, tset, tenant, readList, writeList, uid, now, clean, normPhone } f
 
 const MODEL = process.env.AI_MODEL || "claude-haiku-5-5";
 const MAX_TURNS = 30;
+const DAILY_SITE_REPLIES = 200;
 
-export async function aiKey() {
-  const s = (await tget("secret-ai")) || {};
-  if (s.key) return s.key;
-  return tenant() && !s.shared ? "" : process.env.ANTHROPIC_API_KEY || "";
-}
 export async function aiStatus() {
   const s = (await tget("secret-ai")) || {};
-  return { on: !!(await aiKey()), fromEnv: !s.key && !!process.env.ANTHROPIC_API_KEY, model: MODEL, enabled: s.enabled !== false };
+  return { on: (await aiRoutes()).length > 0, fromEnv: !s.key && !!process.env.ANTHROPIC_API_KEY, model: MODEL, enabled: s.enabled !== false };
 }
 export async function setAiKey(key, enabled) {
   const s = (await tget("secret-ai")) || {};
@@ -46,18 +42,44 @@ Your job: help quickly and kindly. Reply in the customer's language (English, Yi
 5. You are an automated assistant of AY Security. If asked whether you are a person, say honestly that you are the company's virtual assistant and a team member can call them.`;
 }
 
-async function callClaude(key, system, messages) {
-  // Netlify AI Gateway injects its own key plus ANTHROPIC_BASE_URL; that key only works on that address.
-  // A key pasted in the office is a regular Anthropic key and goes to Anthropic directly.
-  const base = key === process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_BASE_URL ? process.env.ANTHROPIC_BASE_URL.replace(/\/+$/, "") : "https://api.anthropic.com";
-  const r = await fetch(base + "/v1/messages", {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify({ model: MODEL, max_tokens: 700, system, messages }),
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j?.error?.message || "assistant unavailable (" + r.status + ")");
-  return (j.content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
+// Where answers come from, in order:
+// 1. Netlify AI Gateway (owner's choice, Dec 21 2026): paid with the Netlify credits, no key to manage.
+// 2. A regular Anthropic key pasted in the office or set in Netlify.
+// Other companies use the gateway only when the main office shares it with them.
+const gatewayUrl = () => (process.env.NETLIFY_AI_GATEWAY_KEY && (process.env.NETLIFY_AI_GATEWAY_BASE_URL || process.env.NETLIFY_AI_GATEWAY_URL) || "").replace(/\/+$/, "");
+async function aiRoutes() {
+  const s = (await tget("secret-ai")) || {}, own = !tenant(), out = [], env = process.env, gw = gatewayUrl();
+  if (own || s.shared) {
+    if (gw) out.push({ name: "gateway", url: gw + (/\/anthropic$/.test(gw) ? "" : "/anthropic"), headers: { authorization: "Bearer " + env.NETLIFY_AI_GATEWAY_KEY, "x-api-key": env.NETLIFY_AI_GATEWAY_KEY } });
+    if (env.ANTHROPIC_API_KEY && env.ANTHROPIC_BASE_URL) out.push({ name: "gateway-env", url: env.ANTHROPIC_BASE_URL.replace(/\/+$/, ""), headers: { "x-api-key": env.ANTHROPIC_API_KEY } });
+    else if (env.ANTHROPIC_API_KEY) out.push({ name: "env-key", url: "https://api.anthropic.com", headers: { "x-api-key": env.ANTHROPIC_API_KEY } });
+  }
+  if (s.key) out.push({ name: "office-key", url: "https://api.anthropic.com", headers: { "x-api-key": s.key } });
+  return out;
+}
+
+// what happened last, by route and HTTP status only (no keys, no customer text); shown at /api/health
+export const aiLast = () => tget("ai-last");
+
+async function callClaude(system, messages) {
+  const tried = [];
+  for (const t of await aiRoutes()) {
+    try {
+      const r = await fetch(t.url + "/v1/messages", {
+        method: "POST",
+        headers: { "content-type": "application/json", "anthropic-version": "2023-06-01", ...t.headers },
+        body: JSON.stringify({ model: MODEL, max_tokens: 700, system, messages }),
+        signal: AbortSignal.timeout(12000),
+      });
+      const j = await r.json().catch(() => ({}));
+      const text = r.ok ? (j.content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n").trim() : "";
+      tried.push(t.name + ":" + r.status);
+      if (text) { await tset("ai-last", { ok: true, tried, at: now(), use: j.usage && [j.usage.input_tokens, j.usage.output_tokens] }); return text; }
+      console.error("assistant AI", t.name, r.status, j?.error?.message || "empty answer");
+    } catch (e) { tried.push(t.name + ":" + e.name); console.error("assistant AI", t.name, e.message); }
+  }
+  await tset("ai-last", { ok: false, tried, at: now() });
+  throw new Error("no AI route answered");
 }
 
 const FALLBACK = {
@@ -130,13 +152,15 @@ export async function assist({ kind, chatId, text, lang, client, tech, job, ip, 
   c.messages.push({ role: "user", content: text, at: now() });
   c.updated = now();
 
-  const key = (await aiStatus()).enabled ? await aiKey() : "";
+  // keep an unusual day from using up the credits that also pay for website updates
+  const today = now().slice(0, 10), usedToday = kind === "site" ? chats.filter((x) => x.kind === "site" && String(x.updated || "").startsWith(today)).reduce((n, x) => n + x.messages.filter((m) => m.role === "assistant" && String(m.at).startsWith(today)).length, 0) : 0;
+  const st = await aiStatus(), useAI = st.enabled && st.on && usedToday < DAILY_SITE_REPLIES;
   let reply = "", action = null;
-  if (key) {
+  if (useAI) {
     const ctx = { client, techName: tech?.name, job, brand };
     const msgs = c.messages.map((m) => ({ role: m.role, content: m.content }));
     // if the AI is down, fall through to the built-in answers below: a customer never gets an error
-    try { reply = await callClaude(key, systemPrompt(kind, ctx), msgs); } catch (e) { console.error("assistant AI failed:", e.message); }
+    try { reply = await callClaude(systemPrompt(kind, ctx), msgs); } catch (e) { console.error("assistant AI failed:", e.message); }
     const m = reply.match(/\[\[(OPEN|TICKET)\|([^\]]*)\]\]\s*$/);
     if (m) {
       reply = reply.slice(0, m.index).trim();

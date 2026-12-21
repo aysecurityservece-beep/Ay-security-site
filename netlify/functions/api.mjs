@@ -8,7 +8,7 @@ import {
   paymentsOn, stripe, verifyStripe, runMonitor,
   loadAuth, adminReady, setupAdminPassword, checkAdminPassword, TENANT, tenant, tget, tset,
 } from "../lib/core.mjs";
-import { assist, aiStatus, setAiKey } from "../lib/assist.mjs";
+import { assist, aiStatus, setAiKey, aiLast } from "../lib/assist.mjs";
 import { notifyLead, mailStatus, setMail, sendMail, autoReply } from "../lib/notify.mjs";
 import { buildReport, sendReport, morningSettings, setMorning } from "../lib/morning.mjs";
 
@@ -130,7 +130,7 @@ async function handle(req) {
       const token = await TENANT.run({ t: slug, brand: t }, async () => { await loadAuth(); await setupAdminPassword(pw); return makeToken("admin"); });
       return json({ ok: true, url: `/t/${slug}/admin/`, token, slug });
     }
-    if (route === "health") return json({ ok: true, admin: adminReady(), payments: paymentsOn(), ai: await aiStatus().then((a) => a.on && a.enabled) });
+    if (route === "health") return json({ ok: true, admin: adminReady(), payments: paymentsOn(), ai: await aiStatus().then((a) => a.on && a.enabled), aiLast: tenant() ? undefined : await aiLast() });
 
     // AY Security assistant: website visitors, signed-in clients and technicians
     if (route === "assist" && method === "POST") {
