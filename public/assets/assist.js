@@ -26,7 +26,11 @@
   let chat = ""; try { chat = sessionStorage.getItem(key) || ""; } catch (e) {}
   const b = document.createElement("button"); b.className = "ayc-b"; b.type = "button";
   const p = document.createElement("div"); p.className = "ayc-p"; p.hidden = true; p.setAttribute("role", "dialog");
-  document.body.append(b, p);
+  const live = document.createElement("div"); live.setAttribute("aria-live", "polite"); live.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)";
+  document.body.append(b, p, live);
+  let opener = null;
+  const close = () => { p.hidden = true; b.hidden = false; const o = opener && opener.isConnected && opener.offsetParent ? opener : b; o.focus(); };
+  p.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } });
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let log = []; try { log = JSON.parse(sessionStorage.getItem(key + "-log") || "[]"); } catch (e) {}
   const save = () => { try { sessionStorage.setItem(key, chat); sessionStorage.setItem(key + "-log", JSON.stringify(log.slice(-60))); } catch (e) {} };
@@ -36,13 +40,13 @@
     const l0 = L(), rtl = C.lang() !== "en";
     const l = TEN ? Object.fromEntries(Object.entries(l0).map(([k, v]) => [k, Array.isArray(v) ? v : String(v).replaceAll("AY Security", BN).replaceAll("929-392-8260", "")])) : l0;
     b.innerHTML = `<i></i>💬 ${esc(l.btn)}`;
-    p.dir = rtl ? "rtl" : "ltr";
-    p.innerHTML = `<div class="ayc-h"><img src="${TEN ? (window.UI && UI.BRAND && UI.BRAND.logo) || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230f2552'/%3E%3C/svg%3E" : "/logo.jpg"}" alt=""><div><b>${esc(l.title)}</b><small>${esc(l.sub)}</small></div><button class="ayc-x" type="button" aria-label="close">×</button></div>
+    p.dir = rtl ? "rtl" : "ltr"; p.setAttribute("aria-label", l.btn);
+    p.innerHTML = `<div class="ayc-h"><img src="${TEN ? (window.UI && UI.BRAND && UI.BRAND.logo) || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230f2552'/%3E%3C/svg%3E" : "/logo.jpg"}" alt=""><div><b>${esc(l.title)}</b><small>${esc(l.sub)}</small></div><button class="ayc-x" type="button" aria-label="${{ en: "Close", he: "סגירה", yi: "פארמאכן" }[C.lang()] || "Close"}">×</button></div>
       <div class="ayc-m">${[{ r: "a", t: l.hi }, ...log].map((m) => `<div class="${m.r}">${esc(m.t)}</div>`).join("")}</div>
       ${log.length ? "" : `<div class="ayc-q">${l.q.map((q) => `<button type="button">${esc(q)}</button>`).join("")}</div>`}
-      <form class="ayc-f"><textarea rows="1" placeholder="${esc(l.ph)}"></textarea><button type="submit">${esc(l.send)}</button></form>`;
+      <form class="ayc-f"><textarea rows="1" placeholder="${esc(l.ph)}" aria-label="${esc(l.ph)}"></textarea><button type="submit">${esc(l.send)}</button></form>`;
     const m = p.querySelector(".ayc-m"); m.scrollTop = m.scrollHeight;
-    p.querySelector(".ayc-x").onclick = () => { p.hidden = true; b.hidden = false; };
+    p.querySelector(".ayc-x").onclick = close;
     p.querySelectorAll(".ayc-q button").forEach((q) => (q.onclick = () => send(q.textContent)));
     const ta = p.querySelector("textarea");
     ta.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(ta.value); } };
@@ -59,11 +63,11 @@
       const r = await fetch("/api/assist", { method: "POST", headers: { "content-type": "application/json", ...(TEN ? { "x-tenant": TEN } : {}), ...(tok ? { authorization: "Bearer " + tok } : {}) }, body: JSON.stringify({ chat, text, lang: C.lang(), job: C.job() }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "");
-      chat = j.chat; log.push({ r: "a", t: j.reply }); if (j.opened) log.push({ r: "s", t: L().opened });
-    } catch (e) { log.push({ r: "a", t: L().err }); }
+      chat = j.chat; log.push({ r: "a", t: j.reply }); live.textContent = j.reply; if (j.opened) log.push({ r: "s", t: L().opened });
+    } catch (e) { log.push({ r: "a", t: L().err }); live.textContent = L().err; }
     busy = false; save(); draw(); setTimeout(() => { const ta = p.querySelector("textarea"); ta && ta.focus(); }, 50);
   }
-  b.onclick = () => { p.hidden = false; b.hidden = true; draw(); setTimeout(() => p.querySelector("textarea").focus(), 50); };
+  b.onclick = () => { if (p.hidden) opener = document.activeElement; p.hidden = false; b.hidden = true; draw(); setTimeout(() => p.querySelector("textarea").focus(), 50); };
   draw();
   window.AYAssist = { open: (q) => { b.click(); if (q) send(q); }, redraw: draw };
 })();
