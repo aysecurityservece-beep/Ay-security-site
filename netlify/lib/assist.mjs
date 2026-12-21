@@ -23,9 +23,9 @@ export async function setAiKey(key, enabled) {
   await tset("secret-ai", s);
 }
 
-const BIZ_AY = `AY Security Service LLC – low-voltage installer in Brooklyn (Boro Park, Flatbush, Crown Heights) and Monsey, NY.
+const BIZ_AY = `AY Security Service LLC – low-voltage installer in Brooklyn (Boro Park, Flatbush, Crown Heights) and Monsey, NY, and Lakewood, NJ. Also Williamsburg.
 Services: security cameras (Provision-ISR, Hikvision, Dahua, Luminys, Uniview, ENS), recorders (NVR/DVR), video intercoms and door entry (Akuvox), keypads and access control, alarm systems (Napco), fire alarm, PA / speakers (Bogen), internet & Wi-Fi (UniFi, MikroTik). Installation, repair, 24/7 service and monthly camera monitoring plans.
-Phone / WhatsApp: 929-392-8260. Open Sunday–Thursday; closed on Shabbat.`;
+Phone / WhatsApp: 929-392-8260. Service is available 24/6, Sunday through Friday; closed on Shabbos. 1-year warranty on installation. Free visit and price on the spot. The website has a free system planner at aysecurityny.com/planner.`;
 
 function systemPrompt(kind, ctx) {
   const BIZ = ctx.brand ? `${ctx.brand.name} – security systems installer${ctx.brand.area ? " in " + ctx.brand.area : ""}. Services: security cameras, recorders, video intercoms, access control, alarms, fire alarm, PA, internet & Wi-Fi. Phone: ${ctx.brand.phone || "the office"}.` : BIZ_AY;
@@ -47,7 +47,10 @@ Your job: help quickly and kindly. Reply in the customer's language (English, Yi
 }
 
 async function callClaude(key, system, messages) {
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
+  // Netlify AI Gateway injects its own key plus ANTHROPIC_BASE_URL; that key only works on that address.
+  // A key pasted in the office is a regular Anthropic key and goes to Anthropic directly.
+  const base = key === process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_BASE_URL ? process.env.ANTHROPIC_BASE_URL.replace(/\/+$/, "") : "https://api.anthropic.com";
+  const r = await fetch(base + "/v1/messages", {
     method: "POST",
     headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
     body: JSON.stringify({ model: MODEL, max_tokens: 700, system, messages }),
@@ -123,7 +126,7 @@ export async function assist({ kind, chatId, text, lang, client, tech, job, ip, 
     c = { id: uid(), created: now(), kind, lang: lang || "en", messages: [], ip: kind === "site" ? ip : undefined, client: client?.id, tech: tech?.id, name: client?.name || tech?.name || "" };
     chats.unshift(c);
   }
-  if (c.messages.length >= MAX_TURNS * 2) throw new Error("conversation too long – please call 929-392-8260");
+  if (c.messages.length >= MAX_TURNS * 2) throw new Error("conversation too long");
   c.messages.push({ role: "user", content: text, at: now() });
   c.updated = now();
 
@@ -132,19 +135,24 @@ export async function assist({ kind, chatId, text, lang, client, tech, job, ip, 
   if (key) {
     const ctx = { client, techName: tech?.name, job, brand };
     const msgs = c.messages.map((m) => ({ role: m.role, content: m.content }));
-    reply = await callClaude(key, systemPrompt(kind, ctx), msgs);
+    // if the AI is down, fall through to the built-in answers below: a customer never gets an error
+    try { reply = await callClaude(key, systemPrompt(kind, ctx), msgs); } catch (e) { console.error("assistant AI failed:", e.message); }
     const m = reply.match(/\[\[(OPEN|TICKET)\|([^\]]*)\]\]\s*$/);
     if (m) {
       reply = reply.slice(0, m.index).trim();
       const p = m[2].split("|").map((x) => x.trim());
       action = { type: m[1], what: p[0], summary: p[1], name: p[2], phone: p[3], address: p[4] };
     }
+  }
+  if (reply || action) {
+    // answered by the AI
   } else if (kind !== "tech") {
     const L0 = FALLBACK[lang] || FALLBACK.en;
     const L = brand ? Object.fromEntries(Object.entries(L0).map(([k, v]) => [k, v.replaceAll("AY Security", brand.name).replaceAll("929-392-8260", brand.phone || "")])) : L0;
     const phone = (text.match(/\+?\d[\d\s().-]{8,}\d/) || [])[0];
     if (client || phone) { reply = L.got; action = { type: client ? "TICKET" : "OPEN", what: "service", summary: text.slice(0, 200), phone, name: "" }; }
     else reply = L.ask;
+    if (action) c.byRules = true;
   } else {
     reply = techHelp(text);
   }

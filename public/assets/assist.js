@@ -4,9 +4,9 @@
   const TEN = (location.pathname.match(/^\/t\/([a-z0-9-]+)\//) || [])[1] || "";
   const C = Object.assign({ tokenKey: "", lang: () => "en", job: () => "", bottom: 16, side: "start" }, window.AY_ASSIST || {});
   const T = {
-    en: { btn: "Help 24/7", title: "AY Security", sub: "Virtual assistant · replies in seconds", ph: "Type your message…", send: "Send", hi: "Hi! I'm the AY Security assistant. Is something not working (cameras, intercom, alarm, internet), or are you looking for a new system?", err: "Sorry, something went wrong. Please call 929-392-8260.", opened: "✓ Sent to the AY Security team", q: ["Cameras not working", "Intercom / door problem", "I want a quote"] },
-    he: { btn: "עזרה 24/7", title: "AY Security", sub: "נציג וירטואלי · עונה תוך שניות", ph: "כתבו הודעה…", send: "שליחה", hi: "שלום! אני הנציג של AY Security. משהו לא עובד (מצלמות, אינטרקום, אזעקה, אינטרנט), או שאתם מחפשים מערכת חדשה?", err: "סליחה, משהו השתבש. התקשרו 929-392-8260.", opened: "✓ הועבר לצוות AY Security", q: ["המצלמות לא עובדות", "בעיה באינטרקום / בדלת", "אני רוצה הצעת מחיר"] },
-    yi: { btn: "הילף 24/7", title: "AY Security", sub: "ווירטועלער אסיסטענט · ענטפערט גלייך", ph: "שרייבט אייער מעסעדזש…", send: "שיקן", hi: "שלום! איך בין דער AY Security אסיסטענט. ארבעט עפעס נישט (קאמערעס, אינטערקאם, אלארם, אינטערנעט), אדער זוכט איר א נייע סיסטעם?", err: "אנטשולדיגט, עפעס איז נישט געגאנגען. רופט 929-392-8260.", opened: "✓ איבערגעגעבן צום AY Security טיעם", q: ["די קאמערעס ארבעטן נישט", "פראבלעם מיט'ן אינטערקאם / טיר", "איך וויל א פרייז"] },
+    en: { btn: "Help 24/7", title: "AY Security", sub: "Virtual assistant · replies in seconds", ph: "Type your message…", send: "Send", hi: "Hi! I'm the AY Security assistant. Is something not working (cameras, intercom, alarm, internet), or are you looking for a new system?", err: "I can't answer right this second, but our team can. Send us a WhatsApp or leave your number in the form and we will call you.", opened: "✓ Sent to the AY Security team", q: ["Cameras not working", "Intercom / door problem", "I want a quote"] },
+    he: { btn: "עזרה 24/7", title: "AY Security", sub: "נציג וירטואלי · עונה תוך שניות", ph: "כתבו הודעה…", send: "שליחה", hi: "שלום! אני הנציג של AY Security. משהו לא עובד (מצלמות, אינטרקום, אזעקה, אינטרנט), או שאתם מחפשים מערכת חדשה?", err: "אני לא מצליח לענות ברגע זה, אבל הצוות שלנו כן. שלחו לנו וואטסאפ או השאירו מספר בטופס ונחזור אליכם.", opened: "✓ הועבר לצוות AY Security", q: ["המצלמות לא עובדות", "בעיה באינטרקום / בדלת", "אני רוצה הצעת מחיר"] },
+    yi: { btn: "הילף 24/7", title: "AY Security", sub: "ווירטועלער אסיסטענט · ענטפערט גלייך", ph: "שרייבט אייער מעסעדזש…", send: "שיקן", hi: "שלום! איך בין דער AY Security אסיסטענט. ארבעט עפעס נישט (קאמערעס, אינטערקאם, אלארם, אינטערנעט), אדער זוכט איר א נייע סיסטעם?", err: "איך קען נישט ענטפערן די מינוט, אבער אונזער טיעם קען. שיקט אונז א וואטסאפ אדער לאזט איבער אייער נומער אין דער פארעם און מיר וועלן אייך רופן.", opened: "✓ איבערגעגעבן צום AY Security טיעם", q: ["די קאמערעס ארבעטן נישט", "פראבלעם מיט'ן אינטערקאם / טיר", "איך וויל א פרייז"] },
   };
   if (C.tech) Object.assign(T.he, { btn: "🛠️ עזרה טכנית", sub: "תמיכה טכנית לטכנאים", hi: "שלום! אני התמיכה הטכנית של AY Security. על מה אתה עובד? דגם, מה קורה, ומה כבר בדקת.", q: ["מקליט לא רואה מצלמות", "הגדרת צפייה מרחוק", "אינטרקום Akuvox לא מתחבר"] });
   const st = document.createElement("style");
@@ -18,7 +18,7 @@
 .ayc-m{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px}.ayc-m div{max-width:85%;padding:9px 12px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 .ayc-m .a{background:#14306e;align-self:flex-start;border-start-start-radius:4px}.ayc-m .u{background:#c9a24a;color:#071430;align-self:flex-end;border-start-end-radius:4px}.ayc-m .s{align-self:center;background:none;color:#2fc27a;font-size:13px;font-weight:700}
 .ayc-m .t{background:#14306e;align-self:flex-start;color:#9fb0d4}.ayc-q{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 8px}.ayc-q button{font:inherit;font-size:13px;color:#e0c27e;background:none;border:1px solid rgba(212,176,106,.5);border-radius:999px;padding:6px 10px;cursor:pointer}
-.ayc-f{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(140,170,230,.22)}.ayc-f textarea{flex:1;resize:none;font:inherit;color:#e9eefb;background:rgba(255,255,255,.06);border:1px solid rgba(140,170,230,.3);border-radius:12px;padding:9px 11px;height:44px;max-height:120px}
+.ayc-w{display:flex;flex-wrap:wrap;gap:8px;margin:0}.ayc-w a{background:#117a3c;color:#fff;font-weight:700;text-decoration:none;border-radius:999px;padding:9px 16px}.ayc-w a+a{background:#e0c27e;color:#071430}.ayc-f{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(140,170,230,.22)}.ayc-f textarea{flex:1;resize:none;font:inherit;color:#e9eefb;background:rgba(255,255,255,.06);border:1px solid rgba(140,170,230,.3);border-radius:12px;padding:9px 11px;height:44px;max-height:120px}
 .ayc-f button{font:inherit;font-weight:700;color:#071430;background:#e0c27e;border:0;border-radius:12px;padding:0 16px;cursor:pointer}.ayc-f button:disabled{opacity:.5}`;
   document.head.appendChild(st);
   const L = () => T[C.lang()] || T.en;
@@ -42,11 +42,12 @@
     b.innerHTML = `<i></i>💬 ${esc(l.btn)}`;
     p.dir = rtl ? "rtl" : "ltr"; p.setAttribute("aria-label", l.btn);
     p.innerHTML = `<div class="ayc-h"><img src="${TEN ? (window.UI && UI.BRAND && UI.BRAND.logo) || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230f2552'/%3E%3C/svg%3E" : "/logo.jpg"}" alt=""><div><b>${esc(l.title)}</b><small>${esc(l.sub)}</small></div><button class="ayc-x" type="button" aria-label="${{ en: "Close", he: "סגירה", yi: "פארמאכן" }[C.lang()] || "Close"}">×</button></div>
-      <div class="ayc-m">${[{ r: "a", t: l.hi }, ...log].map((m) => `<div class="${m.r}">${esc(m.t)}</div>`).join("")}</div>
+      <div class="ayc-m">${[{ r: "a", t: l.hi }, ...log].map((m) => `<div class="${m.r}">${esc(m.t)}</div>${m.w ? `<p class="ayc-w"><a href="https://wa.me/19293928260" target="_blank" rel="noopener">WhatsApp</a>${C.tokenKey ? "" : `<a href="/#contact">${{ en: "Leave my number", he: "להשאיר מספר", yi: "לאז איבער א נומער" }[C.lang()] || "Leave my number"}</a>`}</p>` : ""}`).join("")}</div>
       ${log.length ? "" : `<div class="ayc-q">${l.q.map((q) => `<button type="button">${esc(q)}</button>`).join("")}</div>`}
       <form class="ayc-f"><textarea rows="1" placeholder="${esc(l.ph)}" aria-label="${esc(l.ph)}"></textarea><button type="submit">${esc(l.send)}</button></form>`;
     const m = p.querySelector(".ayc-m"); m.scrollTop = m.scrollHeight;
     p.querySelector(".ayc-x").onclick = close;
+    p.querySelectorAll('.ayc-w a[href="/#contact"]').forEach((a) => a.addEventListener("click", () => { p.hidden = true; b.hidden = false; }));
     p.querySelectorAll(".ayc-q button").forEach((q) => (q.onclick = () => send(q.textContent)));
     const ta = p.querySelector("textarea");
     ta.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(ta.value); } };
@@ -64,7 +65,7 @@
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "");
       chat = j.chat; log.push({ r: "a", t: j.reply }); live.textContent = j.reply; if (j.opened) log.push({ r: "s", t: L().opened });
-    } catch (e) { log.push({ r: "a", t: L().err }); live.textContent = L().err; }
+    } catch (e) { log.push({ r: "a", t: L().err, w: !TEN }); live.textContent = L().err; }
     busy = false; save(); draw(); setTimeout(() => { const ta = p.querySelector("textarea"); ta && ta.focus(); }, 50);
   }
   b.onclick = () => { if (p.hidden) opener = document.activeElement; p.hidden = false; b.hidden = true; draw(); setTimeout(() => p.querySelector("textarea").focus(), 50); };
