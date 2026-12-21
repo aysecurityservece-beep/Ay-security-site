@@ -50,7 +50,11 @@ const gatewayUrl = () => (process.env.NETLIFY_AI_GATEWAY_KEY && (process.env.NET
 async function aiRoutes() {
   const s = (await tget("secret-ai")) || {}, own = !tenant(), out = [], env = process.env, gw = gatewayUrl();
   if (own || s.shared) {
-    if (gw) out.push({ name: "gateway", url: gw + (/\/anthropic$/.test(gw) ? "" : "/anthropic"), headers: { authorization: "Bearer " + env.NETLIFY_AI_GATEWAY_KEY, "x-api-key": env.NETLIFY_AI_GATEWAY_KEY } });
+    if (gw) {
+      const headers = { authorization: "Bearer " + env.NETLIFY_AI_GATEWAY_KEY, "x-api-key": env.NETLIFY_AI_GATEWAY_KEY };
+      // the live address is <site>/.netlify/ai/v1/messages; some Netlify docs show /anthropic in between
+      out.push({ name: "gateway", url: gw, headers }, { name: "gateway-anthropic", url: gw + "/anthropic", headers }, { name: "gateway-haiku-4-5", url: gw, headers, model: "claude-haiku-4-5" });
+    }
     if (env.ANTHROPIC_API_KEY && env.ANTHROPIC_BASE_URL) out.push({ name: "gateway-env", url: env.ANTHROPIC_BASE_URL.replace(/\/+$/, ""), headers: { "x-api-key": env.ANTHROPIC_API_KEY } });
     else if (env.ANTHROPIC_API_KEY) out.push({ name: "env-key", url: "https://api.anthropic.com", headers: { "x-api-key": env.ANTHROPIC_API_KEY } });
   }
@@ -68,12 +72,12 @@ async function callClaude(system, messages) {
       const r = await fetch(t.url + "/v1/messages", {
         method: "POST",
         headers: { "content-type": "application/json", "anthropic-version": "2023-06-01", ...t.headers },
-        body: JSON.stringify({ model: MODEL, max_tokens: 700, system, messages }),
+        body: JSON.stringify({ model: t.model || MODEL, max_tokens: 700, system, messages }),
         signal: AbortSignal.timeout(12000),
       });
       const j = await r.json().catch(() => ({}));
       const text = r.ok ? (j.content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n").trim() : "";
-      tried.push(t.name + ":" + r.status);
+      tried.push(t.name + ":" + r.status + (r.ok ? "" : ":" + String(j?.error?.type || j?.type || "").slice(0, 40)));
       if (text) { await tset("ai-last", { ok: true, tried, at: now(), use: j.usage && [j.usage.input_tokens, j.usage.output_tokens] }); return text; }
       console.error("assistant AI", t.name, r.status, j?.error?.message || "empty answer");
     } catch (e) { tried.push(t.name + ":" + e.name); console.error("assistant AI", t.name, e.message); }
