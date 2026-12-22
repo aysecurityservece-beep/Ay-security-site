@@ -10,6 +10,7 @@ import {
 } from "../lib/core.mjs";
 import { assist, aiStatus, setAiKey, aiLast } from "../lib/assist.mjs";
 import { notifyLead, mailStatus, setMail, sendMail, autoReply } from "../lib/notify.mjs";
+import { saveVisit, visitReport } from "../lib/visits.mjs";
 import { buildReport, sendReport, morningSettings, setMorning } from "../lib/morning.mjs";
 
 export const config = { path: "/api/*" };
@@ -190,6 +191,9 @@ async function handle(req) {
       const list = (await readList("reviews")).filter((r) => r.status === "approved");
       return json(list.map((r) => ({ name: r.name, area: r.area, rating: r.rating, text: r.text, created: r.created })), 200, { "cache-control": "public, max-age=300" });
     }
+
+    // anonymous visit counter (assets/visit.js)
+    if (route === "visit" && method === "POST") { await saveVisit(req, await body(req)); return new Response(null, { status: 204 }); }
 
     if (route === "leads" && method === "POST") {
       const b = await body(req);
@@ -790,6 +794,7 @@ async function handle(req) {
       if (method === "POST") { const b = await body(req); await setAiKey(typeof b.key === "string" ? b.key : undefined, typeof b.enabled === "boolean" ? b.enabled : undefined); }
       return json(await aiStatus());
     }
+    if (route === "visits" && method === "GET" && !tenant()) return json(await visitReport());
     if (route === "monitor" && id === "run" && method === "POST") return json(await runMonitor());
     // morning report: GET = today's summary + settings; POST {send:true} = email it now; POST {enabled} = on/off
     if (route === "morning") {

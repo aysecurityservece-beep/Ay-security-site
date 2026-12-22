@@ -42,7 +42,7 @@
     b.innerHTML = `<i></i>💬 ${esc(l.btn)}`;
     p.dir = rtl ? "rtl" : "ltr"; p.setAttribute("aria-label", l.btn);
     p.innerHTML = `<div class="ayc-h"><img src="${TEN ? (window.UI && UI.BRAND && UI.BRAND.logo) || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230f2552'/%3E%3C/svg%3E" : "/logo.jpg"}" alt=""><div><b>${esc(l.title)}</b><small>${esc(l.sub)}</small></div><button class="ayc-x" type="button" aria-label="${{ en: "Close", he: "סגירה", yi: "פארמאכן" }[C.lang()] || "Close"}">×</button></div>
-      <div class="ayc-m">${[{ r: "a", t: l.hi }, ...log].map((m) => `<div class="${m.r}">${esc(m.t)}</div>${m.w ? `<p class="ayc-w"><a href="https://wa.me/19293928260" target="_blank" rel="noopener">WhatsApp</a>${C.tokenKey ? "" : `<a href="/#contact">${{ en: "Leave my number", he: "להשאיר מספר", yi: "לאז איבער א נומער" }[C.lang()] || "Leave my number"}</a>`}</p>` : ""}`).join("")}</div>
+      <div class="ayc-m">${[{ r: "a", t: l.hi }, ...log].map((m) => `<div class="${m.r}" dir="auto">${esc(m.t)}</div>${m.w ? `<p class="ayc-w"><a href="https://wa.me/19293928260" target="_blank" rel="noopener">WhatsApp</a>${C.tokenKey ? "" : `<a href="/#contact">${{ en: "Leave my number", he: "להשאיר מספר", yi: "לאז איבער א נומער" }[C.lang()] || "Leave my number"}</a>`}</p>` : ""}`).join("")}</div>
       ${log.length ? "" : `<div class="ayc-q">${l.q.map((q) => `<button type="button">${esc(q)}</button>`).join("")}</div>`}
       <form class="ayc-f"><textarea rows="1" placeholder="${esc(l.ph)}" aria-label="${esc(l.ph)}"></textarea><button type="submit">${esc(l.send)}</button></form>`;
     const m = p.querySelector(".ayc-m"); m.scrollTop = m.scrollHeight;

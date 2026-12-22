@@ -31,6 +31,7 @@ const INV_ST={unpaid:"לא שולמה",paid:"שולמה",void:"בוטלה"};
 const MARKUP=0.15;
 const S={expenses:[],orders:[],chats:[],calls:[],devices:[],tab:"home",health:{},products:[],leads:[],clients:[],tickets:[],quotes:[],invoices:[],techs:[],inventory:[],moves:[],reviews:[],cameras:[],alerts:[],q:"",cat:"",brand:""};
 A.onLogout=()=>render();
+try{if(A.token)localStorage.setItem("ay-own","1")}catch(e){} // the owner's own phone is not counted as a visitor
 
 /* ---------- login ---------- */
 function loginView(){
@@ -52,7 +53,7 @@ function loginView(){
 /* ---------- shell ---------- */
 const ICONS={home:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',leads:'<path d="M4 4h16v12H7l-3 3z"/>',clients:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',tickets:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
 const TABS=[["home","ראשי"],["leads","פניות"],["clients","לקוחות"],["tickets","עבודות"],["more","עוד"]];
-const MORE=[...(UI.TEN?[]:[["tenants","🏢 חברות במערכת","החברות שנרשמו לתוכנה, השהיה והפעלה"]]),["calls","📞 שיחות","יומן שיחות ולמי צריך לחזור"],["chats","💬 נציג AY Security","שיחות עם לקוחות וטכנאים, תקלות שנפתחו"],["quotes","הצעות מחיר","בונים הצעה ושולחים ב-WhatsApp"],["invoices","חשבוניות ותשלום","קישור תשלום בכרטיס אשראי"],["finance","כספים ודוחות","הכנסות, הוצאות, רווח וייצוא לרואה חשבון"],["orders","הזמנות מספקים","מלאי נמוך ← הזמנה ← קבלה למחסן"],["products","מוצרים","מחירים, תמונות ומה מוצג באתר"],["inventory","מלאי וברקודים","סריקה, כניסה ויציאה מהמחסן"],["monitor","ניטור מצלמות","מי מחובר ומי נפל"],["schedule","סידור עבודה יומי","מי נוסע לאן ומתי, מסלול ושליחה לעובד"],["fleet","איפה הטכנאים עכשיו","מפה, מי בדרך, מי בעבודה ומאיזו שעה"],["timesheet","שעות עבודה","נסיעה וזמן בעבודה לכל טכנאי"],["warehouse","הכנת ציוד במחסן","מה להכין לכל עבודה ומה נמסר"],["techs","טכנאים","קוד כניסה ומיקום אחרון"],["reviews","ביקורות","אישור ביקורות לאתר"],["settings","הגדרות","תשלומים וכתובות חשובות"]];
+const MORE=[...(UI.TEN?[]:[["visits","📈 כניסות לאתר","כמה נכנסו, מאיפה הגיעו ומה עשו"],["tenants","🏢 חברות במערכת","החברות שנרשמו לתוכנה, השהיה והפעלה"]]),["calls","📞 שיחות","יומן שיחות ולמי צריך לחזור"],["chats","💬 נציג AY Security","שיחות עם לקוחות וטכנאים, תקלות שנפתחו"],["quotes","הצעות מחיר","בונים הצעה ושולחים ב-WhatsApp"],["invoices","חשבוניות ותשלום","קישור תשלום בכרטיס אשראי"],["finance","כספים ודוחות","הכנסות, הוצאות, רווח וייצוא לרואה חשבון"],["orders","הזמנות מספקים","מלאי נמוך ← הזמנה ← קבלה למחסן"],["products","מוצרים","מחירים, תמונות ומה מוצג באתר"],["inventory","מלאי וברקודים","סריקה, כניסה ויציאה מהמחסן"],["monitor","ניטור מצלמות","מי מחובר ומי נפל"],["schedule","סידור עבודה יומי","מי נוסע לאן ומתי, מסלול ושליחה לעובד"],["fleet","איפה הטכנאים עכשיו","מפה, מי בדרך, מי בעבודה ומאיזו שעה"],["timesheet","שעות עבודה","נסיעה וזמן בעבודה לכל טכנאי"],["warehouse","הכנת ציוד במחסן","מה להכין לכל עבודה ומה נמסר"],["techs","טכנאים","קוד כניסה ומיקום אחרון"],["reviews","ביקורות","אישור ביקורות לאתר"],["settings","הגדרות","תשלומים וכתובות חשובות"]];
 const VIEWS={};
 function render(){
   if(!A.token)return loginView();
@@ -123,6 +124,7 @@ VIEWS.home=()=>{
   <div class="stats">
     <div class="stat" data-go="schedule"><b>${todayJobs}</b><span>עבודות היום</span></div>
     <div class="stat" data-go="leads"><b>${nl}</b><span>פניות חדשות</span></div>
+    ${UI.TEN?"":`<div class="stat" data-go="visits"><b id="hvis">${S.visits?S.visits.days[0].n:"–"}</b><span>כניסות לאתר היום</span></div>`}
     <div class="stat" data-go="tickets"><b>${ot}</b><span>עבודות פתוחות</span></div>
     <div class="stat" data-go="monitor"><b>${down}</b><span>מערכות שלא מגיבות</span></div>
     <div class="stat" data-go="invoices"><b>${money(unpaid.reduce((s,i)=>s+total(i),0))}</b><span>${unpaid.length} חשבוניות לא שולמו</span></div>
@@ -143,7 +145,7 @@ VIEWS.home=()=>{
   document.querySelectorAll("[data-mnt]").forEach(b=>b.onclick=async()=>{const c=S.clients.find(x=>x.id===b.dataset.mnt);
     await save("tickets",null,{client:c.id,title:"ביקור שירות תקופתי",status:"open",checklist:JOB_TPL["ביקור שירות תקופתי"],brief:"ביקור תחזוקה לפי חוזה השירות",maint:true});
     await save("clients",c.id,{maintNext:addMonths(c.maintNext,+c.maintEvery||12)});const t=S.tickets[0];render();editTicket(t.id)});
-  loadMorning();
+  loadMorning();if(!UI.TEN)loadVisits().then(()=>{const e=$("#hvis");if(e&&S.visits)e.textContent=S.visits.days[0].n});
 };
 /* morning report card: today's summary, quotes to follow up, daily email on/off */
 async function loadMorning(){
@@ -163,6 +165,26 @@ async function loadMorning(){
     try{await save("quotes",b.dataset.fu,{followedUp:new Date().toISOString()})}catch(err){}loadMorning()});
 }
 VIEWS.more=()=>{$("#main").innerHTML=`<h2>עוד</h2><div class="more">${MORE.map(([k,t,s])=>`<button data-go="${k}"><b>${t}</b><span>${s}</span></button>`).join("")}</div>`;document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go))};
+
+/* ---------- website visits ---------- */
+async function loadVisits(){if(S.visits&&Date.now()-S.visitsAt<45000)return;try{S.visits=await A.api("/visits");S.visitsAt=Date.now()}catch(e){}}
+const V_SRC={direct:"ישיר / קישור בלי מקור",google:"חיפוש בגוגל","google-ads":"מודעה בגוגל",facebook:"פייסבוק",instagram:"אינסטגרם",whatsapp:"וואטסאפ",bing:"Bing",email:"אימייל",yelp:"Yelp",thumbtack:"Thumbtack",tiktok:"טיקטוק"};
+const V_ACT={lead:"השאירו פרטים",order:"הזמינו בחנות",chat:"כתבו בצ׳אט",call:"לחצו להתקשר",whatsapp:"לחצו על וואטסאפ"};
+const V_PG={"/":"דף הבית","/#home":"דף הבית","/#contact":"צור קשר","/#shop":"החנות","/#planner":"התכנון","/planner/":"התכנון","/#about":"אודות","/our-work/":"העבודות שלנו","/boro-park/":"בורו פארק","/flatbush/":"פלטבוש","/crown-heights/":"קראון הייטס","/williamsburg/":"וויליאמסבורג","/monsey/":"מונסי","/lakewood/":"לייקווד","/security-cameras-brooklyn/":"מצלמות בברוקלין","/#monitoring":"ניטור","/#learn":"מדריכים"};
+const vPg=p=>V_PG[p]||V_PG[p.replace(/([^/])$/,"$1/")]||p,vDur=s=>s<60?`${s} שנ׳`:`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")} דק׳`;
+VIEWS.visits=()=>{
+  if(!S.visits){$("#main").innerHTML='<h2>כניסות לאתר</h2><p class="empty">טוען…</p>'}
+  const draw=()=>{const R=S.visits;if(!R||S.tab!=="visits")return;
+    const D=R.days,sum=(l,k)=>l.reduce((o,d)=>{for(const x in d[k])o[x]=(o[x]||0)+d[k][x];return o},{}),w=D.slice(0,7),n=w.reduce((a,d)=>a+d.n,0),secs=w.reduce((a,d)=>a+d.secs,0),acts=sum(w,"acts"),max=Math.max(1,...D.map(d=>d.n));
+    const table=(t,o,f)=>{const l=Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,8);return `<div class="card" style="margin-bottom:16px"><h3>${t}</h3>${l.length?l.map(([k,c])=>`<div class="row" style="margin-top:8px"><span style="flex:1" dir="auto">${esc(f(k))}</span><b>${c}</b></div>`).join(""):'<p class="meta">עוד אין נתונים</p>'}</div>`};
+    $("#main").innerHTML=`<h2>כניסות לאתר</h2>
+    <div class="stats"><div class="stat"><b>${D[0].n}</b><span>היום</span></div><div class="stat"><b>${D[1].n}</b><span>אתמול</span></div><div class="stat"><b>${n}</b><span>7 ימים</span></div><div class="stat"><b>${n?vDur(Math.round(secs/n)):"–"}</b><span>זמן ממוצע באתר</span></div></div>
+    <div class="card" style="margin:16px 0"><h3>14 הימים האחרונים</h3>${D.map(d=>`<div class="row" style="margin-top:6px;align-items:center;flex-wrap:nowrap"><span class="meta" style="width:52px">${d.day.slice(8)}.${d.day.slice(5,7)}</span><span style="flex:1"><i style="display:block;height:12px;border-radius:4px;background:#d4b06a;width:${d.n?Math.max(2,d.n/max*100):0}%"></i></span><b style="width:36px;text-align:left">${d.n}</b></div>`).join("")}</div>
+    ${table("מה עשו באתר (7 ימים)",acts,k=>V_ACT[k]||k)}${table("מאיפה הגיעו (7 ימים)",sum(w,"src"),k=>V_SRC[k]||k)}${table("מאיזו עיר, בערך (7 ימים)",sum(w,"city"),k=>k)}${table("איפה היו (7 ימים)",sum(w,"pages"),vPg)}${table("מאיפה יצאו (7 ימים)",sum(w,"exits"),vPg)}
+    <h2>כניסות אחרונות</h2>${R.last.map(x=>`<div class="card"><div class="row"><h3>${esc(V_SRC[x.src]||x.src)}</h3>${x.acts.map(a=>`<span class="pill done">${V_ACT[a]||a}</span>`).join("")}</div><div class="meta">${when(new Date(x.t).toISOString())} · ${vDur(x.s)} · ${x.phone?"טלפון":"מחשב"}${x.city?" · "+esc(x.city):""}</div><div class="meta">${x.pages.map(p=>esc(vPg(p))).join(" ← ")}</div></div>`).join("")||'<p class="empty">עוד אין כניסות</p>'}
+    <p class="meta">בלי רובוטים ובלי הטלפון שלך. מי שחסם מעקב בדפדפן לא נספר.</p>`};
+  draw();loadVisits().then(draw);
+};
 
 /* ---------- leads ---------- */
 function leadCard(l){
