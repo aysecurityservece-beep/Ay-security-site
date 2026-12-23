@@ -1,5 +1,5 @@
-// 1) Meta Pixel for Facebook/Instagram ads. 2) Our own anonymous visit counter (no cookies, no IP address), shown in /admin/ → כניסות לאתר.
-// Public pages only: never loaded in /admin/, /tech/, /portal/, /pay/ or /doc/. Both respect the browser's Global Privacy Control and Do Not Track.
+// 1) Meta Pixel for Facebook/Instagram ads. 2) Google Analytics (GA4). 3) Our own anonymous visit counter (no cookies, no IP address), shown in /admin/ → כניסות לאתר.
+// Public pages only: never loaded in /admin/, /tech/, /portal/, /pay/ or /doc/. All respect the browser's Global Privacy Control and Do Not Track.
 (() => {
   try {
     const onFetch = (note) => {
@@ -22,8 +22,20 @@
     fbq("set", "autoConfig", false, PIXEL); // send only the events below, not every button and form field
     fbq("init", PIXEL); fbq("track", "PageView");
     const FB = { lead: "Lead", order: "InitiateCheckout", call: "Contact", whatsapp: "Contact" }, told = {};
+    /* ---------- Google Analytics: loaded after the page, not on the owner's own phone ---------- */
+    const GA = "G-G62CGYF0F9", GE = { lead: "generate_lead", order: "begin_checkout", call: "click_to_call", whatsapp: "click_whatsapp", chat: "chat_message" }, gtold = {};
+    let ga = () => {};
+    if (!localStorage.getItem("ay-own")) {
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { dataLayer.push(arguments); };
+      gtag("js", new Date());
+      gtag("config", GA, { allow_google_signals: false, allow_ad_personalization_signals: false });
+      ga = (a) => { if (GE[a] && !gtold[a]) { gtold[a] = 1; gtag("event", GE[a], { transport_type: "beacon" }); } };
+      const load = () => { const g = document.createElement("script"); g.async = true; g.src = "https://www.googletagmanager.com/gtag/js?id=" + GA; document.head.appendChild(g); };
+      document.readyState === "complete" ? load() : addEventListener("load", load);
+    }
     let count = () => {};
-    const note = (a) => { if (FB[a] && !told[a]) { told[a] = 1; fbq("track", FB[a]); } count(a); };
+    const note = (a) => { if (FB[a] && !told[a]) { told[a] = 1; fbq("track", FB[a]); } ga(a); count(a); };
     window.AYVisit = note; onFetch(note);
     addEventListener("click", (e) => { const a = e.target.closest && e.target.closest("a[href]"); if (!a) return; if (/^tel:/.test(a.href)) note("call"); else if (/wa\.me|whatsapp/.test(a.href)) note("whatsapp"); }, true);
 
