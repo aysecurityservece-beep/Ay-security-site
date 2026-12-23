@@ -17,3 +17,9 @@
   from = "/t/:slug/*"
   to = "/:splat"
   status = 200
+
+# "Save our contact" card
+[[headers]]
+  for = "/AY-Security.vcf"
+  [headers.values]
+    Content-Type = "text/vcard; charset=utf-8"

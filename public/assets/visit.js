@@ -23,7 +23,7 @@
     fbq("init", PIXEL); fbq("track", "PageView");
     const FB = { lead: "Lead", order: "InitiateCheckout", call: "Contact", whatsapp: "Contact" }, told = {};
     /* ---------- Google Analytics: loaded after the page, not on the owner's own phone ---------- */
-    const GA = "G-G62CGYF0F9", GE = { lead: "generate_lead", order: "begin_checkout", call: "click_to_call", whatsapp: "click_whatsapp", chat: "chat_message" }, gtold = {};
+    const GA = "G-G62CGYF0F9", GE = { lead: "generate_lead", order: "begin_checkout", call: "click_to_call", whatsapp: "click_whatsapp", chat: "chat_message", save: "save_contact" }, gtold = {};
     let ga = () => {};
     if (!localStorage.getItem("ay-own")) {
       window.dataLayer = window.dataLayer || [];
@@ -37,7 +37,7 @@
     let count = () => {};
     const note = (a) => { if (FB[a] && !told[a]) { told[a] = 1; fbq("track", FB[a]); } ga(a); count(a); };
     window.AYVisit = note; onFetch(note);
-    addEventListener("click", (e) => { const a = e.target.closest && e.target.closest("a[href]"); if (!a) return; if (/^tel:/.test(a.href)) note("call"); else if (/wa\.me|whatsapp/.test(a.href)) note("whatsapp"); }, true);
+    addEventListener("click", (e) => { const a = e.target.closest && e.target.closest("a[href]"); if (!a) return; if (/^tel:/.test(a.href)) note("call"); else if (/wa\.me|whatsapp/.test(a.href)) note("whatsapp"); else if (/\.vcf$/.test(a.href)) ga("save"); }, true);
 
     /* ---------- our counter: not for robots or the owner's own phone ---------- */
     if (navigator.webdriver || localStorage.getItem("ay-own")) return;
