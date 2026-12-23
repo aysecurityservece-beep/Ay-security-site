@@ -115,7 +115,7 @@ function apply(l){if(!T[l])l="en";L=l;try{localStorage.setItem("ay-pro-lang",l)}
   $("#pills").innerHTML=d.pills.map(p=>`<span>✓ ${esc(p)}</span>`).join("");
   $("#feats").innerHTML=d.feats.map(([i,h,p])=>`<div class="f"><i>${i}</i><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("");
   $("#faq").innerHTML=d.faq.map(([q,a])=>`<div class="f"><h3 style="margin-top:0">${esc(q)}</h3><p>${esc(a)}</p></div>`).join("");
-  $("#pq").href="https://wa.me/19293928260?text="+encodeURIComponent(l==="he"?"שלום, אני מעוניין ב-AY Pro. יש לנו ___ טכנאים. כמה זה עולה?":"Hi, I'm interested in AY Pro. We have ___ technicians. What's the price?");
+  $("#pq").href="https://wa.me/13477824972?text="+encodeURIComponent(l==="he"?"שלום, אני מעוניין ב-AY Pro. יש לנו ___ טכנאים. כמה זה עולה?":"Hi, I'm interested in AY Pro. We have ___ technicians. What's the price?");
   $("#steps").innerHTML=d.steps.map(([h,p])=>`<div><b>${esc(h)}</b><p>${esc(p)}</p></div>`).join("")}
 document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>apply(b.dataset.l));
 apply(L);

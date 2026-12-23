@@ -103,7 +103,7 @@ export function customerReplyHtml(lead, co, origin) {
 <p style="margin:0 0 12px">Your message reached our team. A specialist will call you back <b>within one business hour</b> to understand what you need and set up a free site visit.</p>
 ${req || lead.message ? `<div style="background:#f4f6fb;border-left:4px solid #d4b06a;border-radius:6px;padding:10px 14px;margin:14px 0"><b>Your request:</b> ${esc(req)}${lead.message ? `<div style="white-space:pre-wrap;color:#444;margin-top:4px">${esc(String(lead.message).slice(0, 600))}</div>` : ""}</div>` : ""}
 <p style="margin:0 0 6px">Need us sooner? Call or message us right now:</p>
-<div>${btn("tel:+" + tel, "📞 Call " + esc(phone), "#d4b06a", "#061330")}${btn("https://wa.me/" + tel, "💬 WhatsApp", "#1fa855", "#fff")}</div>
+<div>${btn("tel:+" + tel, "📞 Call " + esc(phone), "#d4b06a", "#061330")}${btn("https://wa.me/" + (tel === "19293928260" ? "13477824972" : tel), "💬 WhatsApp", "#1fa855", "#fff")}</div>
 <h3 style="color:#061330;margin:22px 0 6px">Who we are</h3>
 <p style="margin:0 0 8px">AY Security Service LLC is a Brooklyn company for everything low-voltage, for homes, buildings, shuls and businesses in Boro Park, Flatbush, Crown Heights, Williamsburg, Monsey and Lakewood. One company sells, installs and services your system, with 20 years of hands-on experience.</p>
 <p style="margin:0 0 4px">${SERVICES.map((x) => "✓ " + esc(x)).join("<br>")}</p>

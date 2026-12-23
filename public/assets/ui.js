@@ -19,7 +19,7 @@ const UI=(()=>{
       n.nodeValue=v.replace(/AY Security Service LLC|AY Security/g,BRAND.name).replace(/AY SECURITY/g,BRAND.name.toUpperCase()).replace(/AY ניהול/g,BRAND.name).replace(/929-392-8260/g,phone)}
     document.querySelectorAll('img[src="/logo.jpg"],img[src="/icons/app-192.png"]').forEach(i=>i.src=logo);
     document.querySelectorAll('a[href^="tel:+19293928260"]').forEach(a=>{if(phone)a.href="tel:+"+digits;else a.hidden=true});
-    document.querySelectorAll('a[href^="https://wa.me/19293928260"]').forEach(a=>{if(phone)a.href="https://wa.me/"+digits;else a.hidden=true});
+    document.querySelectorAll('a[href^="https://wa.me/13477824972"]').forEach(a=>{if(phone)a.href="https://wa.me/"+digits;else a.hidden=true});
     document.querySelectorAll('a[href="/"]').forEach(a=>a.hidden=true);
     if(/AY Security|AY ניהול/.test(document.title))document.title=document.title.replace(/AY Security|AY ניהול/,BRAND.name);
     setTimeout(()=>ab=false,0)}
