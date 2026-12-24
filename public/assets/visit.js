@@ -17,7 +17,8 @@
     if (!window.fbq) {
       const n = (window.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); });
       window._fbq = n; n.push = n; n.loaded = true; n.version = "2.0"; n.queue = [];
-      const s = document.createElement("script"); s.async = true; s.src = "https://connect.facebook.net/en_US/fbevents.js"; document.head.appendChild(s);
+      const s = document.createElement("script"); s.async = true; s.src = "https://connect.facebook.net/en_US/fbevents.js"; const go = () => setTimeout(() => document.head.appendChild(s), 1500); // after the page is up; events wait in the queue
+      document.readyState === "complete" ? go() : addEventListener("load", go);
     }
     fbq("set", "autoConfig", false, PIXEL); // send only the events below, not every button and form field
     fbq("init", PIXEL); fbq("track", "PageView");

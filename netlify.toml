@@ -23,3 +23,13 @@
   for = "/AY-Security.vcf"
   [headers.values]
     Content-Type = "text/vcard; charset=utf-8"
+
+# speed: let browsers keep files between visits (fonts never change; a replaced picture shows within a day)
+[[headers]]
+  for = "/assets/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+[[headers]]
+  for = "/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"

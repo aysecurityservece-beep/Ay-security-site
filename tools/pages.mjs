@@ -8,6 +8,14 @@ const PUB = path.resolve(new URL("../public", import.meta.url).pathname), SITE =
 const LC = JSON.parse(fs.readFileSync(PUB + "/index.html", "utf8").match(/^const LC=(\{.*\});?$/m)[1]);
 const LANGS = ["en", "he", "yi"], NAMES = { en: "EN", he: "עברית", yi: "ייִדיש" };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// search-result titles that would be cut off by Google: shorter <title>, the heading on the page stays as it is
+const SHORT = {
+  "After a break-in: cameras with AI that warn you in time": "AI Security Cameras That Warn You in Time",
+  "Your whole property on one screen, and on your phone": "Watch Your Property on Your Phone",
+  "Security, Intercom, Sound & Wi-Fi Services in Brooklyn": "Security, Intercom & Wi-Fi in Brooklyn",
+  "נאך אן איינברוך: קאמערעס מיט AI וואס ווארענען אין צייט": "קאמערעס מיט AI וואס ווארענען אין צייט",
+  "די גאנצע פראפערטי אויף איין סקרין, און אויפן טעלעפאן": "די גאנצע פראפערטי אויפן טעלעפאן",
+};
 const url = (l, p) => (l === "en" ? "/" : `/${l}/`) + p + "/";
 
 const U = {
@@ -82,7 +90,7 @@ const cta = (l, q = "/#contact") => `<div class="cta"><a class="call" href="tel:
 const list = (items) => `<ul class="list">${items.map(([h, b, s]) => `<li><a href="${h}"><b>${esc(b)}</b>${s ? esc(s) : ""}</a></li>`).join("")}</ul>`;
 const pages = [];
 function page(l, p, { title, desc, img, body, ld, crumb }) {
-  const u = U[l], self = SITE + url(l, p), t = esc(title) + " | AY Security";
+  const u = U[l], self = SITE + url(l, p), t = esc(SHORT[title] || title) + " | AY Security";
   const html = `<!DOCTYPE html>
 <html lang="${l}" dir="${l === "en" ? "ltr" : "rtl"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${t}</title><meta name="description" content="${esc(desc)}">
