@@ -67,7 +67,7 @@ export async function notifyLead(lead, origin) {
     const q = await draftQuote(lead);
     const total = q.reduce((a, l) => a + l.qty * l.price, 0);
     const money = (n) => (n ? "$" + n.toLocaleString("en-US", { maximumFractionDigits: 2 }) : "price on request");
-    const src = lead.source === "assistant" ? "Website chat" : lead.kind === "order" ? "Website cart order" : "Website quote form";
+    const src = lead.source === "assistant" ? "Website chat" : lead.kind === "order" ? "Website quote request (shop)" : /^System planner:/.test(lead.message || "") ? "System planner" : "Website quote form";
     const crm = (origin || "") + (tenant() ? `/t/${tenant()}` : "") + "/admin/";
     const row = (k, v) => (v ? `<tr><td style="padding:4px 10px;color:#666">${k}</td><td style="padding:4px 10px"><b>${esc(v)}</b></td></tr>` : "");
     const tel = String(lead.phone || "").replace(/[^\d+]/g, "");
