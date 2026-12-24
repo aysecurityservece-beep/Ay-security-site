@@ -43,10 +43,45 @@ export async function sendMail(subject, html, replyTo, toCustomer) {
   return { sent: true };
 }
 
+// ---- plans sent from /planner/ ("System planner: 3 x Camera, … Estimated: …") ----
+const PLAN = { "Wi-Fi": { en: ["Wi-Fi access point", "Wi-Fi access points"], he: ["נקודת Wi-Fi", "נקודות Wi-Fi"], yi: ["Wi-Fi פוינט", "Wi-Fi פוינטס"] },
+  "Camera": { en: ["camera", "cameras"], he: ["מצלמה", "מצלמות"], yi: ["קאמערע", "קאמערעס"] },
+  "Door intercom": { en: ["door intercom", "door intercoms"], he: ["אינטרקום לדלת", "אינטרקומים לדלת"], yi: ["טיר אינטערקאם", "טיר אינטערקאמס"] },
+  "Indoor screen": { en: ["indoor screen", "indoor screens"], he: ["מסך פנים", "מסכי פנים"], yi: ["אינעווייניגער סקרין", "אינעווייניגע סקרינס"] },
+  "Keypad / card": { en: ["keypad / card reader", "keypads / card readers"], he: ["קודן / קורא כרטיסים", "קודנים / קוראי כרטיסים"], yi: ["קיפעד / קארטל", "קיפעדס / קארטל"] },
+  "Door sensor": { en: ["door sensor", "door sensors"], he: ["חיישן דלת", "חיישני דלת"], yi: ["טיר סענסאר", "טיר סענסארס"] },
+  "Motion sensor": { en: ["motion sensor", "motion sensors"], he: ["גלאי תנועה", "גלאי תנועה"], yi: ["באוועגונג סענסאר", "באוועגונג סענסארס"] },
+  "Smoke detector": { en: ["smoke detector", "smoke detectors"], he: ["גלאי עשן", "גלאי עשן"], yi: ["רויך דעטעקטאר", "רויך דעטעקטארס"] },
+  "Speaker": { en: ["speaker", "speakers"], he: ["רמקול", "רמקולים"], yi: ["ספיקער", "ספיקערס"] },
+  "Network jack": { en: ["network jack", "network jacks"], he: ["נקודת רשת", "נקודות רשת"], yi: ["נעטווארק דזשעק", "נעטווארק דזשעקס"] },
+  "Network cabinet": { en: ["network cabinet", "network cabinets"], he: ["ארון תקשורת", "ארונות תקשורת"], yi: ["נעטווארק קאבינעט", "נעטווארק קאבינעטן"] } };
+const PLAN_T = { en: { h: "Your system plan", rec: (c, d) => `Recorder: ${c} channels, ${d} TB`, ft: (f) => `Cable, about ${f} ft`, note: "This is an estimate. We confirm everything on the free visit." },
+  he: { h: "תוכנית המערכת שלכם", rec: (c, d) => `מקליט: ${c} ערוצים, ${d} TB`, ft: (f) => `כבלים, בערך ${f} פיט`, note: "זו הערכה. נאשר הכול בביקור החינם." },
+  yi: { h: "אייער סיסטעם פלאן", rec: (c, d) => `רעקארדער: ${c} טשענעלס, ${d} TB`, ft: (f) => `קאבלען, בערך ${f} פיס`, note: "דאס איז אן אפשאצונג. מיר באשטעטיגן אלעס ביי די פרייע וויזיט." } };
+export function parsePlan(message) {
+  const m = String(message || ""); if (!/^System planner:/.test(m)) return null;
+  const items = [...m.slice(15).split(". Estimated")[0].matchAll(/(\d+) x ([^,]+)/g)].map((x) => ({ qty: +x[1], name: x[2].trim() }));
+  const rec = m.match(/(\d+)-channel recorder, ([\d.]+) TB/), sw = m.match(/(\d+)-port switch/), ft = m.match(/(\d+) ft cable/);
+  return { items, rec: rec && [rec[1], rec[2]], sw: sw && sw[1], ft: ft && ft[1] };
+}
+// names the visitor picked on the site, in the visitor's language
+const WORDS = { he: { "Cameras": "מצלמות", "Intercom": "אינטרקום", "Alarm": "אזעקה", "Access control / keypad": "בקרת כניסה / קודן", "Fire alarm": "גילוי אש", "Sound / PA": "הגברה / כריזה", "Wi-Fi / Network": "Wi-Fi / רשת", "Other": "אחר", "Boro Park": "בורו פארק", "Flatbush": "פלטבוש", "Monsey": "מונסי", "Williamsburg": "וויליאמסבורג", "Crown Heights": "קראון הייטס", "Lakewood": "לייקווד" },
+  yi: { "Cameras": "קאמערעס", "Intercom": "אינטערקאם", "Alarm": "אלארם", "Access control / keypad": "אריינגאנג קאנטראל / קאוד", "Fire alarm": "פייער אלארם", "Sound / PA": "סאונד / PA", "Wi-Fi / Network": "Wi-Fi / נעטווארק", "Other": "אנדערש", "Boro Park": "בארא פארק", "Flatbush": "פלעטבוש", "Monsey": "מאנסי", "Williamsburg": "וויליאמסבורג", "Crown Heights": "קראון הייטס", "Lakewood": "לייקוואוד" } };
+const words = (v, L) => String(v || "").split(", ").map((x) => WORDS[L]?.[x] || x).join(", ");
+
 // a ready draft quote: service call + labor estimate + any items the customer put in the cart
 async function draftQuote(lead) {
   const rates = (await tget("rates").catch(() => null)) || { call: 150, hour: 150 };
-  const lines = [];
+  const lines = [], plan = parsePlan(lead.message);
+  // a planner request is a new system: equipment to price, a free visit, and no repair fee or guessed hours
+  if (plan) {
+    for (const it of plan.items) lines.push({ name: it.name, qty: it.qty, price: 0 });
+    if (plan.rec) lines.push({ name: `Recorder, ${plan.rec[0]} channels, ${plan.rec[1]} TB`, qty: 1, price: 0 });
+    if (plan.sw) lines.push({ name: `Network switch, ${plan.sw} ports`, qty: 1, price: 0 });
+    if (plan.ft) lines.push({ name: "Cable (ft, estimate)", qty: +plan.ft, price: 0 });
+    lines.push({ name: "Installation labor", qty: 1, price: 0, note: "set after the visit" }, { name: "Site visit", qty: 1, price: 0, note: "free" });
+    return lines;
+  }
   const items = Array.isArray(lead.items) ? lead.items : typeof lead.items === "string" ? lead.items.split("\n").map((t) => { const m = t.match(/^\s*(\d+)\s*x\s*(.+)$/i); return m ? { qty: +m[1], name: m[2].trim() } : { qty: 1, name: t.trim() }; }).filter((x) => x.name) : [];
   if (items.length) {
     const prods = await readList("products", []);
@@ -77,11 +112,11 @@ export async function notifyLead(lead, origin) {
 ${lead.message ? `<p style="white-space:pre-wrap;background:#f4f6fb;padding:10px;border-radius:6px">${esc(lead.message)}</p>` : ""}
 ${tel ? `<p><a href="tel:${esc(tel)}" style="background:#d4a017;color:#000;padding:10px 16px;border-radius:6px;text-decoration:none"><b>Call ${esc(lead.phone)}</b></a> &nbsp; <a href="https://wa.me/${esc(waNumber(tel))}" style="background:#1fa855;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none"><b>WhatsApp</b></a></p>` : ""}
 <h3 style="color:#0b2545;margin-top:24px">Draft quote (edit before sending)</h3>
-<table style="border-collapse:collapse;width:100%">${q.map((l) => `<tr><td style="padding:4px;border-bottom:1px solid #eee">${esc(l.name)}</td><td style="padding:4px;border-bottom:1px solid #eee">× ${l.qty}</td><td style="padding:4px;border-bottom:1px solid #eee;text-align:right">${money(l.price * l.qty)}</td></tr>`).join("")}
-<tr><td colspan="2" style="padding:6px 4px"><b>Estimated total</b></td><td style="padding:6px 4px;text-align:right"><b>${money(total)}</b></td></tr></table>
+<table style="border-collapse:collapse;width:100%">${q.map((l) => `<tr><td style="padding:4px;border-bottom:1px solid #eee">${esc(l.name)}</td><td style="padding:4px;border-bottom:1px solid #eee">× ${l.qty}</td><td style="padding:4px;border-bottom:1px solid #eee;text-align:right">${l.note || (l.price ? money(l.price * l.qty) : "add price")}</td></tr>`).join("")}
+<tr><td colspan="2" style="padding:6px 4px"><b>Estimated total</b></td><td style="padding:6px 4px;text-align:right"><b>${total ? money(total) : "add prices"}</b></td></tr></table>
 <p><a href="${esc(crm)}">Open the office (CRM) → Inquiries</a> to turn this into a quote and send it.</p></div>`;
     await autoReply(lead, origin).catch(() => {});
-    await sendMail(`New inquiry: ${lead.name || lead.phone || "customer"}${lead.need ? " – " + lead.need : ""}${lead.service ? " – " + lead.service : ""}`, html, lead.email);
+    await sendMail(`New inquiry: ${lead.name || lead.phone || "customer"}${lead.need ? " – " + lead.need : ""}${src === "System planner" ? " – System planner" : lead.service ? " – " + lead.service : ""}`, html, lead.email);
   } catch {}
 }
 
@@ -133,7 +168,8 @@ export function customerReplyHtml(lead, co, origin) {
   const email = co.email || "info@aysecurityny.com", web = co.web || "aysecurityny.com";
   const L = REPLY[lead.lang] ? lead.lang : "en", t = REPLY[L], k = kindOf(lead);
   const first = String(lead.name || "").trim().split(/\s+/)[0];
-  const req = [t.need[k === "fresh" ? "new" : k] && lead.need ? t.need[k === "fresh" ? "new" : k] : lead.need, lead.service, lead.area].filter(Boolean).join(" · ");
+  const plan = parsePlan(lead.message), P = PLAN_T[L];
+  const req = plan ? "" : [t.need[k === "fresh" ? "new" : k] && lead.need ? t.need[k === "fresh" ? "new" : k] : lead.need, words(lead.service, L), words(lead.area, L)].filter(Boolean).join(" · ");
   const btn = (href, label, bg, fg) => `<a href="${esc(href)}" style="display:inline-block;background:${bg};color:${fg};padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:bold;margin:4px 6px 4px 0">${label}</a>`;
   return `<div dir="${L === "en" ? "ltr" : "rtl"}" lang="${L}" style="background:#eef1f7;padding:18px 0;font-family:Arial,Helvetica,sans-serif"><div style="max-width:600px;margin:0 auto;background:#fff;border-radius:10px;overflow:hidden">
 <div style="background:#061330;padding:18px 22px"><img src="${site}/icons/app-192.png" alt="AY Security" width="52" height="52" style="vertical-align:middle;border-radius:10px"> <span style="color:#fff;font-size:22px;font-weight:bold;vertical-align:middle;margin-left:10px;letter-spacing:.5px">AY <span style="color:#d4b06a">SECURITY</span></span></div>
@@ -141,7 +177,8 @@ export function customerReplyHtml(lead, co, origin) {
 <h2 style="margin:0 0 10px;color:#061330">${t.thanks}${first ? ", " + esc(first) : ""} – ${t.got}</h2>
 <p style="margin:0 0 12px">${t[k]}</p>
 ${k === "repair" ? `<div style="background:#e6c983;color:#061330;border-radius:10px;padding:16px;margin:16px 0"><b style="display:block;font-size:24px;line-height:1.3;color:#061330">${t.feeH}</b><div style="margin-top:4px">${t.fee}</div></div>` : ""}
-${req || lead.message ? `<div style="background:#f4f6fb;border-${L === "en" ? "left" : "right"}:4px solid #d4b06a;border-radius:6px;padding:10px 14px;margin:14px 0"><b>${t.req}</b> ${esc(req)}${lead.message ? `<div style="white-space:pre-wrap;color:#444;margin-top:4px">${esc(String(lead.message).slice(0, 600))}</div>` : ""}</div>` : ""}
+${plan ? `<div style="background:#f4f6fb;border-${L === "en" ? "left" : "right"}:4px solid #d4b06a;border-radius:6px;padding:10px 14px;margin:14px 0"><b>${P.h}</b><ul style="margin:6px 0;padding-${L === "en" ? "left" : "right"}:20px">${plan.items.map((x) => `<li>${x.qty} ${esc(PLAN[x.name]?.[L][x.qty === 1 ? 0 : 1] || x.name)}</li>`).join("")}${plan.rec ? `<li>${esc(P.rec(...plan.rec))}</li>` : ""}${plan.ft ? `<li>${esc(P.ft(plan.ft))}</li>` : ""}</ul><div style="color:#555">${P.note}</div></div>` : ""}
+${!plan && (req || lead.message) ? `<div style="background:#f4f6fb;border-${L === "en" ? "left" : "right"}:4px solid #d4b06a;border-radius:6px;padding:10px 14px;margin:14px 0"><b>${t.req}</b> ${esc(req)}${lead.message ? `<div style="white-space:pre-wrap;color:#444;margin-top:4px">${esc(String(lead.message).slice(0, 600))}</div>` : ""}</div>` : ""}
 <p style="margin:0 0 6px">${t.sooner}</p>
 <div>${btn("tel:+" + tel, "📞 " + t.call + ' <bdi dir="ltr">' + esc(phone) + "</bdi>", "#d4b06a", "#061330")}${btn("https://wa.me/" + (tel === "19293928260" ? "13477824972" : tel), "💬 WhatsApp", "#1fa855", "#fff")}</div>
 <h3 style="color:#061330;margin:22px 0 6px">${t.who}</h3>

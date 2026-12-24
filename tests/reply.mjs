@@ -26,6 +26,14 @@ await TENANT.run({ t: "" }, async () => {
   t("Hebrew and Yiddish replies", H({ lang: "he", need: "Repair / service call" }).includes("ביקור טכנאי עולה $150") && H({ lang: "yi", need: "Repair / service call" }).includes("קאסט $150"));
   t("no one-hour promise", !/business hour/.test(H({}) + H({ need: "Repair / service call" })));
   t("WhatsApp numbers", N.waNumber("052-715-3511") === "972527153511" && N.waNumber("19293928260") === "19293928260" && N.waNumber("(929) 392-8260") === "19293928260");
+  const PL = "System planner: 1 x Wi-Fi, 3 x Camera, 1 x Network cabinet. Estimated: 4-channel recorder, 2 TB, 16-port switch, 400 ft cable. Area about 38 x 28 ft. Estimated Wi-Fi coverage 100%.";
+  const ph = H({ lang: "he", service: "Cameras, Intercom", message: PL });
+  t("plan is written in the customer's language", ph.includes("3 מצלמות") && ph.includes("1 ארון תקשורת") && !/Camera|System planner|\$150/.test(ph) && H({ lang: "yi", message: PL }).includes("3 קאמערעס") && H({ message: PL }).includes("3 cameras"));
+  t("services and area in the customer's language", H({ lang: "he", service: "Cameras, Intercom", area: "Flatbush" }).includes("מצלמות, אינטרקום · פלטבוש"));
+  fs.unlinkSync("/tmp/mail.log"); await N.notifyLead({ name: "Plan", phone: "7185550101", message: PL }, "https://x");
+  const po = mails()[0]; t("plan draft: equipment and free visit, no repair fee", /3<|× 3/.test(po.html) && /Site visit/.test(po.html) && !/\$150|\$450/.test(po.html) && /System planner/.test(po.subject));
+  fs.unlinkSync("/tmp/mail.log"); await N.notifyLead({ name: "Fix", phone: "7185550101", need: "Repair / service call" }, "https://x");
+  t("repair draft keeps the $150 visit", /\$150/.test(mails()[0].html));
   t("customer text is escaped", !N.customerReplyHtml({ name: "<b>x", message: "<script>" }, {}, "").includes("<script>"));
   await N.setMail({ autoReply: false }); fs.unlinkSync("/tmp/mail.log"); await N.notifyLead(lead, "https://x");
   t("auto-reply off → only office", mails().length === 1);
