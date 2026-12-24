@@ -419,7 +419,7 @@ VIEWS.chats=()=>{
 };
 
 /* ---------- maintenance ---------- */
-const PLANS={basic:{he:"בסיסי",en:"Basic",price:30,every:6,inc:"System check every 6 months, cleaning & updates"},plus:{he:"מורחב",en:"Plus",price:50,every:3,inc:"Check every 3 months + 24/7 camera monitoring + 15% off repairs"},premium:{he:"פרימיום",en:"Premium",price:80,every:1,inc:"Monthly check + 24/7 monitoring + free service calls + same-day priority"}};
+const PLANS={basic:{he:"בסיסי",en:"Basic",price:30,every:6,inc:"System check every 6 months, cleaning & updates"},plus:{he:"מורחב",en:"Plus",price:50,every:3,inc:"Check every 3 months + automatic 24/7 camera online checks + 15% off repairs"},premium:{he:"פרימיום",en:"Premium",price:80,every:1,inc:"Monthly check + automatic 24/7 camera online checks + free service calls + same-day priority"}};
 const planOffer=(c,renew)=>`Hello ${c.name||""},\n${renew?"Your AY Security service plan ends soon. Renew to stay covered:":"Keep your security system working at its best with an AY Security service plan:"}\n\n${Object.values(PLANS).map(p=>`• ${p.en} – $${p.price}/month: ${p.inc}`).join("\n")}\n\nReply here and we'll set it up. 929-392-8260`;
 const warEnd=c=>c.warrantyEnd||(c.installed?addMonths(String(c.installed).slice(0,10),12):"");
 const addMonths=(d,n)=>{const x=new Date((d||new Date().toISOString().slice(0,10))+"T12:00");x.setMonth(x.getMonth()+n);return x.toISOString().slice(0,10)};

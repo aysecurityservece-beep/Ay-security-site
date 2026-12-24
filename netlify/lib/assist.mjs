@@ -20,8 +20,8 @@ export async function setAiKey(key, enabled) {
 }
 
 const BIZ_AY = `AY Security Service LLC – low-voltage installer in Brooklyn (Boro Park, Flatbush, Crown Heights) and Monsey, NY, and Lakewood, NJ. Also Williamsburg.
-Services: security cameras (Provision-ISR, Hikvision, Dahua, Luminys, Uniview, ENS), recorders (NVR/DVR), video intercoms and door entry (Akuvox), keypads and access control, alarm systems (Napco), fire alarm, PA / speakers (Bogen), internet & Wi-Fi (UniFi, MikroTik). Installation, repair, 24/7 service and monthly camera monitoring plans.
-Phone calls: 929-392-8260. WhatsApp: 347-782-4972. Service is available 24/6, Sunday through Friday; closed on Shabbos. 1-year warranty on installation. Free visit and price on the spot. The website has a free system planner at aysecurityny.com/planner.`;
+Services: security cameras (Provision-ISR, Hikvision, Dahua, Luminys, Uniview, ENS), recorders (NVR/DVR), video intercoms and door entry (Akuvox), keypads and access control, alarm systems (Napco), fire alarm, PA / speakers (Bogen), internet & Wi-Fi (UniFi, MikroTik). Installation, repair and monthly camera monitoring plans. Monitoring is an automatic 24/7 check that cameras are online; when one goes offline the team calls the client and arranges a technician, Sunday through Friday. Nobody watches the video, and it is not a police, fire or emergency monitoring center.
+Phone calls: 929-392-8260. WhatsApp: 347-782-4972. Office hours: Sunday-Thursday 9 AM-6 PM, Friday 9 AM-2 PM. Service is available 24/6, Sunday through Friday; closed on Shabbos. 1-year warranty on installation. Free visit and price on the spot. The website has a free system planner at aysecurityny.com/planner.`;
 
 function systemPrompt(kind, ctx) {
   const BIZ = ctx.brand ? `${ctx.brand.name} – security systems installer${ctx.brand.area ? " in " + ctx.brand.area : ""}. Services: security cameras, recorders, video intercoms, access control, alarms, fire alarm, PA, internet & Wi-Fi. Phone: ${ctx.brand.phone || "the office"}.` : BIZ_AY;
