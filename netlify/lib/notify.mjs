@@ -140,7 +140,7 @@ export function customerReplyHtml(lead, co, origin) {
 <div style="padding:24px 22px;color:#14213d;font-size:15px;line-height:1.6">
 <h2 style="margin:0 0 10px;color:#061330">${t.thanks}${first ? ", " + esc(first) : ""} – ${t.got}</h2>
 <p style="margin:0 0 12px">${t[k]}</p>
-${k === "repair" ? `<div style="border:2px solid #d4b06a;border-radius:8px;padding:12px 14px;margin:14px 0"><b style="font-size:17px;color:#061330">${t.feeH}</b><div style="margin-top:4px">${t.fee}</div></div>` : ""}
+${k === "repair" ? `<div style="background:#e6c983;color:#061330;border-radius:10px;padding:16px;margin:16px 0"><b style="display:block;font-size:24px;line-height:1.3;color:#061330">${t.feeH}</b><div style="margin-top:4px">${t.fee}</div></div>` : ""}
 ${req || lead.message ? `<div style="background:#f4f6fb;border-${L === "en" ? "left" : "right"}:4px solid #d4b06a;border-radius:6px;padding:10px 14px;margin:14px 0"><b>${t.req}</b> ${esc(req)}${lead.message ? `<div style="white-space:pre-wrap;color:#444;margin-top:4px">${esc(String(lead.message).slice(0, 600))}</div>` : ""}</div>` : ""}
 <p style="margin:0 0 6px">${t.sooner}</p>
 <div>${btn("tel:+" + tel, "📞 " + t.call + ' <bdi dir="ltr">' + esc(phone) + "</bdi>", "#d4b06a", "#061330")}${btn("https://wa.me/" + (tel === "19293928260" ? "13477824972" : tel), "💬 WhatsApp", "#1fa855", "#fff")}</div>
