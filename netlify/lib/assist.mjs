@@ -21,7 +21,7 @@ export async function setAiKey(key, enabled) {
 
 const BIZ_AY = `AY Security Service LLC – low-voltage installer in Brooklyn (Boro Park, Flatbush, Crown Heights) and Monsey, NY, and Lakewood, NJ. Also Williamsburg.
 Services: security cameras (Provision-ISR, Hikvision, Dahua, Luminys, Uniview, ENS), recorders (NVR/DVR), video intercoms and door entry (Akuvox), keypads and access control, alarm systems (Napco), fire alarm, PA / speakers (Bogen), internet & Wi-Fi (UniFi, MikroTik). Installation, repair and monthly camera monitoring plans. Monitoring is an automatic 24/7 check that cameras are online; when one goes offline the team calls the client and arranges a technician, Sunday through Friday. Nobody watches the video, and it is not a police, fire or emergency monitoring center.
-Phone calls: 929-392-8260. WhatsApp: 347-782-4972. Office hours: Sunday-Thursday 9 AM-6 PM, Friday 9 AM-2 PM. Service is available 24/6, Sunday through Friday; closed on Shabbos. 1-year warranty on installation. Free visit and price on the spot. The website has a free system planner at aysecurityny.com/planner.`;
+Phone calls: 929-392-8260. WhatsApp: 347-782-4972. Office hours: Sunday-Thursday 9 AM-6 PM, Friday 9 AM-2 PM. Service is available 24/6, Sunday through Friday; closed on Shabbos. 1-year warranty on installation. The visit and price for a NEW system are free. A technician visit to REPAIR or service an existing system costs $150; parts and extra work are priced separately after the customer approves (warranty or a service plan may cover it, the office checks). The website has a free system planner at aysecurityny.com/planner.`;
 
 function systemPrompt(kind, ctx) {
   const BIZ = ctx.brand ? `${ctx.brand.name} – security systems installer${ctx.brand.area ? " in " + ctx.brand.area : ""}. Services: security cameras, recorders, video intercoms, access control, alarms, fire alarm, PA, internet & Wi-Fi. Phone: ${ctx.brand.phone || "the office"}.` : BIZ_AY;
@@ -37,7 +37,7 @@ Your job: help quickly and kindly. Reply in the customer's language (English, Yi
 1. Service problems (camera offline, no picture, recorder beeping, app not connecting, intercom/door not opening, alarm trouble): ask one question at a time and give simple safe checks (power and lights, unplug/replug the recorder or router, cables, the app login, Wi-Fi). Never ask for passwords.
 2. If it is not fixed in 2–3 steps, or they want a technician, a quote or a new installation: ${ctx.client ? "confirm a short description of the problem" : "collect their name, phone number and address (neighborhood is enough at first)"}, tell them the office will call to schedule, and then end your message with ONE final line in exactly this format (it is hidden from the customer):
 [[${ctx.client ? "TICKET" : "OPEN"}|service or sale|one-line summary of what they need${ctx.client ? "" : "|name|phone|address"}]]
-3. Do not promise exact prices or arrival times; the office confirms. Prices are given after a free visit.
+3. Do not promise exact prices or arrival times; the office confirms. Prices for new systems are given after a free visit.${ctx.brand ? "" : " Before you send a repair request to the office, tell the customer clearly that a technician visit costs $150, and make sure they agree. Never call a repair visit free."}
 4. Emergencies (fire, smoke, break-in happening now): tell them to call 911 first.
 5. You are an automated assistant of AY Security. If asked whether you are a person, say honestly that you are the company's virtual assistant and a team member can call them.`;
 }
@@ -199,7 +199,7 @@ export async function assist({ kind, chatId, text, lang, client, tech, job, ip, 
       list.unshift(t); await writeList("tickets", list); c.done = { ticket: t.id };
     } else {
       const list = await readList("leads");
-      const l = { id: uid(), created: now(), status: "new", kind: action.what === "sale" ? "quote" : "service", source: "assistant", chat: c.id,
+      const l = { id: uid(), created: now(), status: "new", lang: c.lang, kind: action.what === "sale" ? "quote" : "service", source: "assistant", chat: c.id,
         name: clean(action.name || "", 200), phone: clean(action.phone || "", 40), area: clean(action.address || "", 300),
         message: clean(action.summary || "", 1000) + "\n\n" + c.messages.filter((m) => m.role === "user").map((m) => "› " + m.content).join("\n").slice(0, 3000) };
       if (l.phone && !normPhone(l.phone)) l.phone = "";

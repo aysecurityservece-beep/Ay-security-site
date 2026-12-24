@@ -75,7 +75,7 @@ export async function notifyLead(lead, origin) {
 <h2 style="color:#0b2545">New inquiry – ${esc(src)}</h2>
 <table style="border-collapse:collapse">${row("Name", lead.name)}${row("Phone", lead.phone)}${row("Email", lead.email)}${row("Request", lead.need)}${row("Area", lead.area)}${row("Service", lead.service)}</table>
 ${lead.message ? `<p style="white-space:pre-wrap;background:#f4f6fb;padding:10px;border-radius:6px">${esc(lead.message)}</p>` : ""}
-${tel ? `<p><a href="tel:${esc(tel)}" style="background:#d4a017;color:#000;padding:10px 16px;border-radius:6px;text-decoration:none"><b>Call ${esc(lead.phone)}</b></a> &nbsp; <a href="https://wa.me/${esc(tel.replace(/^\+?1?/, "1"))}" style="background:#1fa855;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none"><b>WhatsApp</b></a></p>` : ""}
+${tel ? `<p><a href="tel:${esc(tel)}" style="background:#d4a017;color:#000;padding:10px 16px;border-radius:6px;text-decoration:none"><b>Call ${esc(lead.phone)}</b></a> &nbsp; <a href="https://wa.me/${esc(waNumber(tel))}" style="background:#1fa855;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none"><b>WhatsApp</b></a></p>` : ""}
 <h3 style="color:#0b2545;margin-top:24px">Draft quote (edit before sending)</h3>
 <table style="border-collapse:collapse;width:100%">${q.map((l) => `<tr><td style="padding:4px;border-bottom:1px solid #eee">${esc(l.name)}</td><td style="padding:4px;border-bottom:1px solid #eee">× ${l.qty}</td><td style="padding:4px;border-bottom:1px solid #eee;text-align:right">${money(l.price * l.qty)}</td></tr>`).join("")}
 <tr><td colspan="2" style="padding:6px 4px"><b>Estimated total</b></td><td style="padding:6px 4px;text-align:right"><b>${money(total)}</b></td></tr></table>
@@ -88,36 +88,76 @@ ${tel ? `<p><a href="tel:${esc(tel)}" style="background:#d4a017;color:#000;paddi
 /* ---------- automatic "we got your request" email to the customer ----------
    Goes out only when a sender address on the company's own domain is saved (verified in Resend),
    auto-reply is on, and the customer left an email. AY Security only (other companies later). */
-const SERVICES = ["Security cameras & recorders", "Video intercoms & door entry", "Keypads & access control", "Fire alarms", "Speakers & PA systems", "Wi-Fi & networking"];
+export const REPAIR_VISIT = 150; // technician visit for a repair, in dollars (owner, Dec 23 2026); also written in public/index.html, terms and assist.mjs
+const REPLY = {
+  en: { subj: "We got your request – AY Security", thanks: "Thank you", got: "we got your request ✔",
+    fresh: "Your message reached our team. We will call you back <b>during office hours</b> to understand what you need and set up a free site visit.",
+    repair: "Your message reached our team. We will call you back <b>during office hours</b> to arrange a technician.",
+    ask: "Your message reached our team. We will call you back <b>during office hours</b>.",
+    order: "Your list reached our team. We will call you back <b>during office hours</b> with a price. Nothing has been charged.",
+    feeH: `A technician visit costs $${REPAIR_VISIT}`, fee: "Parts and extra work are priced separately, and we only do them after you approve. Is the system under our warranty or a service plan? Tell us when we call.",
+    req: "Your request:", sooner: "Need us sooner? Call or message us:", call: "Call", who: "Who we are",
+    about: "AY Security Service LLC is a Brooklyn company for everything low-voltage, for homes, buildings, shuls and businesses in Boro Park, Flatbush, Crown Heights, Williamsburg, Monsey and Lakewood. One company sells, installs and services your system, with 20 years of hands-on experience.",
+    svc: ["Security cameras & recorders", "Video intercoms & door entry", "Keypads & access control", "Fire alarms", "Speakers & PA systems", "Wi-Fi & networking"],
+    line: "Free visit and quote for a new system · 1-year warranty on installation · Service 24/6, Sunday–Friday · We speak English, Yiddish and Hebrew.",
+    hours: "Office hours: Sun–Thu 9am–6pm · Fri 9am–2pm · Closed Shabbos", why: "You received this because you contacted AY Security through our website. Just reply to this email to reach us.", need: {} },
+  he: { subj: "קיבלנו את הפנייה שלכם – AY Security", thanks: "תודה", got: "קיבלנו את הפנייה ✔",
+    fresh: "ההודעה הגיעה לצוות שלנו. נתקשר אליכם <b>בשעות המשרד</b> כדי להבין מה אתם צריכים ולתאם ביקור חינם.",
+    repair: "ההודעה הגיעה לצוות שלנו. נתקשר אליכם <b>בשעות המשרד</b> כדי לתאם טכנאי.",
+    ask: "ההודעה הגיעה לצוות שלנו. נתקשר אליכם <b>בשעות המשרד</b>.",
+    order: "הרשימה הגיעה לצוות שלנו. נתקשר אליכם <b>בשעות המשרד</b> עם מחיר. לא חויבתם בשום תשלום.",
+    feeH: `ביקור טכנאי עולה $${REPAIR_VISIT}`, fee: "חלקים ועבודה נוספת מתומחרים בנפרד, ונעשים רק אחרי אישור שלכם. המערכת באחריות שלנו או במסלול שירות? ספרו לנו כשנתקשר.",
+    req: "הפנייה שלכם:", sooner: "צריכים אותנו מהר יותר? התקשרו או כתבו לנו:", call: "התקשרו", who: "מי אנחנו",
+    about: "AY Security Service LLC היא חברה מברוקלין לכל מערכות המתח הנמוך, לבתים, בניינים, בתי כנסת ועסקים בבורו פארק, פלטבוש, קראון הייטס, וויליאמסבורג, מונסי ולייקווד. חברה אחת מוכרת, מתקינה ונותנת שירות, עם 20 שנות ניסיון בשטח.",
+    svc: ["מצלמות אבטחה ומקליטים", "אינטרקום וידאו וכניסה", "קודנים ובקרת כניסה", "גילוי אש", "רמקולים וכריזה", "Wi-Fi ורשתות"],
+    line: "ביקור והצעת מחיר חינם למערכת חדשה · שנת אחריות על ההתקנה · שירות 24/6, ראשון עד שישי · מדברים אנגלית, יידיש ועברית.",
+    hours: "שעות משרד: ראשון עד חמישי מ-9:00 עד 18:00 · שישי מ-9:00 עד 14:00 · סגור בשבת", why: "קיבלתם את המייל הזה כי פניתם ל-AY Security דרך האתר. אפשר פשוט להשיב למייל הזה.", need: { new: "מערכת חדשה / קנייה", repair: "תיקון / קריאת שירות", ask: "תמיכה / שאלה" } },
+  yi: { subj: "מיר האבן באקומען אייער בקשה – AY Security", thanks: "א דאנק", got: "מיר האבן באקומען אייער בקשה ✔",
+    fresh: "אייער מעסעדזש איז אנגעקומען צו אונז. מיר וועלן אייך צוריקרופן <b>אין די אפיס שעות</b> צו הערן וואס איר דארפט און אפשטעלן א פרייע וויזיט.",
+    repair: "אייער מעסעדזש איז אנגעקומען צו אונז. מיר וועלן אייך צוריקרופן <b>אין די אפיס שעות</b> אפצושטעלן א טעכניקער.",
+    ask: "אייער מעסעדזש איז אנגעקומען צו אונז. מיר וועלן אייך צוריקרופן <b>אין די אפיס שעות</b>.",
+    order: "אייער ליסטע איז אנגעקומען צו אונז. מיר וועלן אייך צוריקרופן <b>אין די אפיס שעות</b> מיט א פרייז. מען האט אייך גארנישט געטשארדזשט.",
+    feeH: `א וויזיט פון א טעכניקער קאסט $${REPAIR_VISIT}`, fee: "טיילן און עקסטערע ארבעט ווערן געפרייזט באזונדער, און מיר טוען עס נאר ווען איר זאגט יא. איז די סיסטעם אונטער אונזער גאראנטיע אדער א סערוויס פלאן? זאגט אונז ווען מיר רופן.",
+    req: "אייער בקשה:", sooner: "דארפט איר אונז שנעלער? רופט אדער שרייבט אונז:", call: "רופט", who: "ווער מיר זענען",
+    about: "AY Security Service LLC איז א ברוקלינער פירמע פאר אלע לאו-וואלטעדזש סיסטעמס, פאר שטובער, בילדינגס, שולן און ביזנעסער אין בארא פארק, פלעטבוש, קראון הייטס, וויליאמסבורג, מאנסי און לייקוואוד. איין פירמע פארקויפט, אינסטאלירט און גיט סערוויס, מיט 20 יאר עקספיריענס.",
+    svc: ["זיכערהייט קאמערעס און רעקארדערס", "ווידעא אינטערקאמס", "קיפעדס און אריינגאנג קאנטראל", "פייער אלארמס", "ספיקערס און PA", "Wi-Fi און נעטווערקס"],
+    line: "פרייע וויזיט און פרייז פאר א נייע סיסטעם · 1 יאר גאראנטיע אויף אינסטאלאציע · סערוויס 24/6, זונטאג ביז פרייטאג · מיר רעדן ענגליש, אידיש און העברעאיש.",
+    hours: "אפיס שעות: זונטאג ביז דאנערשטאג פון 9:00 ביז 18:00 · פרייטאג פון 9:00 ביז 14:00 · פארמאכט שבת", why: "איר האט באקומען דעם אימעיל ווייל איר האט זיך געווענדט צו AY Security דורך די וועבזייטל. איר קענט פשוט ענטפערן אויף דעם אימעיל.", need: { new: "נייע סיסטעם / קויפן", repair: "פארריכטן / סערוויס", ask: "הילף / שאלה" } },
+};
+const kindOf = (l) => (l.kind === "order" ? "order" : l.kind === "service" || /repair/i.test(l.need || "") ? "repair" : /support/i.test(l.need || "") ? "ask" : "fresh");
+// WhatsApp number: US numbers get a 1, Israeli numbers (05x…) get 972
+export const waNumber = (p) => { const d = String(p || "").replace(/\D/g, "").replace(/^00/, ""); return /^05\d{8}$/.test(d) ? "972" + d.slice(1) : /^\d{10}$/.test(d) ? "1" + d : d; };
 export function customerReplyHtml(lead, co, origin) {
   const site = (origin || "https://aysecurityny.com").replace(/\/$/, "");
   const phone = co.phone || "929-392-8260", tel = phone.replace(/[^\d]/g, "").replace(/^1?(\d{10})$/, "1$1");
   const email = co.email || "info@aysecurityny.com", web = co.web || "aysecurityny.com";
+  const L = REPLY[lead.lang] ? lead.lang : "en", t = REPLY[L], k = kindOf(lead);
   const first = String(lead.name || "").trim().split(/\s+/)[0];
-  const req = [lead.need, lead.service, lead.area].filter(Boolean).join(" · ");
+  const req = [t.need[k === "fresh" ? "new" : k] && lead.need ? t.need[k === "fresh" ? "new" : k] : lead.need, lead.service, lead.area].filter(Boolean).join(" · ");
   const btn = (href, label, bg, fg) => `<a href="${esc(href)}" style="display:inline-block;background:${bg};color:${fg};padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:bold;margin:4px 6px 4px 0">${label}</a>`;
-  return `<div style="background:#eef1f7;padding:18px 0;font-family:Arial,Helvetica,sans-serif"><div style="max-width:600px;margin:0 auto;background:#fff;border-radius:10px;overflow:hidden">
+  return `<div dir="${L === "en" ? "ltr" : "rtl"}" lang="${L}" style="background:#eef1f7;padding:18px 0;font-family:Arial,Helvetica,sans-serif"><div style="max-width:600px;margin:0 auto;background:#fff;border-radius:10px;overflow:hidden">
 <div style="background:#061330;padding:18px 22px"><img src="${site}/icons/app-192.png" alt="AY Security" width="52" height="52" style="vertical-align:middle;border-radius:10px"> <span style="color:#fff;font-size:22px;font-weight:bold;vertical-align:middle;margin-left:10px;letter-spacing:.5px">AY <span style="color:#d4b06a">SECURITY</span></span></div>
 <div style="padding:24px 22px;color:#14213d;font-size:15px;line-height:1.6">
-<h2 style="margin:0 0 10px;color:#061330">Thank you${first ? ", " + esc(first) : ""} – we got your request ✔</h2>
-<p style="margin:0 0 12px">Your message reached our team. A specialist will call you back <b>within one business hour</b> to understand what you need and set up a free site visit.</p>
-${req || lead.message ? `<div style="background:#f4f6fb;border-left:4px solid #d4b06a;border-radius:6px;padding:10px 14px;margin:14px 0"><b>Your request:</b> ${esc(req)}${lead.message ? `<div style="white-space:pre-wrap;color:#444;margin-top:4px">${esc(String(lead.message).slice(0, 600))}</div>` : ""}</div>` : ""}
-<p style="margin:0 0 6px">Need us sooner? Call or message us right now:</p>
-<div>${btn("tel:+" + tel, "📞 Call " + esc(phone), "#d4b06a", "#061330")}${btn("https://wa.me/" + (tel === "19293928260" ? "13477824972" : tel), "💬 WhatsApp", "#1fa855", "#fff")}</div>
-<h3 style="color:#061330;margin:22px 0 6px">Who we are</h3>
-<p style="margin:0 0 8px">AY Security Service LLC is a Brooklyn company for everything low-voltage, for homes, buildings, shuls and businesses in Boro Park, Flatbush, Crown Heights, Williamsburg, Monsey and Lakewood. One company sells, installs and services your system, with 20 years of hands-on experience.</p>
-<p style="margin:0 0 4px">${SERVICES.map((x) => "✓ " + esc(x)).join("<br>")}</p>
-<p style="margin:12px 0 0;color:#444">Free site visit and quote · 1-year warranty on installation · Service 24/6, Sunday–Friday · We speak English, Yiddish and Hebrew.</p>
+<h2 style="margin:0 0 10px;color:#061330">${t.thanks}${first ? ", " + esc(first) : ""} – ${t.got}</h2>
+<p style="margin:0 0 12px">${t[k]}</p>
+${k === "repair" ? `<div style="border:2px solid #d4b06a;border-radius:8px;padding:12px 14px;margin:14px 0"><b style="font-size:17px;color:#061330">${t.feeH}</b><div style="margin-top:4px">${t.fee}</div></div>` : ""}
+${req || lead.message ? `<div style="background:#f4f6fb;border-${L === "en" ? "left" : "right"}:4px solid #d4b06a;border-radius:6px;padding:10px 14px;margin:14px 0"><b>${t.req}</b> ${esc(req)}${lead.message ? `<div style="white-space:pre-wrap;color:#444;margin-top:4px">${esc(String(lead.message).slice(0, 600))}</div>` : ""}</div>` : ""}
+<p style="margin:0 0 6px">${t.sooner}</p>
+<div>${btn("tel:+" + tel, "📞 " + t.call + ' <bdi dir="ltr">' + esc(phone) + "</bdi>", "#d4b06a", "#061330")}${btn("https://wa.me/" + (tel === "19293928260" ? "13477824972" : tel), "💬 WhatsApp", "#1fa855", "#fff")}</div>
+<h3 style="color:#061330;margin:22px 0 6px">${t.who}</h3>
+<p style="margin:0 0 8px">${t.about}</p>
+<p style="margin:0 0 4px">${t.svc.map((x) => "✓ " + esc(x)).join("<br>")}</p>
+<p style="margin:12px 0 0;color:#444">${t.line}</p>
 </div>
 <div style="border-top:3px solid #d4b06a;background:#061330;color:#cfd6e4;padding:18px 22px;font-size:13px;line-height:1.7">
-<table role="presentation" style="border-collapse:collapse"><tr><td style="vertical-align:top;padding-right:14px"><img src="${site}/icons/app-192.png" alt="" width="56" height="56" style="border-radius:10px"></td><td style="color:#cfd6e4;font-size:13px;line-height:1.8">
+<table role="presentation" style="border-collapse:collapse"><tr><td style="vertical-align:top;padding-${L === "en" ? "right" : "left"}:14px"><img src="${site}/icons/app-192.png" alt="" width="56" height="56" style="border-radius:10px"></td><td style="color:#cfd6e4;font-size:13px;line-height:1.8">
 <b style="color:#fff;font-size:15px">AY Security Service LLC</b><br>
 📞 <a href="tel:+${tel}" style="color:#d4b06a;text-decoration:none">${esc(phone)}</a><br>
 ✉️ <a href="mailto:${esc(email)}" style="color:#d4b06a;text-decoration:none">${esc(email)}</a><br>
 🌐 <a href="https://${esc(web.replace(/^https?:\/\//, ""))}" style="color:#d4b06a;text-decoration:none">${esc(web.replace(/^https?:\/\//, ""))}</a><br>
 📍 Brooklyn, New York<br>
-<span style="color:#8f9bb3">Sun–Thu 9am–6pm · Fri 9am–2pm · Closed Shabbos</span></td></tr></table>
-<p style="margin:10px 0 0;color:#8f9bb3;font-size:11px">You received this because you contacted AY Security through our website. Just reply to this email to reach us.</p>
+<span style="color:#8f9bb3">${t.hours}</span></td></tr></table>
+<p style="margin:10px 0 0;color:#8f9bb3;font-size:11px">${t.why}</p>
 </div></div></div>`;
 }
 export async function autoReply(lead, origin, force) {
@@ -131,7 +171,7 @@ export async function autoReply(lead, origin, force) {
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: "Bearer " + s.key, "content-type": "application/json" },
-    body: JSON.stringify({ from: `AY Security <${s.from || "onboarding@resend.dev"}>`, to: [to], reply_to: co.email, subject: "We got your request – AY Security", html: customerReplyHtml(lead, co, origin) }),
+    body: JSON.stringify({ from: `AY Security <${s.from || "onboarding@resend.dev"}>`, to: [to], reply_to: co.email, subject: (REPLY[lead.lang] || REPLY.en).subj, html: customerReplyHtml(lead, co, origin) }),
     signal: AbortSignal.timeout(8000),
   });
   if (!r.ok) return { sent: false, why: "mail service " + r.status + ": " + (await r.text()).slice(0, 200) };

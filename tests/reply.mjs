@@ -20,6 +20,12 @@ await TENANT.run({ t: "" }, async () => {
   t("office still notified, from the company address", o && o.from.includes("info@aysecurityny.com"));
   fs.unlinkSync("/tmp/mail.log"); await N.notifyLead({ name: "No mail", phone: "1" }, "https://x");
   t("no customer email → only office", mails().length === 1);
+  const H = (l) => N.customerReplyHtml({ name: "Dov", ...l }, {}, "");
+  t("repair → visit price, not a free visit", H({ need: "Repair / service call" }).includes("visit costs $150") && !H({ need: "Repair / service call" }).includes("free site visit"));
+  t("new system → free visit, no fee", H({ need: "New system / purchase" }).includes("free site visit") && !H({ need: "New system / purchase" }).includes("$150"));
+  t("Hebrew and Yiddish replies", H({ lang: "he", need: "Repair / service call" }).includes("ביקור טכנאי עולה $150") && H({ lang: "yi", need: "Repair / service call" }).includes("קאסט $150"));
+  t("no one-hour promise", !/business hour/.test(H({}) + H({ need: "Repair / service call" })));
+  t("WhatsApp numbers", N.waNumber("052-715-3511") === "972527153511" && N.waNumber("19293928260") === "19293928260" && N.waNumber("(929) 392-8260") === "19293928260");
   t("customer text is escaped", !N.customerReplyHtml({ name: "<b>x", message: "<script>" }, {}, "").includes("<script>"));
   await N.setMail({ autoReply: false }); fs.unlinkSync("/tmp/mail.log"); await N.notifyLead(lead, "https://x");
   t("auto-reply off → only office", mails().length === 1);
