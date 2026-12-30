@@ -715,20 +715,28 @@ VIEWS.quotes=()=>{
 const prodSearch=(q,n)=>UI.prodSearch(S.products,q,n);
 const prodLabel=p=>`${p.brand} ${p.name} – ${(p.desc||p.desc_en||"").slice(0,45)}`;
 function itemsEditor(d,doc){
-  const drawItems=()=>{d.querySelector("#qi").innerHTML=doc.items.map((it,i)=>`<div class="it"><input value="${esc(it.name)}" data-f="name" data-i="${i}" dir="ltr"><input value="${esc(it.qty)}" data-f="qty" data-i="${i}" type="number" inputmode="numeric"><input value="${esc(it.price)}" data-f="price" data-i="${i}" type="number" inputmode="decimal" dir="ltr" placeholder="$"><button class="btn sm red" data-x="${i}">×</button></div>`).join("");
-    d.querySelectorAll("#qi input").forEach(inp=>inp.oninput=()=>{doc.items[inp.dataset.i][inp.dataset.f]=inp.value;tot()});
+  const drawItems=()=>{d.querySelector("#qi").innerHTML=doc.items.map((it,i)=>`<div class="it"><input value="${esc(it.name)}" data-f="name" data-i="${i}" dir="auto" placeholder="כתוב כאן: שם המוצר או העבודה" aria-label="שם המוצר או העבודה"><input value="${esc(it.qty)}" data-f="qty" data-i="${i}" type="number" inputmode="numeric" placeholder="כמות" aria-label="כמות"><input value="${esc(it.price)}" data-f="price" data-i="${i}" type="number" inputmode="decimal" dir="ltr" placeholder="$"><button class="btn sm red" data-x="${i}">×</button></div>`).join("");
+    d.querySelectorAll("#qi input").forEach(inp=>inp.oninput=()=>{inp.classList.remove("miss");doc.items[inp.dataset.i][inp.dataset.f]=inp.value;tot()});
     d.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{doc.items.splice(+b.dataset.x,1);drawItems()});tot()};
   const tot=()=>{doc.labor=v(d,"ql");d.querySelector("#qt").textContent=money(total(doc))};
   d.querySelector("#ql").oninput=tot;
+  // text typed in the catalog search can become a line of its own: fills the first empty line, or adds one
+  const addTyped=()=>{const i=d.querySelector("#qs"),t=i.value.trim();if(!t)return;let n=doc.items.findIndex(x=>!String(x.name||"").trim());if(n<0){doc.items.push({name:"",qty:1,price:""});n=doc.items.length-1}
+    doc.items[n].name=t;i.value="";d.querySelector("#qsg").hidden=true;drawItems();if(!doc.items[n].price)d.querySelector(`#qi [data-f=price][data-i="${n}"]`).focus()};
+  d.querySelector("#qs").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();addTyped()}};
   d.querySelector("#qs").oninput=e=>{const s=e.target.value.toLowerCase().trim(),box=d.querySelector("#qsg");if(s.length<2){box.hidden=true;return}
     const m=prodSearch(s,20);
     const sale=p=>p.price??(p.cost!=null?Math.round(p.cost*(1+MARKUP)*100)/100:"");
-    box.hidden=!m.length;box.innerHTML=m.map(p=>`<button type="button" data-p="${p.id}" style="display:flex;gap:8px;align-items:center">${p.img?`<img src="${esc(p.img)}" alt="" style="width:44px;height:44px;object-fit:contain;background:#fff;border-radius:6px;flex:none">`:""}<span><b dir="ltr">${esc(p.brand)} ${esc(p.name)}</b> · ${esc((p.desc||"").slice(0,40))} · ${money(sale(p))}</span></button>`).join("");
-    box.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const p=S.products.find(x=>x.id===b.dataset.p);doc.items.push({pid:p.id,img:p.img||"",name:p.brand+" "+p.name+(UI.shortDesc(p)?" – "+UI.shortDesc(p):""),qty:1,price:sale(p)});e.target.value="";box.hidden=true;drawItems()})};
+    box.hidden=false;box.innerHTML=`<button type="button" data-typed><b>➕ הוסף כשורה:</b> <span dir="auto">${esc(e.target.value.trim())}</span></button>`+m.map(p=>`<button type="button" data-p="${p.id}" style="display:flex;gap:8px;align-items:center">${p.img?`<img src="${esc(p.img)}" alt="" style="width:44px;height:44px;object-fit:contain;background:#fff;border-radius:6px;flex:none">`:""}<span><b dir="ltr">${esc(p.brand)} ${esc(p.name)}</b> · ${esc((p.desc||"").slice(0,40))} · ${money(sale(p))}</span></button>`).join("");
+    box.querySelector("[data-typed]").onclick=addTyped;
+    box.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const p=S.products.find(x=>x.id===b.dataset.p),en=(p.desc_en||p.desc||"").split(/[,·]/)[0].trim();doc.items.push({pid:p.id,img:p.img||"",name:p.brand+" "+p.name+(en?" – "+en:""),qty:1,price:sale(p)});e.target.value="";box.hidden=true;drawItems()})};
   d.querySelectorAll("[data-qq]").forEach(b=>b.onclick=()=>{const i=d.querySelector("#qs");i.value=b.dataset.qq;i.dispatchEvent(new Event("input"));i.focus()});
-  d.querySelector("#qadd").onclick=()=>{doc.items.push({name:"",qty:1,price:""});drawItems()};
+  d.querySelector("#qadd").onclick=()=>{doc.items.push({name:"",qty:1,price:""});drawItems();d.querySelector(`#qi [data-f=name][data-i="${doc.items.length-1}"]`).focus()};
   drawItems();
 }
+// before a document goes to a customer: every line needs a description
+const namesOk=(d,doc)=>{const bad=doc.items.map((x,i)=>String(x.name||"").trim()?-1:i).filter(i=>i>=0);bad.forEach(i=>d.querySelector(`#qi [data-f=name][data-i="${i}"]`)?.classList.add("miss"));
+  if(bad.length){toast("חסר שם בשורה "+bad.map(i=>i+1).join(", "));d.querySelector("#qi .miss")?.focus()}return !bad.length};
 const itemsHtml=doc=>`<label>הוספת מוצר מהקטלוג<input id="qs" placeholder="כתוב: מצלמה, מקליט, כבל, או דגם"></label><div class="sug" id="qsg" hidden></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">${UI.QUICK.map(w=>`<button type="button" class="btn sm" data-qq="${w}">${w}</button>`).join("")}</div>
   <div class="items" id="qi"></div><button class="btn sm" id="qadd">+ שורה חופשית</button>
   <label>עבודה והתקנה ($)<input id="ql" type="number" inputmode="decimal" dir="ltr" value="${esc(doc.labor)}"></label>`;
@@ -743,13 +751,13 @@ function editQuote(id,clientId){
   itemsEditor(d,q);
   const collect=()=>({client:v(d,"qc"),items:q.items,labor:v(d,"ql"),status:v(d,"qst"),notes:v(d,"qn")});
   d.querySelector("#sv").onclick=async()=>{await save("quotes",id,collect());d.close();go("quotes");toast("נשמר")};
-  d.querySelector("#qw").onclick=async()=>{const val=collect();if(val.status==="draft"){val.status="sent";d.querySelector("#qst").value="sent"}const c=S.clients.find(x=>x.id===val.client)||{};
+  d.querySelector("#qw").onclick=async()=>{if(!namesOk(d,q))return;const val=collect();if(val.status==="draft"){val.status="sent";d.querySelector("#qst").value="sent"}const c=S.clients.find(x=>x.id===val.client)||{};
     const saved=await save("quotes",id,val);id=id||saved.id;
     const dl=await A.send("/doc-link","POST",{kind:"quote",id});
     const txt=[`${UI.brandText?UI.brandText("AY Security"):"AY Security"} – Price Quote #${dl.number}`,c.name?"For: "+c.name:"","",`Total: ${money(total(val))}`,"","View, download PDF and sign here:",location.origin+dl.url,"","AY Security Service LLC · 929-392-8260"].join("\n").replace(/\n{3,}/g,"\n\n");
     window.open(waLink(c.phone,txt),"_blank")};
   if(!id)return;
-  d.querySelector("#qpdf").onclick=async()=>{const w=window.open("","_blank");await save("quotes",id,collect());const dl=await A.send("/doc-link","POST",{kind:"quote",id});w.location=dl.url};
+  d.querySelector("#qpdf").onclick=async()=>{if(!namesOk(d,q))return;const w=window.open("","_blank");await save("quotes",id,collect());const dl=await A.send("/doc-link","POST",{kind:"quote",id});w.location=dl.url};
   d.querySelector("#qi2").onclick=async()=>{await save("quotes",id,collect());const inv=await A.send("/invoices/from-quote","POST",{quote:id});S.invoices.unshift(inv);d.close();go("invoices");editInvoice(inv.id)};
   d.querySelector("#dl").onclick=async()=>{if(await del("quotes",id,"למחוק את ההצעה?")){d.close();render()}};
 }

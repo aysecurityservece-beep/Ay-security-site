@@ -38,6 +38,7 @@ table.items{width:100%;border-collapse:collapse;font-size:14px}
 .tot table{min-width:260px;border-collapse:collapse;font-size:14px}
 .tot td{padding:5px 10px}.tot td:last-child{text-align:right}
 .tot .grand td{background:var(--navy);color:#fff;font-size:17px;font-weight:800}
+.letter{margin:0 0 20px;font-size:14.5px}.letter p{margin:0 0 8px}
 .notes{margin-top:22px;font-size:13.5px}
 .notes h3,.sig h3{margin:0 0 4px;font-size:11px;letter-spacing:1.5px;color:var(--gold);text-transform:uppercase}
 .terms{color:var(--muted);font-size:12px;white-space:pre-wrap}
@@ -88,6 +89,7 @@ function draw(){
   <div class="dt"><h1>${isQ?"QUOTE":"INVOICE"}</h1><table><tr><td>No.</td><td><b>${esc(d.number)}</b></td></tr><tr><td>Date</td><td>${date(d.created)}</td></tr>${isQ?`<tr><td>Valid until</td><td>${date(d.valid)}</td></tr>`:`<tr><td>Due</td><td>${date(d.due)}</td></tr>`}</table>${stamp}</div></div>
   <div class="parties"><div><h3>${isQ?"Prepared for":"Bill to"}</h3><p><b>${esc(d.client.name)||"—"}</b>${d.client.address?"<br>"+esc(d.client.address):""}${d.client.phone?"<br>"+esc(d.client.phone):""}${d.client.email?"<br>"+esc(d.client.email):""}</p></div>
   <div><h3>From</h3><p><b>${esc(c.name)}</b><br>${esc(c.phone)}</p></div></div>
+  ${isQ?`<div class="letter"><p>Dear ${esc(d.client.name)||"Customer"},</p><p>Thank you for considering ${esc(c.name)}. Below is our quote with the equipment and work for your property. Please review it, and if everything looks right, sign at the bottom to approve.</p><p>Questions? Call or WhatsApp us at ${esc(c.phone)}.</p></div>`:""}
   <table class="items"><thead><tr><th>Description</th><th class="n">#</th><th class="n">Qty</th><th class="n">Unit price</th><th class="n">Amount</th></tr></thead><tbody>${rows||'<tr><td colspan="5">—</td></tr>'}</tbody></table>
   <div class="tot"><table>${+d.labor?`<tr><td>Equipment</td><td>${money(sub)}</td></tr><tr><td>Labor</td><td>${money(d.labor)}</td></tr>`:""}<tr class="grand"><td>Total</td><td>${money(d.total)}</td></tr>${!isQ&&d.paidAt?`<tr><td>Paid ${date(d.paidAt)}</td><td>${money(d.total)}</td></tr>`:""}</table></div>
   ${d.notes?`<div class="notes"><h3>Notes</h3><div style="white-space:pre-wrap">${esc(d.notes)}</div></div>`:""}

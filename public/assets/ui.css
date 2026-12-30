@@ -55,6 +55,9 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .login{max-width:360px;margin:12vh auto;display:grid;gap:14px;text-align:center;padding:16px}
 .login img{width:84px;height:84px;border-radius:16px;margin:0 auto}
 .items .it{display:grid;grid-template-columns:1fr 64px 90px 34px;gap:6px;align-items:center;margin-bottom:6px}
+.items .it:has([data-f=name]){grid-template-columns:1fr 1.4fr 40px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px}
+.items .it [data-f=name]{grid-column:1/-1}
+.items .it [data-f=name].miss{border-color:#e5484d;box-shadow:0 0 0 1px #e5484d}
 .items .it span{font-size:13px;direction:ltr;text-align:right}
 .tot{font-size:20px;font-weight:800;color:var(--gold)}
 .sug{max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:10px}

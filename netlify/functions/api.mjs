@@ -262,11 +262,15 @@ async function handle(req) {
         try { const { sendMail } = await import("../lib/notify.mjs"); await sendMail(`Quote #${d.number || ""} approved by ${name}`, `<p><b>${name}</b> signed and approved quote #${d.number || ""} (${client.name || ""}) – total $${docTotal(d)}.</p><p>Open the office (CRM) → Quotes → "Turn into invoice".</p>`); } catch {}
       }
       const co = await companyInfo();
+      // customer documents are in English: a line saved with the catalog's Hebrew text is shown with its English text
+      const heb = /[\u0590-\u05FF]/, first = (s) => String(s || "").split(/[,·]/)[0].trim();
+      const cat = (d.items || []).some((i) => i.pid && heb.test(i.name)) ? await catalog() : [];
+      const enName = (i) => { const p = i.pid && heb.test(i.name) && cat.find((x) => x.id === i.pid); return p && p.desc_en && i.name === `${p.brand} ${p.name} – ${first(p.desc).slice(0, 40)}` ? `${p.brand} ${p.name} – ${first(p.desc_en)}` : i.name; };
       return json({
         kind: kind === "invoices" ? "invoice" : "quote", number: d.number || "", created: d.created, due: d.due || "", status: d.status,
         valid: kind === "quotes" ? new Date(new Date(d.created).getTime() + 30 * 864e5).toISOString().slice(0, 10) : "",
         client: { name: client.name || "", address: client.address || "", phone: client.phone || "", email: client.email || "" },
-        items: (d.items || []).map((i) => ({ name: i.name, qty: i.qty, price: i.price, img: typeof i.img === "string" && /^(\/api\/img\/|https:\/\/)/.test(i.img) ? i.img : "" })), labor: d.labor, total: docTotal(d), notes: d.notes || "",
+        items: (d.items || []).map((i) => ({ name: enName(i), qty: i.qty, price: i.price, img: typeof i.img === "string" && /^(\/api\/img\/|https:\/\/)/.test(i.img) ? i.img : "" })), labor: d.labor, total: docTotal(d), notes: d.notes || "",
         signedBy: d.signedBy || "", signedAt: d.signedAt || "", signature: d.signature || "", paidAt: d.paidAt || "",
         payUrl: kind === "invoices" && d.status !== "paid" ? `${base()}/pay/?i=${d.id}&k=${d.payKey}` : "",
         company: co,
