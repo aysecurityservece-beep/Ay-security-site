@@ -709,6 +709,8 @@ function editTicket(id,clientId){
 VIEWS.quotes=()=>{
   $("#main").innerHTML=head("הצעות מחיר","+ הצעה חדשה")+(S.quotes.map(q=>`<div class="card" data-q="${q.id}"><div class="row"><h3>${esc(clientName(q.client)||"הצעה")}</h3><span class="pill ${q.status==="approved"?"done":q.status==="sent"?"open":""}">${QUOTE_ST[q.status]||""}</span><span style="flex:1"></span><span class="tot">${money(total(q))}</span></div>
   <div class="meta">${when(q.created)} · ${(q.items||[]).length} פריטים</div><button class="btn sm" data-qe style="margin-top:8px">פתיחה</button></div>`).join("")||'<p class="empty">עוד אין הצעות מחיר</p>');
+  $("#add").insertAdjacentHTML("beforebegin",'<span style="flex:1"></span><button class="btn" id="qpaste">📋 הדבקת הצעה</button>');
+  $("#qpaste").onclick=pasteQuote;
   $("#add").onclick=()=>editQuote(null);
   document.querySelectorAll("[data-qe]").forEach(b=>b.onclick=()=>editQuote(b.closest("[data-q]").dataset.q));
 };
@@ -732,6 +734,41 @@ function itemsEditor(d,doc){
 const itemsHtml=doc=>`<label>הוספת מוצר מהקטלוג<input id="qs" placeholder="כתוב: מצלמה, מקליט, כבל, או דגם"></label><div class="sug" id="qsg" hidden></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">${UI.QUICK.map(w=>`<button type="button" class="btn sm" data-qq="${w}">${w}</button>`).join("")}</div>
   <div class="items" id="qi"></div><button class="btn sm" id="qadd">+ שורה חופשית</button>
   <label>עבודה והתקנה ($)<input id="ql" type="number" inputmode="decimal" dir="ltr" value="${esc(doc.labor)}"></label>`;
+/* one prepared text -> client + quote(s). Lines: "Client:", "Phone:", "Address:", "Email:", "Type:", "Client notes:",
+   "Item: name | qty | price", "Note:". A line of --- starts another quote for the same client. */
+function parseQuoteText(txt){
+  const c={},quotes=[{items:[],notes:[]}],bad=[];const num=x=>{const t=String(x??"").replace(/[$,\s]/g,"");return /^\d+(\.\d+)?$/.test(t)?+t:NaN};
+  const F={client:"name",phone:"phone",address:"address",email:"email",type:"kind"};
+  for(const raw of String(txt||"").split(/\r?\n/)){
+    const l=raw.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,"").trim();
+    if(!l||/^(AY-QUOTE|```.*)$/i.test(l))continue;
+    if(/^[-–—]{2,}$/.test(l)){quotes.push({items:[],notes:[]});continue}
+    const m=l.match(/^([A-Za-z ]+?)\s*:\s*(.*)$/),k=m?m[1].toLowerCase():"",val=m?m[2].trim():"",q=quotes[quotes.length-1];
+    if(F[k])c[F[k]]=val;
+    else if(k==="client notes")c.notes=(c.notes?c.notes+"\n":"")+val;
+    else if(k==="note")q.notes.push(val);
+    else if(k==="item"){const p=val.split("|").map(x=>x.trim()),qty=num(p[1]),price=num(p[2]);if(p.length!==3||!p[0]||!(qty>0)||isNaN(price))bad.push(l);else q.items.push({name:p[0],qty,price})}
+    else bad.push(l);
+  }
+  return{client:c,quotes:quotes.filter(q=>q.items.length).map(q=>({items:q.items,notes:q.notes.join("\n")})),bad};
+}
+function pasteQuote(){
+  const last10=x=>String(x||"").replace(/\D/g,"").slice(-10);
+  const find=c=>last10(c.phone).length===10?S.clients.find(x=>last10(x.phone)===last10(c.phone)):S.clients.find(x=>c.name&&(x.name||"").trim().toLowerCase()===c.name.toLowerCase());
+  const d=openDlg(`<h3>📋 הדבקת הצעה</h3><label>להדביק כאן את הטקסט המוכן<textarea id="pt" dir="ltr" style="min-height:150px"></textarea></label><div id="pv"></div><div class="err" id="perr"></div><div class="row"><button class="btn gold" id="sv" disabled>שמירת הלקוח וההצעה</button></div>`);
+  const btn=d.querySelector("#sv"),err=d.querySelector("#perr");let P=null,made=null;
+  const draw=()=>{P=parseQuoteText(v(d,"pt"));const c=P.client,has=!!v(d,"pt").trim(),ex=find(c);
+    const msg=!has?"":P.bad.length?"שורה לא ברורה: "+P.bad[0]:!c.name?"חסר שם לקוח":!P.quotes.length?"חסרים פריטים":"";
+    err.textContent=msg;btn.disabled=!has||!!msg;
+    d.querySelector("#pv").innerHTML=!has||msg?"":`<div class="card" style="margin:10px 0"><div class="row"><h3>${esc(ex?ex.name:c.name)}</h3><span class="pill ${ex?"":"new"}">${ex?"לקוח קיים":"לקוח חדש"}</span></div><div class="meta"><bdi>${esc(c.phone||"")}</bdi> · <bdi>${esc(c.address||"")}</bdi></div>${P.quotes.map(q=>`<div style="margin-top:10px;border-top:1px solid #8884;padding-top:8px">${q.items.map(i=>`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><bdi>${esc(i.qty)} × ${esc(i.name)}</bdi><bdi>${money(i.qty*i.price)}</bdi></div>`).join("")}<div class="row" style="justify-content:space-between;margin-top:6px"><b>סה"כ</b><span class="tot">${money(total(q))}</span></div></div>`).join("")}</div>`};
+  d.querySelector("#pt").oninput=draw;
+  btn.onclick=async()=>{if(btn.disabled||!P)return;btn.disabled=true;d.querySelector("#pt").readOnly=true;err.textContent="";
+    try{const c=P.client;made=made||{done:0,client:find(c)};
+      if(!made.client)made.client=await save("clients",null,{name:c.name,phone:c.phone||"",address:c.address||"",email:c.email||"",kind:c.kind||"",notes:c.notes||""});
+      while(made.done<P.quotes.length){await save("quotes",null,{client:made.client.id,items:P.quotes[made.done].items,labor:"",status:"draft",notes:P.quotes[made.done].notes});made.done++}
+      d.close();go("quotes");toast(P.quotes.length>1?"הלקוח וההצעות נשמרו":"הלקוח וההצעה נשמרו")}
+    catch(e){err.textContent="השמירה לא הושלמה. אפשר ללחוץ שוב, שום דבר לא יירשם פעמיים.";btn.disabled=false}};
+}
 function editQuote(id,clientId){
   const q=id?JSON.parse(JSON.stringify(S.quotes.find(x=>x.id===id))):{status:"draft",client:clientId||"",items:[],labor:""};
   const d=openDlg(`<h3>${id?"הצעת מחיר":"הצעת מחיר חדשה"}</h3>
@@ -1121,7 +1158,7 @@ VIEWS.settings=()=>{
   <div class="grid2"><label>קריאת טכנאי ($)<input id="rcall" type="number" inputmode="decimal" dir="ltr"></label><label>שעת עבודה ($)<input id="rhour" type="number" inputmode="decimal" dir="ltr"></label></div>
   <div class="row"><button class="btn" id="rsv">שמירה</button></div></div>
   <div class="card"><h3>🏢 פרטי החברה בהצעות מחיר וחשבוניות</h3><p class="meta">מופיע בראש כל הצעת מחיר וחשבונית (PDF).</p>
-  <label>שם החברה<input id="coN" dir="ltr"></label><label>כתובת<input id="coA" dir="ltr"></label><div class="grid2"><label>טלפון<input id="coP" dir="ltr"></label><label>מייל<input id="coE" dir="ltr" type="email"></label></div>
+  <label>שם החברה<input id="coN" dir="ltr"></label><label>כתובת<input id="coA" dir="ltr"></label><div class="grid2"><label>טלפון<input id="coP" dir="ltr"></label><label>וואטסאפ עסקי<input id="coWa" dir="ltr" type="tel"></label></div><label>מייל<input id="coE" dir="ltr" type="email"></label>
   <div class="grid2"><label>אתר<input id="coW" dir="ltr"></label><label>מספר רישיון (אם יש)<input id="coL" dir="ltr"></label></div><label>⭐ קישור לביקורת בגוגל (Google Business ← "בקשת ביקורות")<input id="coR" dir="ltr" placeholder="https://g.page/r/..."></label><label>תנאים (באנגלית)<textarea id="coT" dir="ltr" rows="4"></textarea></label>
   <button class="btn gold" id="cosv" type="button">שמירה</button></div>
   <div class="card"><h3 id="mailcard">📧 מייל על כל פנייה חדשה</h3><p class="meta">כל פנייה מהאתר, מהעגלה ומהצ'אט תגיע למייל שלך, עם טיוטת הצעת מחיר מוכנה. חינם: נרשמים ב-resend.com עם אותו מייל, יוצרים API Key ומדביקים כאן.</p><p id="mls" class="meta">בודק...</p>
@@ -1151,8 +1188,8 @@ VIEWS.settings=()=>{
   let blogo="";
   $("#blf")&&($("#blf").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=await A.api("/upload",{method:"POST",headers:{"content-type":"image/jpeg"},body:await resizeImage(f)});blogo=r.url;$("#blp").innerHTML=`<img class="thumb" src="${esc(blogo)}" alt="">`}catch(err){toast(err.message)}});
   $("#bsv")&&($("#bsv").onclick=async()=>{const val={name:v(document,"bnm").trim(),phone:v(document,"bph").trim(),area:v(document,"bar").trim(),...(blogo?{logo:blogo}:{})};if(!val.name){toast("צריך שם");return}try{await A.send("/brand","POST",val);toast("נשמר");setTimeout(()=>location.reload(),600)}catch(e){toast(e.message)}});
-  A.api("/company").then(c=>{[["coN","name"],["coA","address"],["coP","phone"],["coE","email"],["coW","web"],["coL","license"],["coT","terms"],["coR","review"]].forEach(([i,k])=>{const e=$("#"+i);if(e)e.value=c[k]||""})}).catch(()=>{});
-  $("#cosv")&&($("#cosv").onclick=async()=>{try{await A.send("/company","POST",{name:v(document,"coN"),address:v(document,"coA"),phone:v(document,"coP"),email:v(document,"coE"),web:v(document,"coW"),license:v(document,"coL"),terms:v(document,"coT"),review:v(document,"coR")});toast("נשמר")}catch(e){toast(e.message)}});
+  A.api("/company").then(c=>{[["coN","name"],["coA","address"],["coP","phone"],["coWa","whatsapp"],["coE","email"],["coW","web"],["coL","license"],["coT","terms"],["coR","review"]].forEach(([i,k])=>{const e=$("#"+i);if(e)e.value=c[k]||""})}).catch(()=>{});
+  $("#cosv")&&($("#cosv").onclick=async()=>{try{await A.send("/company","POST",{name:v(document,"coN"),address:v(document,"coA"),phone:v(document,"coP"),whatsapp:v(document,"coWa"),email:v(document,"coE"),web:v(document,"coW"),license:v(document,"coL"),terms:v(document,"coT"),review:v(document,"coR")});toast("נשמר")}catch(e){toast(e.message)}});
   const mlShow=r=>{$("#mls")&&($("#mls").textContent=r.on?"✓ מחובר · הפניות נשלחות ל-"+r.to:"✗ עוד לא מחובר"+(!r.to?" · חסר המייל שלך":"")+(!r.hasKey?" · חסר המפתח מ-Resend (מתחיל ב-re_)":""));$("#mlto")&&!$("#mlto").value&&($("#mlto").value=r.to||"");$("#mlfr")&&!$("#mlfr").value&&($("#mlfr").value=r.from||"");$("#mlar")&&($("#mlar").checked=r.autoReply!==false);$("#mlrs")&&($("#mlrs").textContent=r.replyOn?"✓ מייל אישור יוצא אוטומטית לכל לקוח שהשאיר מייל":"✗ מייל ללקוח עוד לא פעיל"+(!r.from?" · חסרה כתובת שולח":"")+(r.autoReply===false?" · כבוי":""))};
   A.api("/mail-settings").then(mlShow).catch(()=>{});
   $("#mlsv")&&($("#mlsv").onclick=async()=>{try{mlShow(await A.send("/mail-settings","POST",{to:v(document,"mlto"),key:v(document,"mlk"),from:v(document,"mlfr"),autoReply:$("#mlar").checked,enabled:true}));$("#mlk").value="";toast("נשמר")}catch(e){toast(e.message)}});

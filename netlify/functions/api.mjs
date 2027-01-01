@@ -38,11 +38,11 @@ const pause = () => new Promise((r) => setTimeout(r, 700));
 
 
 /* company details printed on quotes and invoices */
-const CO_DEFAULT = { name: "AY Security Service LLC", address: "1711 43rd Street, Brooklyn, NY", phone: "929-392-8260", email: "", web: "aysecurityny.com", license: "", logo: "/img/logo.jpg", terms: "Quote valid for 30 days. 50% deposit to schedule installation, balance due on completion. Equipment carries the manufacturer warranty; workmanship warranty 1 year. Prices do not include sales tax unless shown." };
+const CO_DEFAULT = { name: "AY Security Service LLC", address: "1711 43rd Street, Brooklyn, NY", phone: "929-392-8260", whatsapp: "347-782-4972", email: "info@aysecurityny.com", web: "aysecurityny.com", license: "", logo: "/img/logo.jpg", terms: "Quote valid for 30 days. 50% deposit to schedule installation, balance due on completion. Equipment carries the manufacturer warranty; workmanship warranty 1 year. Prices do not include sales tax unless shown." };
 async function companyInfo() {
   const saved = (await tget("company").catch(() => null)) || {};
-  if (tenant()) { const b = (await tget("brand").catch(() => null)) || {}; return { ...CO_DEFAULT, name: b.name || "", phone: b.phone || "", address: b.area || "", web: "", logo: b.logo || "", ...saved }; }
-  return { ...CO_DEFAULT, ...saved };
+  if (tenant()) { const b = (await tget("brand").catch(() => null)) || {}; return { ...CO_DEFAULT, whatsapp: "", email: "", name: b.name || "", phone: b.phone || "", address: b.area || "", web: "", logo: b.logo || "", ...saved }; }
+  return { ...CO_DEFAULT, ...saved, email: saved.email || CO_DEFAULT.email, whatsapp: saved.whatsapp || CO_DEFAULT.whatsapp };
 }
 /* invoice helpers */
 function publicInvoice(inv, client) {
@@ -766,7 +766,7 @@ async function handle(req) {
       return json({ number: cur.number || "", ready: !!(cur.sid && cur.token && cur.number) });
     }
     if (route === "company") {
-      if (method === "POST") { const b = cleanObj(await body(req), 3000); const keep = {}; for (const k of ["name", "address", "phone", "email", "web", "license", "terms", "logo", "review"]) if (typeof b[k] === "string") keep[k] = clean(b[k], k === "terms" ? 1500 : 300); await tset("company", keep); }
+      if (method === "POST") { const b = cleanObj(await body(req), 3000); const keep = {}; for (const k of ["name", "address", "phone", "whatsapp", "email", "web", "license", "terms", "logo", "review"]) if (typeof b[k] === "string") keep[k] = clean(b[k], k === "terms" ? 1500 : 300); await tset("company", keep); }
       return json(await companyInfo());
     }
     if (route === "doc-link" && method === "POST") {
